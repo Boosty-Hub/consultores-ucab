@@ -36,7 +36,14 @@ export async function editarRequerimiento(form: FormData) {
   }
   const descripcion = texto(form, "descripcion");
   if (descripcion.length < 3) volver(ruta, "error", "La descripción es muy corta.");
-  const { data, error } = await s.schema("evidencia").from("requerimiento").update({ descripcion, notas: texto(form, "notas") || null } as never).eq("id", id).select("proyecto_id").single();
+  const fechaEsperada = texto(form, "fecha_esperada");
+  const { data, error } = await s.schema("evidencia").from("requerimiento").update({
+    descripcion, notas: texto(form, "notas") || null,
+    fecha_esperada: /^\d{4}-\d{2}-\d{2}$/.test(fechaEsperada) ? fechaEsperada : null,
+    respuesta_ucab: texto(form, "respuesta_ucab") || null,
+    visible_portal: form.get("visible_portal") === "on",
+    ...(form.get("limpiar_propuesta") === "on" ? { propuesta_estado: null } : {}),
+  } as never).eq("id", id).select("proyecto_id").single();
   if (error) volver(ruta, "error", mensajeError(error));
   await auditar(data.proyecto_id, "editar_requerimiento", "requerimiento", id);
   revalidatePath(ruta);
@@ -65,4 +72,57 @@ export async function registrarDocumento(d: {
   await s.schema("auditoria").rpc("registrar", { p_proyecto: fila.proyecto_id, p_accion: "subir_documento", p_objeto: "documento", p_objeto_id: data.id, p_detalle: { categoria: fila.categoria, titulo: fila.titulo } });
   revalidatePath(ruta);
   return { ok: true };
+}
+
+// ───────────────────────── P0 · entregas del cliente (cuarentena) ─────────────────────────
+
+/** Acepta una entrega: copia el archivo de cuarentena a documentos, lo registra como evidencia y resuelve la solicitud. */
+export async function aceptarEntrega(form: FormData) {
+  const ruta = texto(form, "ruta");
+  const id = texto(form, "id");
+  const estadoReq = texto(form, "estado_req") === "parcial" ? "parcial" : "recibido";
+  const respuesta = texto(form, "respuesta") || "Recibido conforme.";
+  const s = await supa();
+  const { data: e } = await s.schema("portal").from("entrega").select("*").eq("id", id).single();
+  if (!e || e.estado !== "recibida") volver(ruta, "error", "Esa entrega ya fue revisada.");
+  const { data: blob, error: eDesc } = await s.storage.from("cuarentena").download(e.archivo_path);
+  if (eDesc || !blob) volver(ruta, "error", "No se pudo leer el archivo en cuarentena: " + (eDesc?.message ?? ""));
+  const destino = `${e.proyecto_id}/cliente/${e.sha256.slice(0, 16)}-${e.archivo_path.split("/").pop()?.replace(/^[0-9a-f]{16}-/, "")}`;
+  const up = await s.storage.from("documentos").upload(destino, blob, { contentType: e.mime || "application/octet-stream", upsert: false });
+  if (up.error && !/exists/i.test(up.error.message)) volver(ruta, "error", "No se pudo mover el archivo: " + up.error.message);
+  let documentoId: string | null = null;
+  const ins = await s.schema("evidencia").from("documento").insert({
+    proyecto_id: e.proyecto_id, categoria: "cliente", tipo: "entrega_portal", requerimiento_id: e.requerimiento_id, titulo: e.nombre_archivo.replace(/\.[^.]+$/, ""),
+    archivo_path: destino, nombre_archivo: e.nombre_archivo, mime: e.mime, tamano: e.tamano, sha256: e.sha256, notas: e.comentario,
+  } as never).select("id").single();
+  if (ins.error?.code === "23505") {
+    const { data: ya } = await s.schema("evidencia").from("documento").select("id").eq("proyecto_id", e.proyecto_id).eq("sha256", e.sha256).single();
+    documentoId = ya?.id ?? null;
+  } else if (ins.error) volver(ruta, "error", mensajeError(ins.error));
+  else documentoId = ins.data.id;
+  const { data: u } = await s.auth.getUser();
+  await s.schema("portal").from("entrega").update({ estado: "aceptada", documento_id: documentoId, revisado_por: u.user?.id, revisado_en: new Date().toISOString() }).eq("id", id);
+  if (e.requerimiento_id) await s.schema("evidencia").from("requerimiento").update({ estado: estadoReq, respuesta_ucab: respuesta } as never).eq("id", e.requerimiento_id);
+  await s.storage.from("cuarentena").remove([e.archivo_path]);
+  await auditar(e.proyecto_id, "aceptar_entrega", "entrega", id, { archivo: e.nombre_archivo, estado: estadoReq });
+  revalidatePath(ruta);
+  volver(ruta, "ok", `Aceptado: «${e.nombre_archivo}» ya es documento del proyecto.`);
+}
+
+export async function rechazarEntrega(form: FormData) {
+  const ruta = texto(form, "ruta");
+  const id = texto(form, "id");
+  const motivo = texto(form, "motivo");
+  if (motivo.length < 5) volver(ruta, "error", "Escribe el motivo: el cliente lo verá para enviar una nueva versión.");
+  const s = await supa();
+  const { data: u } = await s.auth.getUser();
+  const { data: e, error } = await s.schema("portal").from("entrega")
+    .update({ estado: "rechazada", motivo, revisado_por: u.user?.id, revisado_en: new Date().toISOString() }).eq("id", id).eq("estado", "recibida")
+    .select("proyecto_id, requerimiento_id, nombre_archivo, archivo_path").single();
+  if (error || !e) volver(ruta, "error", "Esa entrega ya fue revisada.");
+  if (e.requerimiento_id) await s.schema("evidencia").from("requerimiento").update({ respuesta_ucab: motivo } as never).eq("id", e.requerimiento_id);
+  await s.storage.from("cuarentena").remove([e.archivo_path]);
+  await auditar(e.proyecto_id, "rechazar_entrega", "entrega", id, { archivo: e.nombre_archivo });
+  revalidatePath(ruta);
+  volver(ruta, "ok", "Rechazado. El cliente verá el motivo y podrá enviar otra versión.");
 }

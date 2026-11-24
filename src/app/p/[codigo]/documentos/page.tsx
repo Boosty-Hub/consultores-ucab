@@ -1,8 +1,8 @@
 import { Aviso } from "@/components/Aviso";
 import { BarraApilada, Chip, Seccion } from "@/components/ui";
-import { ESTADOS_REQ, bloquesDe, proyectoPorCodigo, rolEnProyecto } from "@/lib/datos";
+import { ESTADOS_REQ, bloquesDe, diaCaracas, fechaCorta, hoyCaracas, proyectoPorCodigo, rolEnProyecto } from "@/lib/datos";
 import { supa } from "@/lib/supabase/server";
-import { agregarRequerimientos, cambiarEstadoReq, editarRequerimiento } from "./actions";
+import { aceptarEntrega, agregarRequerimientos, cambiarEstadoReq, editarRequerimiento, rechazarEntrega } from "./actions";
 import { SubirDocumento } from "./Subir";
 
 function peso(b: number | null) {
@@ -19,16 +19,57 @@ export default async function Documentos({ params, searchParams }: PageProps<"/p
   const BLOQUES = bloquesDe(p);
   const ruta = `/p/${p.codigo}/documentos`;
   const s = await supa();
-  const [{ data: reqs }, { data: docs }] = await Promise.all([
-    s.schema("evidencia").from("requerimiento").select("id, bloque, orden, descripcion, estado, notas").eq("proyecto_id", p.id).order("bloque").order("orden"),
+  const [{ data: reqs }, { data: docs }, { data: entregas }, { data: perfiles }, { data: eventos }] = await Promise.all([
+    s.schema("evidencia").from("requerimiento").select("id, bloque, orden, descripcion, estado, notas, fecha_solicitud, fecha_esperada, comentario_cliente, respuesta_ucab, propuesta_estado, visible_portal, fecha_fisica").eq("proyecto_id", p.id).order("bloque").order("orden"),
     s.schema("evidencia").from("documento").select("id, categoria, tipo, requerimiento_id, titulo, nombre_archivo, tamano, creado_en").eq("proyecto_id", p.id).order("creado_en", { ascending: false }),
+    s.schema("portal").from("entrega").select("id, requerimiento_id, nombre_archivo, tamano, comentario, estado, creado_en, subido_por").eq("proyecto_id", p.id).order("creado_en", { ascending: false }),
+    s.schema("core").from("perfil").select("id, nombre"),
+    esPm ? s.schema("auditoria").from("evento").select("id, en, actor, accion, detalle").eq("proyecto_id", p.id).like("accion", "portal_%").order("en", { ascending: false }).limit(10) : Promise.resolve({ data: [] as { id: number; en: string; actor: string | null; accion: string; detalle: Record<string, unknown> }[] }),
   ]);
+  const hoy = hoyCaracas();
+  const porRevisar = (entregas ?? []).filter((e) => e.estado === "recibida");
+  const nombreDe = new Map((perfiles ?? []).map((x) => [x.id, x.nombre]));
+  const reqDe = new Map((reqs ?? []).map((r) => [r.id, r]));
+  const ACC: Record<string, string> = { portal_visita: "entró al portal", portal_entrega: "entregó un archivo", portal_retiro: "retiró un archivo", portal_respuesta: "respondió una solicitud", portal_bloques: "asignó bloques a un colaborador" };
   const R = reqs ?? [];
   const D = docs ?? [];
   const orden = ["recibido", "parcial", "fisico", "no_existe", "solicitado"];
   return (
     <>
       <Aviso ok={sp.ok} error={sp.error} />
+      {porRevisar.length > 0 && (
+        <Seccion titulo={`Entregas del cliente por revisar (${porRevisar.length})`}>
+          <div className="card divide-y divide-line">
+            {porRevisar.map((e) => {
+              const r = e.requerimiento_id ? reqDe.get(e.requerimiento_id) : null;
+              return (
+                <div key={e.id} className="grid gap-3 p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+                  <div className="flex min-w-0 flex-col gap-1 text-sm">
+                    <span className="font-medium">{e.nombre_archivo} <span className="text-xs text-muted">· {peso(e.tamano)}</span></span>
+                    <span className="text-xs text-muted">{r ? `${r.bloque} · ${r.descripcion}` : "Sin solicitud"} · {nombreDe.get(e.subido_por ?? "") ?? "Cliente"} · {fechaCorta(diaCaracas(e.creado_en))}</span>
+                    {e.comentario && <span className="text-xs">Comentario: {e.comentario}</span>}
+                    <a className="text-xs font-semibold text-accent" href={`${ruta}/entrega/${e.id}`}>Revisar archivo (descarga de cuarentena)</a>
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <form action={aceptarEntrega} className="flex flex-wrap items-center gap-2">
+                      <input type="hidden" name="ruta" value={ruta} /><input type="hidden" name="id" value={e.id} />
+                      <select name="estado_req" defaultValue="recibido" className="input w-auto py-1 text-xs" aria-label="Estado de la solicitud"><option value="recibido">Solicitud recibida</option><option value="parcial">Recibida parcial</option></select>
+                      <input name="respuesta" className="input min-w-40 flex-1 py-1 text-xs" placeholder="Recibido conforme" aria-label="Respuesta al cliente" />
+                      <button className="btn py-1 text-xs" type="submit">Aceptar</button>
+                    </form>
+                    <form action={rechazarEntrega} className="flex flex-wrap items-center gap-2">
+                      <input type="hidden" name="ruta" value={ruta} /><input type="hidden" name="id" value={e.id} />
+                      <input name="motivo" required minLength={5} className="input min-w-40 flex-1 py-1 text-xs" placeholder="Motivo (lo verá el cliente): falta el anexo…" aria-label="Motivo del rechazo" />
+                      <button className="btn-ghost py-1 text-xs text-bad" type="submit">Rechazar</button>
+                    </form>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <p className="text-xs text-muted">Lo que el cliente sube queda en cuarentena: no es evidencia hasta que se acepta. Al aceptar, el archivo pasa a los documentos del proyecto.</p>
+        </Seccion>
+      )}
       <Seccion titulo="Subir documentos">
         <SubirDocumento proyectoId={p.id} ruta={ruta} requerimientos={R.map((r) => ({ id: r.id, bloque: r.bloque, descripcion: r.descripcion }))} />
       </Seccion>
@@ -65,6 +106,7 @@ export default async function Documentos({ params, searchParams }: PageProps<"/p
                 <ul className="flex flex-col divide-y divide-line text-sm">
                   {del.map((r) => {
                     const archivos = D.filter((d) => d.requerimiento_id === r.id);
+                    const vencida = r.estado === "solicitado" && r.fecha_esperada && r.fecha_esperada < hoy;
                     return (
                       <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                         <div className="min-w-0 flex-1">
@@ -74,7 +116,11 @@ export default async function Documentos({ params, searchParams }: PageProps<"/p
                               <form action={editarRequerimiento} className="mt-2 flex flex-col gap-2">
                                 <input type="hidden" name="id" value={r.id} /><input type="hidden" name="ruta" value={ruta} />
                                 <input name="descripcion" defaultValue={r.descripcion} className="input" aria-label="Descripción" />
-                                <input name="notas" defaultValue={r.notas ?? ""} className="input" placeholder="Notas (opcional)" aria-label="Notas" />
+                                <input name="notas" defaultValue={r.notas ?? ""} className="input" placeholder="Notas internas (opcional)" aria-label="Notas" />
+                                <label className="flex items-center gap-2 text-xs text-muted">Fecha esperada <input type="date" name="fecha_esperada" defaultValue={r.fecha_esperada ?? ""} className="input w-auto py-1" /></label>
+                                <input name="respuesta_ucab" defaultValue={r.respuesta_ucab ?? ""} className="input" placeholder="Respuesta visible para el cliente" aria-label="Respuesta al cliente" />
+                                <label className="flex items-center gap-2 text-xs"><input type="checkbox" name="visible_portal" defaultChecked={r.visible_portal} /> Visible en el portal del cliente</label>
+                                {r.propuesta_estado && <label className="flex items-center gap-2 text-xs"><input type="checkbox" name="limpiar_propuesta" /> Descartar la propuesta del colaborador</label>}
                                 <div className="flex gap-2">
                                   <button className="btn-ghost px-2 py-1 text-xs" type="submit">Guardar</button>
                                   <button className="px-2 py-1 text-xs text-bad" type="submit" name="accion" value="eliminar">Eliminar</button>
@@ -83,9 +129,16 @@ export default async function Documentos({ params, searchParams }: PageProps<"/p
                             </details>
                           ) : <span>{r.descripcion}</span>}
                           {r.notas && <span className="block text-xs text-muted">{r.notas}</span>}
+                          <span className="flex flex-wrap gap-x-3 text-xs text-muted">
+                            {r.fecha_esperada && <span className={vencida ? "text-bad" : ""}>Esperado {fechaCorta(r.fecha_esperada)}{vencida ? " · vencido" : ""}</span>}
+                            {!r.visible_portal && <span>Oculto en el portal</span>}
+                            {(entregas ?? []).filter((e) => e.requerimiento_id === r.id && e.estado === "recibida").length > 0 && <span className="text-info">Entrega del cliente por revisar</span>}
+                          </span>
+                          {r.comentario_cliente && <span className="block text-xs">Cliente: {r.comentario_cliente}</span>}
+                          {r.propuesta_estado && <span className="block text-xs text-warn">Propuesta de un colaborador: {ESTADOS_REQ[r.propuesta_estado]?.label} (la enlace debe confirmar)</span>}
                           {archivos.map((a) => <a key={a.id} href={`${ruta}/descargar/${a.id}`} className="block truncate text-xs text-accent">{a.nombre_archivo}</a>)}
                         </div>
-                        <form action={cambiarEstadoReq} className="flex items-center gap-2">
+                        <form key={`${r.id}-${r.estado}`} action={cambiarEstadoReq} className="flex items-center gap-2">
                           <input type="hidden" name="id" value={r.id} /><input type="hidden" name="ruta" value={ruta} />
                           <select name="estado" defaultValue={r.estado} className="input w-36 py-1 text-xs" aria-label={`Estado de ${r.descripcion}`}>
                             {orden.map((e) => <option key={e} value={e}>{ESTADOS_REQ[e].label}</option>)}
@@ -107,8 +160,21 @@ export default async function Documentos({ params, searchParams }: PageProps<"/p
             );
           })}
         </div>
-        <p className="text-xs text-muted">«No existe» también es dato para el diagnóstico: regístralo cuando el cliente confirme que no lo tiene.</p>
+        <p className="text-xs text-muted">«No existe» también es dato para el diagnóstico: regístralo cuando el cliente confirme que no lo tiene. La enlace también puede marcarlo desde el portal.</p>
       </Seccion>
+
+      {esPm && (eventos ?? []).length > 0 && (
+        <Seccion titulo="Actividad del cliente en el portal">
+          <div className="card flex flex-col gap-1.5 p-4 text-sm">
+            {(eventos ?? []).map((ev) => (
+              <div key={ev.id} className="grid grid-cols-[72px_minmax(0,1fr)] gap-2">
+                <span className="font-mono text-xs text-muted">{fechaCorta(diaCaracas(ev.en))}</span>
+                <span className="min-w-0 truncate"><b className="font-semibold">{nombreDe.get(ev.actor ?? "") ?? "Cliente"}</b> {ACC[ev.accion] ?? ev.accion}{typeof ev.detalle?.archivo === "string" ? ` · ${ev.detalle.archivo}` : ""}</span>
+              </div>
+            ))}
+          </div>
+        </Seccion>
+      )}
     </>
   );
 }

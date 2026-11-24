@@ -162,7 +162,7 @@ export default async function Calendario({ params, searchParams }: PageProps<"/p
                       <td className="px-4 py-3">
                         {esPm ? (
                           <>
-                          <form action={actualizarHito} className="flex flex-col gap-1.5">
+                          <form key={`${h.id}-${h.estado}-${h.fecha}-${h.publicable}`} action={actualizarHito} className="flex flex-col gap-1.5">
                             <input type="hidden" name="ruta" value={ruta} />
                             <input type="hidden" name="id" value={h.id} />
                             <select name="estado" defaultValue={h.estado} className="input py-1" aria-label={`Estado de ${h.titulo}`}>

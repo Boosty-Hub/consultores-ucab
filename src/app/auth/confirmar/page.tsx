@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { confirmarAcceso } from "./actions";
 
 /**
@@ -32,7 +33,7 @@ export default async function Confirmar({ searchParams }: PageProps<"/auth/confi
           <p className="text-sm text-muted">El enlace está incompleto. Pide uno nuevo desde la pantalla de acceso.</p>
         )}
         {error && <p className="text-sm text-bad">{error}</p>}
-        <a href="/portal/entrar" className="text-sm text-accent">Pedir otro enlace</a>
+        <Link href="/portal/entrar" className="text-sm text-accent">Pedir otro enlace</Link>
       </div>
     </main>
   );
