@@ -1,0 +1,9 @@
+<!-- Asunto: Tu acceso a Consultores UCAB -->
+<!-- Aplicar con PATCH /v1/projects/{ref}/config/auth (mailer_templates_magic_link_content) una vez configurado el SMTP de Resend. -->
+<div style="font-family:Arial,Helvetica,sans-serif;max-width:480px;margin:0 auto;padding:32px 24px;color:#1b2430">
+<p style="font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#5b6675;margin:0 0 24px">Consultores UCAB</p>
+<h1 style="font-size:22px;margin:0 0 12px">Tu enlace de acceso</h1>
+<p style="font-size:15px;line-height:1.5;margin:0 0 24px">Recibimos una solicitud para entrar a la plataforma de proyectos con este correo. El enlace vence en 1 hora y sirve una sola vez.</p>
+<p style="margin:0 0 28px"><a href="{{ .SiteURL }}/auth/confirmar?token_hash={{ .TokenHash }}&type=email" style="display:inline-block;background:#1f4e8c;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:8px;font-weight:bold;font-size:15px">Entrar a la plataforma</a></p>
+<p style="font-size:13px;line-height:1.5;color:#5b6675;margin:0">Si no solicitaste este acceso, ignora este correo: nadie puede entrar sin abrir el enlace.</p>
+</div>

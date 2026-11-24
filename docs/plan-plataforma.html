@@ -1,0 +1,1058 @@
+<title>Plataforma Consultores UCAB</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: documento de plan con índice lateral fijo en escritorio; cada módulo = ficha con "qué / pantalla / visuales / datos". Pantallas de ejemplo dibujadas en HTML/SVG con datos ficticios. */
+:root{
+  --bg:#F6F8FA; --surface:#FFFFFF; --surface-2:#EEF2F6; --line:#D9E0E8;
+  --fg:#18222D; --muted:#5A6878; --accent:#1C5D8F; --accent-2:#2E8C83; --accent-soft:#E3EEF7;
+  --ok:#2F8F5B; --warn:#C68A12; --bad:#C2473D; --info:#5B6CC9;
+  --ok-soft:#E4F3EA; --warn-soft:#FBF0D9; --bad-soft:#F8E3E1; --info-soft:#E8EBFA;
+  --font-display:"Sora","Segoe UI",system-ui,sans-serif;
+  --font-body:"Manrope","Segoe UI",system-ui,sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0F161D; --surface:#16202A; --surface-2:#1C2834; --line:#2A3846;
+  --fg:#E6EDF3; --muted:#9AA9B8; --accent:#6FAEE0; --accent-2:#5CC2B6; --accent-soft:#1B3347;
+  --ok:#5BC48A; --warn:#E6B04A; --bad:#EE7A70; --info:#9AA6F2;
+  --ok-soft:#173326; --warn-soft:#3A2F14; --bad-soft:#3B1F1C; --info-soft:#232A4A; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#0F161D; --surface:#16202A; --surface-2:#1C2834; --line:#2A3846;
+  --fg:#E6EDF3; --muted:#9AA9B8; --accent:#6FAEE0; --accent-2:#5CC2B6; --accent-soft:#1B3347;
+  --ok:#5BC48A; --warn:#E6B04A; --bad:#EE7A70; --info:#9AA6F2;
+  --ok-soft:#173326; --warn-soft:#3A2F14; --bad-soft:#3B1F1C; --info-soft:#232A4A; color-scheme:dark }
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:15.5px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:220px minmax(0,1fr);gap:40px;padding-block:32px 80px}
+@media (max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)} nav.toc{display:none}}
+nav.toc{position:sticky;top:calc(env(safe-area-inset-top,0px) + 20px);align-self:start;font-size:13px}
+nav.toc b{display:block;font-family:var(--font-display);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+nav.toc a{display:block;color:var(--muted);text-decoration:none;padding:4px 0 4px 10px;border-left:2px solid var(--line)}
+nav.toc a:hover,nav.toc a:focus-visible{color:var(--accent);border-left-color:var(--accent);outline:none}
+main{min-width:0}
+h1,h2,h3,h4{font-family:var(--font-display);text-wrap:balance;margin:0}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.15;letter-spacing:-.01em}
+h2{font-size:24px;margin-top:56px;padding-top:8px}
+h3{font-size:17.5px}
+h4{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+p{margin:0}
+.stack{display:flex;flex-direction:column;gap:14px}
+.lead{font-size:17px;color:var(--muted);max-width:68ch}
+.eyebrow{font-family:var(--font-mono);font-size:12px;color:var(--accent);letter-spacing:.04em}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;padding:3px 10px;border-radius:999px;background:var(--surface-2);color:var(--fg);border:1px solid var(--line);white-space:nowrap}
+.chip.ok{background:var(--ok-soft);color:var(--ok);border-color:transparent}
+.chip.warn{background:var(--warn-soft);color:var(--warn);border-color:transparent}
+.chip.bad{background:var(--bad-soft);color:var(--bad);border-color:transparent}
+.chip.info{background:var(--info-soft);color:var(--info);border-color:transparent}
+.chip.acc{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:760px){.grid2,.grid3{grid-template-columns:minmax(0,1fr)} .grid4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;min-width:0}
+.card.flat{background:transparent}
+.kpi{display:flex;flex-direction:column;gap:2px}
+.kpi .v{font-family:var(--font-display);font-size:28px;font-weight:600;font-variant-numeric:tabular-nums}
+.kpi .l{font-size:12.5px;color:var(--muted)}
+ul.clean{margin:0;padding-left:18px}
+ul.clean li{margin:3px 0}
+.note{border-left:3px solid var(--warn);background:var(--warn-soft);padding:12px 14px;border-radius:0 var(--r) var(--r) 0;font-size:14.5px}
+.note.acc{border-left-color:var(--accent);background:var(--accent-soft)}
+.note.bad{border-left-color:var(--bad);background:var(--bad-soft)}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--font-display);font-weight:600;font-size:12.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+code,.mono{font-family:var(--font-mono);font-size:12.5px}
+.mod{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:22px;border:1px solid var(--line);border-radius:14px;background:var(--surface);margin-top:18px}
+.mod-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px 14px}
+.mod-head .num{font-family:var(--font-mono);font-size:13px;color:var(--accent)}
+.mod-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media (max-width:860px){.mod-cols{grid-template-columns:minmax(0,1fr)}}
+.mod-cols h4{margin-bottom:6px}
+.mod-cols ul{margin:0;padding-left:18px;font-size:14px}
+.screen{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg)}
+.screen .bar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--surface-2);border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
+.screen .bar i{width:9px;height:9px;border-radius:50%;background:var(--line);display:inline-block}
+.screen .body{padding:14px;display:flex;flex-direction:column;gap:12px}
+.ex{font-size:11.5px;color:var(--muted);font-family:var(--font-mono)}
+.bars{display:flex;flex-direction:column;gap:6px}
+.bars .row{display:grid;grid-template-columns:150px minmax(0,1fr) 44px;gap:8px;align-items:center;font-size:12.5px}
+@media (max-width:520px){.bars .row{grid-template-columns:96px minmax(0,1fr) 40px}}
+.track{height:10px;background:var(--surface-2);border-radius:6px;overflow:hidden;display:flex}
+.track span{display:block;height:100%}
+.heat{display:grid;gap:3px;font-size:11.5px}
+.heat div{padding:6px 4px;text-align:center;border-radius:4px;font-variant-numeric:tabular-nums}
+.heat .h{background:transparent;color:var(--muted);font-weight:600}
+.gantt{display:grid;grid-template-columns:150px minmax(0,1fr);gap:6px 10px;font-size:12.5px;align-items:center}
+.gantt .lane{position:relative;height:18px;background:var(--surface-2);border-radius:5px}
+.gantt .lane span{position:absolute;top:0;bottom:0;border-radius:5px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.org{display:flex;flex-direction:column;align-items:center;gap:10px;font-size:12px}
+.org .lvl{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.org .n{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 10px;text-align:center;min-width:96px}
+.org .n.new{border-color:var(--accent-2);background:var(--accent-soft)}
+.org .n.del{border-style:dashed;color:var(--muted)}
+.org .n small{display:block;color:var(--muted);font-family:var(--font-mono);font-size:10.5px}
+.sema{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:-1px;margin-right:6px}
+pre.mermaid{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;overflow-x:auto;margin:0}
+.timeline{display:grid;grid-template-columns:repeat(17,minmax(26px,1fr));gap:3px;font-size:10.5px;min-width:620px}
+.timeline .wk{padding:4px 0;text-align:center;border-radius:4px;background:var(--surface-2);color:var(--muted);font-variant-numeric:tabular-nums}
+.timeline .ph{grid-column:span 1;padding:6px 4px;border-radius:5px;font-size:11px;font-weight:600;color:#fff;text-align:center}
+.sp{display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
+.sp:last-child{border-bottom:0}
+@media (max-width:560px){.sp{grid-template-columns:minmax(0,1fr)}}
+.sp .when{font-family:var(--font-mono);font-size:12.5px;color:var(--accent)}
+footer{margin-top:64px;font-size:13px;color:var(--muted)}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+html{scroll-behavior:smooth}
+</style>
+<style>
+.portal-shell{display:grid;grid-template-columns:170px minmax(0,1fr);min-height:280px}
+.portal-shell aside{border-right:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:6px;font-size:12.5px;background:var(--surface)}
+.portal-shell aside span{padding:5px 8px;border-radius:6px;color:var(--muted)}
+.portal-shell aside span.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+@media (max-width:640px){.portal-shell{grid-template-columns:minmax(0,1fr)} .portal-shell aside{flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--line)}}
+.dots{display:grid;gap:6px;font-size:12px;align-items:center}
+.dots i{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--surface-2);border:1px solid var(--line)}
+.dots i.v{background:var(--ok);border-color:var(--ok)} .dots i.a{background:var(--warn);border-color:var(--warn)} .dots i.n{background:var(--surface);border:2px solid var(--fg)} .dots i.b{background:var(--info);border-color:var(--info)}
+.phasebar{position:relative;height:26px;border-radius:6px;overflow:hidden;display:flex;font-size:10.5px;color:#fff;font-weight:600}
+.phasebar span{display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden}
+.matrix td,.matrix th{text-align:center}
+.matrix td:first-child,.matrix th:first-child{text-align:left}
+.pill-list{display:flex;flex-wrap:wrap;gap:6px}
+.qa{display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}
+.qa:last-child{border-bottom:0}
+.qa b.id{font-family:var(--font-mono);color:var(--accent)}
+</style>
+
+<div class="wrap">
+<nav class="toc" aria-label="Índice">
+  <b>Plan v0.2</b>
+  <a href="#resumen">Resumen</a>
+  <a href="#contexto">Contexto y referencias</a>
+  <a href="#metodologia">Metodología como plantilla</a>
+  <a href="#usuarios">Usuarios y accesos</a>
+  <a href="#arquitectura">Arquitectura</a>
+  <a href="#datos">Modelo de datos</a>
+  <a href="#modulos">Módulos del admin (13)</a>
+  <a href="#entrevistas">Entrevistas e IA a fondo</a>
+  <a href="#informe">Informe diagnóstico</a>
+  <a href="#portal">Portal del cliente</a>
+  <a href="#visual">Sistema visual</a>
+  <a href="#seguridad">Seguridad y confidencialidad</a>
+  <a href="#ruta">Hoja de ruta F0–F9</a>
+  <a href="#riesgos">Riesgos</a>
+  <a href="#decisiones">Decisiones pendientes</a>
+</nav>
+
+<main class="stack">
+
+<header id="resumen" class="stack" style="gap:16px">
+  <span class="eyebrow">PLAN · v0.2 · 24-nov-2026 · Boosty Digital para Consultores UCAB</span>
+  <h1>Plataforma Consultores UCAB</h1>
+  <p class="lead">Un solo lugar donde el equipo consultor lleva cada proyecto de consultoría y asesoría organizacional, desde la primera entrevista hasta el modelo propuesto, y donde el cliente consulta, valida y descarga lo que el equipo le publica. La metodología de UCAB queda guardada como plantilla y cada proyecto es una instancia de ella. Consorcio Credicard (CCC) es el primero.</p>
+  <div class="grid4">
+    <div class="card kpi"><span class="v">13</span><span class="l">módulos del admin, más el portal del cliente</span></div>
+    <div class="card kpi"><span class="v">13</span><span class="l">pantallas del portal, con versión móvil propia</span></div>
+    <div class="card kpi"><span class="v">10</span><span class="l">fases de producto (F0–F9); F0 lista antes de la 1.ª entrevista</span></div>
+    <div class="card kpi"><span class="v">29-ene</span><span class="l">informe diagnóstico de CCC, armado y publicado desde la plataforma</span></div>
+  </div>
+  <div class="note acc"><b>Tesis.</b> La plataforma no documenta por el consultor: ordena la evidencia (entrevistas, documentos, conteos) y la vuelve visual para diagnosticar y proponer más rápido. Sin cita no hay hallazgo. La IA propone borradores con su fuente; las personas validan y deciden. El cliente ve solo copias congeladas de lo que el equipo publicó.</div>
+  <p class="ex">Esta página resume cuatro especificaciones del repo (docs/spec-portal.md, spec-datos.md, spec-entrevistas-ia.md, spec-metodologia.md, ~4.500 líneas). Las pantallas usan datos de ejemplo.</p>
+</header>
+
+<section id="contexto" class="stack">
+  <h2>Contexto y referencias</h2>
+  <div class="grid3">
+    <div class="card stack">
+      <h3>Qué hace Consultores UCAB</h3>
+      <p>Proyectos de desarrollo organizacional y talento: diagnóstico, estructura organizativa, mapa de procesos, manuales, cargos (estructuras, descripciones, fichas) y dotación. Cada asesoría es un proyecto con fases, entrevistas, fuentes documentales, validaciones y entregables.</p>
+    </div>
+    <div class="card stack">
+      <h3>Lo que aporta Rower</h3>
+      <ul class="clean">
+        <li>Mapa de procesos codificado (<span class="mono">M.N</span>), 20 macros / 186 procesos en v18.</li>
+        <li>Manual N0/N1 como datos: flujo con carriles, riesgos, KPIs, RACI, estado por sección.</li>
+        <li>Validación por comité sección a sección, con notas ancladas y respuestas.</li>
+        <li>Esquema de descripción de cargo v0.2 y estructura patrón.</li>
+        <li>Organigrama por capas declarado / real / propuesto y circuito del negocio.</li>
+      </ul>
+    </div>
+    <div class="card stack">
+      <h3>Lo que aporta Iberia</h3>
+      <ul class="clean">
+        <li>Unidades, cargos y plazas con escenario y vigencia.</li>
+        <li>Procesos por niveles con versión y estado.</li>
+        <li>Hallazgos con cita textual obligatoria.</li>
+        <li>Guías de entrevista por nivel; publicación por sección con matriz de permisos.</li>
+        <li>Ficha SIPOC/PHVA y codificación de documentos.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3 style="margin-top:12px">Primer cliente: Consorcio Credicard (CCC)</h3>
+  <div class="grid2">
+    <div class="card stack">
+      <h4>Proyecto</h4>
+      <p>Optimizar el modelo organizativo ante un cambio de misión: de prestar servicios de medios de pago a crear tecnología (fábrica de software), con procesos regulares y proyectos corriendo en paralelo con la misma gente.</p>
+      <h4>En alcance</h4>
+      <ul class="clean"><li>Retos estratégicos y su efecto en gobernanza y estructura.</li><li>Diseño organizativo actual: VPs, unidades, relaciones, control y decisiones.</li><li>Mapa de procesos global, flujo entre áreas y sistemas.</li><li>Buenas prácticas de organizaciones homólogas.</li><li>Nuevo modelo con objetivos y responsabilidades por instancia y su mapa de procesos.</li><li>Estructura patrón de cargos con impacto aproximado en dotación.</li></ul>
+      <h4>Fuera de alcance</h4>
+      <p style="font-size:14px;color:var(--muted)">Estudios salariales, reclasificación, evaluación de perfiles, implementación y transición, redocumentar procesos, diseñar arquitectura de IA.</p>
+    </div>
+    <div class="card stack">
+      <h4>Gobierno del proyecto (lado cliente)</h4>
+      <ul class="clean"><li><b>Enlace único:</b> VP de Arquitectura Empresarial.</li><li><b>Comité directivo (3):</b> Arquitectura Empresarial + Estrategia y Eficiencia Digital + VP Ejecutiva de Talento Humano. Valida todo y presenta a Presidencia.</li><li>Las VPs de área <b>no</b> revisan propuestas.</li></ul>
+      <h4>Fuentes</h4>
+      <ul class="clean"><li><b>Vivas:</b> ~14 entrevistas en profundidad a nivel VP (de 30 perfiles de confianza), 1 h a 1 h 30, grabadas sin el nombre y codificadas.</li><li><b>Documentales:</b> bloques A estrategia y gobierno · B estructura y talento · C procesos · D sistemas · E marco normativo · F gobierno del proyecto.</li></ul>
+      <h4>Reglas de discurso</h4>
+      <p style="font-size:14px">Confidencialidad estricta. Nunca hablar de reducción de personal ni de desaparición de áreas. El marco estatutario no cambia con este proyecto.</p>
+    </div>
+  </div>
+
+  <div class="card stack">
+    <h4>Calendario CCC (16 semanas, pausa por fin de año)</h4>
+    <div style="overflow-x:auto">
+      <div class="timeline" role="img" aria-label="Calendario: fase 1 con entrevistas e informe diagnóstico el 29 de enero; pausa del 21 de diciembre al 8 de enero; fase 2 con mesas de trabajo hasta finales de marzo">
+        <div class="wk">23N</div><div class="wk">30N</div><div class="wk">7D</div><div class="wk">14D</div><div class="wk" style="opacity:.5">21D</div><div class="wk" style="opacity:.5">28D</div><div class="wk" style="opacity:.5">4E</div><div class="wk">11E</div><div class="wk">18E</div><div class="wk">25E</div><div class="wk">1F</div><div class="wk">8F</div><div class="wk">15F</div><div class="wk">22F</div><div class="wk">1M</div><div class="wk">8M</div><div class="wk">15M</div>
+        <div class="ph" style="grid-column:1 / span 4;background:var(--accent)">Fase 1 · entrevistas + documentos</div>
+        <div class="ph" style="grid-column:5 / span 3;background:var(--muted)">Pausa</div>
+        <div class="ph" style="grid-column:8 / span 3;background:var(--accent)">Fase 1 · informe (29-ene)</div>
+        <div class="ph" style="grid-column:11 / span 7;background:var(--accent-2)">Fase 2 · mesas con el comité →</div>
+      </div>
+    </div>
+    <div class="note">Por confirmar con la PM: si la semana 1 fue la del kickoff (16-nov), la fase 2 termina el 26-mar y no a mediados de marzo. También hay dos cifras de perfiles de confianza (26 + 4 y 24 + 6); el importador del conteo dará la exacta.</div>
+  </div>
+</section>
+
+<section id="metodologia" class="stack">
+  <h2>Metodología como plantilla</h2>
+  <p class="lead">La metodología de UCAB se guarda como datos. Una plantilla define tipos de proyecto, fases, entregables, módulos, dimensiones, instrumentos, checklist documental y reglas de discurso. Cada proyecto hereda de ella, puede sobrescribir valores y queda anclado a la versión con la que nació.</p>
+  <div class="grid4">
+    <div class="card stack"><h4>P1</h4><p style="font-size:14px">Sin cita no hay hallazgo: no se valida sin evidencia con minuto o página.</p></div>
+    <div class="card stack"><h4>P2</h4><p style="font-size:14px">Hallazgo y propuesta son entidades distintas. En el informe, la propuesta va rotulada como preborrador.</p></div>
+    <div class="card stack"><h4>P4</h4><p style="font-size:14px">Lo que produce la IA entra como «propuesto» y solo cambia el dato con «Aplicar».</p></div>
+    <div class="card stack"><h4>P7</h4><p style="font-size:14px">Lo que el cliente no entrega también es dato: genera un hallazgo candidato.</p></div>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>Tipo</th><th>Pregunta del cliente</th><th>Entregables núcleo</th><th>Referente</th></tr></thead>
+    <tbody>
+      <tr><td><b>T1 Diagnóstico</b></td><td>¿Qué tenemos y qué nos impide lograr lo que queremos?</td><td>Informe diagnóstico, madurez documental, circuito del negocio</td><td>CCC fase 1, Rower F1</td></tr>
+      <tr><td><b>T2 Rediseño de estructura</b></td><td>¿Cómo debemos organizarnos para la nueva misión?</td><td>Modelo organizativo propuesto y mapa global que lo soporta</td><td>CCC fase 2</td></tr>
+      <tr><td><b>T3 Mapa y manual de procesos</b></td><td>¿Cómo debe operar cada proceso y quién responde?</td><td>Mapa codificado, manual N0/N1, políticas</td><td>Rower F2, New Iberia</td></tr>
+      <tr><td><b>T4 Cargos y estructura patrón</b></td><td>¿Qué cargos necesitamos y cuántos hay?</td><td>Estructura patrón, dotación, descripciones o fichas</td><td>Rower F3</td></tr>
+      <tr><td><b>T5 Mixto</b></td><td>Combinación de los anteriores</td><td>Los de cada tipo</td><td>Rower completo</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid2">
+    <div class="card stack">
+      <h4>Fases tipo y su condición de salida</h4>
+      <div class="tbl" style="border:0"><table>
+        <tbody>
+          <tr><td><b>FA Arranque</b></td><td>Ficha, comité y enlace cargados; checklist enviado; guion aprobado</td></tr>
+          <tr><td><b>FB Levantamiento</b></td><td>Entrevistas críticas con minuta revisada; cada ítem documental con estado final; conteo conciliado</td></tr>
+          <tr><td><b>FC Diagnóstico</b></td><td>Cada pregunta guía con evidencia triangulada o declarada no respondible; informe enviado a validación</td></tr>
+          <tr><td><b>FD Diseño</b></td><td>Un escenario elegido; ninguna decisión abierta sin marca «escala a Presidencia»</td></tr>
+          <tr><td><b>FE Documentación</b></td><td>Secciones de manuales o cargos validadas</td></tr>
+          <tr><td><b>FF Cierre</b></td><td>Entregables publicados; evidencia cruda archivada o purgada</td></tr>
+        </tbody>
+      </table></div>
+      <p class="ex">CCC: fase 1 = FA + FB + FC; fase 2 = FD + FF. FE no se activa.</p>
+    </div>
+    <div class="card stack">
+      <h4>Módulos activos en CCC</h4>
+      <div class="tbl" style="border:0"><table class="matrix">
+        <thead><tr><th>Módulo</th><th>T1</th><th>T2</th><th>T3</th><th>T4</th><th>CCC</th></tr></thead>
+        <tbody>
+          <tr><td>M3 Documentos</td><td>●</td><td>◐</td><td>●</td><td>●</td><td>●</td></tr>
+          <tr><td>M4 Entrevistas</td><td>●</td><td>◐</td><td>●</td><td>◐</td><td>●</td></tr>
+          <tr><td>M5 Hallazgos</td><td>●</td><td>◐</td><td>◐</td><td>◐</td><td>●</td></tr>
+          <tr><td>M6 Estructura</td><td>◐</td><td>●</td><td>○</td><td>◐</td><td>●</td></tr>
+          <tr><td>M7 Mapa y sistemas</td><td>◐</td><td>●</td><td>●</td><td>○</td><td>●</td></tr>
+          <tr><td>M7 Manual N0/N1</td><td>○</td><td>○</td><td>●</td><td>○</td><td>○</td></tr>
+          <tr><td>M8 Estructura patrón</td><td>◐</td><td>◐</td><td>○</td><td>●</td><td>●</td></tr>
+          <tr><td>M8 Descripciones</td><td>○</td><td>○</td><td>○</td><td>●</td><td>○</td></tr>
+          <tr><td>M13 Mesas</td><td>○</td><td>●</td><td>◐</td><td>◐</td><td>●</td></tr>
+        </tbody>
+      </table></div>
+      <p class="ex">● completo · ◐ lectura o parcial · ○ apagado</p>
+    </div>
+  </div>
+  <div class="note">Seis dimensiones de diagnóstico en CCC: estrategia, estructura, gobernanza, procesos, sistemas, talento. Clima y cambio es una etiqueta transversal. Vocabulario vetado en todo lo que sale al cliente: «reducción de personal», «despido», «recorte», «excedente», «desaparece», «se elimina el área». La plataforma propone sustitutos: «se integra en», «sus funciones pasan a», «se reorienta».</div>
+</section>
+
+<section id="usuarios" class="stack">
+  <h2>Usuarios y accesos</h2>
+  <p class="lead">Dos espacios sobre la misma base. El admin es solo para el equipo de UCAB. El cliente entra a un portal propio y ve únicamente copias congeladas de lo publicado para él.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Rol</th><th>Espacio</th><th>Qué hace</th><th>Qué no puede</th></tr></thead>
+    <tbody>
+      <tr><td><b>Socio / Admin UCAB</b></td><td>Admin</td><td>Crea clientes y proyectos, asigna equipo, plantillas y metodología. Segunda firma en publicaciones sensibles.</td><td>—</td></tr>
+      <tr><td><b>Líder de proyecto (PM)</b></td><td>Admin</td><td>Cronograma, plan de entrevistas, checklist, informe, publica al portal, secretaría técnica de la validación.</td><td>Ver proyectos donde no está asignado.</td></tr>
+      <tr><td><b>Consultor</b></td><td>Admin</td><td>Carga entrevistas y minutas, registra hallazgos, construye estructuras, procesos y cargos.</td><td>Publicar; borrar evidencia; ver entrevistas de proyectos ajenos.</td></tr>
+      <tr><td><b>Coordinación</b></td><td>Admin</td><td>Agenda, recepción de documentos, invitaciones de colaboradores.</td><td>Ver transcripciones o minutas.</td></tr>
+      <tr><td><b>Enlace del cliente</b></td><td>Portal</td><td>Avances, entregables, solicitudes de documentos, invita colaboradores. Vota como integrante del comité.</td><td>Ver evidencia, borradores, notas internas.</td></tr>
+      <tr><td><b>Comité del cliente</b></td><td>Portal</td><td>Valida por sección con notas; confirma cierres.</td><td>Ver evidencia; comentar fuera de una ronda.</td></tr>
+      <tr><td><b>Lector (Presidencia)</b></td><td>Portal</td><td>Consulta y descarga solo lo validado y sus actas.</td><td>Ver lo que está en validación; comentar.</td></tr>
+      <tr><td><b>Colaborador documental</b></td><td>Portal</td><td>Sube documentos de los bloques asignados.</td><td>Ver entregables.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="arquitectura" class="stack">
+  <h2>Arquitectura</h2>
+  <pre class="mermaid">
+flowchart LR
+  subgraph US[Usuarios]
+    A[Admin consultores]
+    P[Portal cliente]
+  end
+  subgraph NX[Next.js 16 · App Router]
+    UI[UI + Server Actions]
+    API[Rutas de descarga<br/>marca de agua + bitácora]
+  end
+  subgraph SB[Supabase · proyecto Consultores UCAB · us-east-1]
+    AUTH[Auth<br/>código + enlace · TOTP comité]
+    DB[(Postgres + RLS<br/>8 esquemas)]
+    ST[(Storage privado<br/>evidencia · cuarentena · publicado)]
+    EF[Edge Functions<br/>ingesta · minuta · verificación]
+  end
+  CL[Claude API<br/>solo desde el servidor]
+  FF[Fireflies<br/>export JSON]
+  A --> UI
+  P --> UI
+  UI --> AUTH
+  UI --> DB
+  API --> ST
+  FF -. JSON .-> ST
+  ST --> EF
+  EF --> CL
+  EF --> DB
+  </pre>
+  <div class="grid3">
+    <div class="card stack"><h4>Frontend</h4><ul class="clean"><li>Next.js 16 + TypeScript + Tailwind + shadcn/ui.</li><li>Recharts para barras y series; ECharts para heatmaps, treemaps y sankey.</li><li>React Flow para organigramas y flujos.</li></ul></div>
+    <div class="card stack"><h4>Backend</h4><ul class="clean"><li>Supabase ya creado (Postgres 17, us-east-1). Credenciales en <span class="mono">.env.local</span>.</li><li>RLS en todas las tablas desde la migración que las crea: nada nace abierto.</li><li>Cola de trabajos con reintentos e idempotencia para la IA.</li></ul></div>
+    <div class="card stack"><h4>Operación</h4><ul class="clean"><li>Repo en GitHub (org Boosty-Hub), bitácora y CLAUDE.md como en Rower.</li><li>Hosting Netlify o Vercel (por decidir). PDF con texto seleccionable: generador por decidir, porque Netlify no trae Chromium.</li><li>Correo transaccional con dominio autenticado (SPF, DKIM, DMARC).</li></ul></div>
+  </div>
+</section>
+
+<section id="datos" class="stack">
+  <h2>Modelo de datos</h2>
+  <p class="lead">Multi-cliente desde el día 1 (firma → cliente → proyecto). Lo organizativo vive en escenarios: declarado, real y propuesto A/B. Cada fila conserva una identidad estable al clonar, para comparar escenarios y versiones sin ambigüedad.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Esquema</th><th>Contenido</th><th>Visible al cliente</th></tr></thead>
+    <tbody>
+      <tr><td><span class="mono">core</span></td><td>Firma, perfiles, clientes, proyectos, miembros y roles, fases, hitos, catálogos, contadores de códigos</td><td>No (salvo vistas puntuales)</td></tr>
+      <tr><td><span class="mono">evidencia</span></td><td>Entrevistas, transcripciones por segmentos, minutas, guiones y cobertura, hallazgos y fuentes, requerimientos y documentos</td><td><b>Nunca</b></td></tr>
+      <tr><td><span class="mono">org</span></td><td>Escenarios, unidades, relaciones, comités, decisiones pendientes, denominaciones permitidas, familias, niveles, cargos patrón, plazas</td><td>No; solo copias congeladas</td></tr>
+      <tr><td><span class="mono">procesos</span></td><td>Procesos por nivel, sistemas, proceso × unidad (RACI), proceso × sistema</td><td>No; solo copias congeladas</td></tr>
+      <tr><td><span class="mono">entregables</span></td><td>Plantillas, entregables, secciones, bloques, versiones, snapshots, rondas, veredictos, notas</td><td>No directamente</td></tr>
+      <tr><td><span class="mono">portal</span></td><td>Publicaciones congeladas, membresías del cliente, invitaciones, solicitudes, descargas, notificaciones</td><td>Sí, filtrado por rol y proyecto</td></tr>
+      <tr><td><span class="mono">ia</span></td><td>Plantillas de prompt versionadas, ejecuciones, corpus por proyecto, conversaciones</td><td>No</td></tr>
+      <tr><td><span class="mono">auditoria</span></td><td>Eventos de solo inserción: quién vio, cambió, publicó o descargó qué</td><td>Solo sus propios eventos</td></tr>
+    </tbody>
+  </table></div>
+  <pre class="mermaid">
+erDiagram
+  CLIENTE ||--o{ PROYECTO : tiene
+  PROYECTO ||--o{ ENTREVISTA : realiza
+  PROYECTO ||--o{ DOCUMENTO : recibe
+  ENTREVISTA ||--o{ SEGMENTO : transcribe
+  ENTREVISTA ||--o| MINUTA : genera
+  HALLAZGO }o--o{ SEGMENTO : cita
+  HALLAZGO }o--o{ DOCUMENTO : cita
+  PROYECTO ||--o{ ESCENARIO : modela
+  ESCENARIO ||--o{ UNIDAD : contiene
+  UNIDAD ||--o{ PLAZA : dotacion
+  CARGO_PATRON ||--o{ PLAZA : define
+  ESCENARIO ||--o{ PROCESO : mapea
+  PROCESO }o--o{ SISTEMA : soportado_por
+  PROYECTO ||--o{ ENTREGABLE : produce
+  ENTREGABLE ||--o{ VERSION : congela
+  VERSION ||--o{ RONDA : valida
+  RONDA ||--o{ NOTA : recibe
+  VERSION ||--o{ PUBLICACION : publica
+  PUBLICACION ||--o{ DESCARGA : registra
+  </pre>
+  <div class="grid3">
+    <div class="card stack"><h4>Códigos legibles</h4><ul class="clean"><li>Entrevistas <span class="mono">CCC-E03</span> · sesiones con el cliente <span class="mono">CCC-S01</span> · internas <span class="mono">CCC-I01</span></li><li>Hallazgos <span class="mono">CCC-H-012</span></li><li>Documentos <span class="mono">CCC-DOC-B-07</span></li><li>Procesos <span class="mono">M.N</span> · decisiones <span class="mono">D-CCC-001</span></li></ul><p class="ex">Contador por proyecto: no cambian ni se reutilizan.</p></div>
+    <div class="card stack"><h4>Importadores</h4><ul class="clean"><li>Excel de conteo de personal → escenario real. Nombres, cédulas y salarios se descartan al importar.</li><li>Mapa v18 de Rower → procesos (solo código, fecha y líneas de las fuentes: trae nombres de entrevistados).</li><li>JSON de Fireflies → segmentos (se descarta el campo de hablante, que trae nombres).</li></ul></div>
+    <div class="card stack"><h4>Migraciones por sprint</h4><ul class="clean"><li><b>S0:</b> core, helpers de RLS, auditoría, entrevistas, documentos, IA base, storage, semillas de CCC.</li><li><b>S1:</b> calendario, guiones, hallazgos, preguntas guía, vistas del tablero.</li><li><b>S2:</b> escenarios, org (incluye cargos y plazas), importación, procesos.</li><li><b>S3:</b> entregables, snapshots, validación, portal.</li><li><b>S4:</b> linaje, flujos, corpus del asistente.</li></ul></div>
+  </div>
+</section>
+
+<section id="modulos" class="stack">
+  <h2>Módulos del admin</h2>
+  <p class="lead">Cada módulo tiene su qué, sus visuales y sus datos. Las pantallas de ejemplo usan datos ficticios.</p>
+
+  <article class="mod">
+    <div class="mod-head"><span class="num">M1</span><h3>Portafolio</h3><span class="chip">Admin</span><span class="chip acc">F3 ligero · F8 completo</span></div>
+    <div class="mod-cols">
+      <div><h4>Qué</h4><ul><li>Todos los proyectos de UCAB: fase, semana, salud, próxima entrega.</li><li>Carga de cada consultor.</li><li>Métricas metodológicas entre proyectos (F8).</li></ul></div>
+      <div><h4>Visuales</h4><ul><li>Tarjetas con barra de avance por fase.</li><li>Gantt multi-proyecto.</li><li>Heatmap consultor × semana.</li><li>Días de entrevista a minuta, ciclos de validación.</li></ul></div>
+      <div><h4>Datos</h4><ul><li>Proyecto, fase, entregable, entrevista, miembro, auditoría.</li></ul></div>
+    </div>
+  </article>
+
+  <!-- M2 -->
+  <article class="mod">
+    <div class="mod-head"><span class="num">M2</span><h3>Tablero del proyecto</h3><span class="chip">Admin</span><span class="chip ok">F0 · F1</span></div>
+    <div class="mod-cols">
+      <div><h4>Qué</h4><ul><li>Ficha del proyecto: objetivo, alcance, fuera de alcance, reglas de discurso, gobierno y equipo.</li><li>Cronograma con pausas.</li><li>Agenda semanal de seguimiento del equipo.</li></ul></div>
+      <div><h4>Visuales</h4><ul><li>Avance de entrevistas (realizadas / agendadas / pendientes).</li><li>Cobertura documental por bloque.</li><li>Hallazgos por dimensión.</li><li>Días al próximo entregable.</li></ul></div>
+      <div><h4>Datos</h4><ul><li>Todo el proyecto, agregado.</li><li>Se actualiza solo al cargar evidencia.</li></ul></div>
+    </div>
+    <div class="screen" aria-label="Pantalla de ejemplo: tablero del proyecto">
+      <div class="bar"><i></i><i></i><i></i><span>Proyecto · Consorcio Credicard · semana 2 de 16</span></div>
+      <div class="body">
+        <div class="grid4">
+          <div class="card kpi"><span class="v">5/14</span><span class="l">entrevistas realizadas</span></div>
+          <div class="card kpi"><span class="v">62%</span><span class="l">documentos recibidos</span></div>
+          <div class="card kpi"><span class="v">47</span><span class="l">hallazgos propuestos · 18 validados</span></div>
+          <div class="card kpi"><span class="v">58</span><span class="l">días al informe diagnóstico</span></div>
+        </div>
+        <div class="grid2">
+          <div class="card stack">
+            <h4>Cobertura documental por bloque</h4>
+            <div class="bars">
+              <div class="row"><span>A · Estrategia y gobierno</span><div class="track"><span style="width:70%;background:var(--ok)"></span><span style="width:10%;background:var(--warn)"></span><span style="width:20%;background:var(--bad)"></span></div><span class="mono">7/10</span></div>
+              <div class="row"><span>B · Estructura y talento</span><div class="track"><span style="width:55%;background:var(--ok)"></span><span style="width:27%;background:var(--warn)"></span><span style="width:18%;background:var(--bad)"></span></div><span class="mono">6/11</span></div>
+              <div class="row"><span>C · Procesos</span><div class="track"><span style="width:40%;background:var(--ok)"></span><span style="width:20%;background:var(--warn)"></span><span style="width:40%;background:var(--bad)"></span></div><span class="mono">2/5</span></div>
+              <div class="row"><span>D · Sistemas</span><div class="track"><span style="width:33%;background:var(--ok)"></span><span style="width:67%;background:var(--surface-2)"></span></div><span class="mono">1/3</span></div>
+              <div class="row"><span>E · Marco normativo</span><div class="track"><span style="width:100%;background:var(--ok)"></span></div><span class="mono">2/2</span></div>
+            </div>
+            <div class="legend"><span><i style="background:var(--ok)"></i>recibido</span><span><i style="background:var(--warn)"></i>parcial</span><span><i style="background:var(--bad)"></i>no existe (también es dato)</span><span><i style="background:var(--surface-2)"></i>pendiente</span></div>
+          </div>
+          <div class="card stack">
+            <h4>Plan de entrevistas</h4>
+            <div class="gantt">
+              <span>Estrategia y Ef. Digital</span><div class="lane"><span style="left:2%;width:8%;background:var(--ok)"></span></div>
+              <span>Operaciones (familiarización)</span><div class="lane"><span style="left:10%;width:8%;background:var(--ok)"></span></div>
+              <span>Tecnología</span><div class="lane"><span style="left:18%;width:8%;background:var(--ok)"></span></div>
+              <span>Gobernanza Digital</span><div class="lane"><span style="left:26%;width:8%;background:var(--info)"></span></div>
+              <span>Talento Humano</span><div class="lane"><span style="left:34%;width:8%;background:var(--info)"></span></div>
+              <span>Finanzas</span><div class="lane"><span style="left:46%;width:8%;background:var(--surface-2);outline:1px dashed var(--line)"></span></div>
+            </div>
+            <div class="legend"><span><i style="background:var(--ok)"></i>minuta lista</span><span><i style="background:var(--info)"></i>agendada</span><span><i style="background:var(--surface-2);outline:1px dashed var(--line)"></i>por agendar</span></div>
+          </div>
+        </div>
+        <p class="ex">Datos de ejemplo. Nombres de áreas ilustrativos.</p>
+      </div>
+    </div>
+  </article>
+
+  
+
+  <article class="mod">
+    <div class="mod-head"><span class="num">M3</span><h3>Fuentes documentales</h3><span class="chip">Admin · el cliente sube por el portal</span><span class="chip ok">F0 · portal P0</span></div>
+    <div class="mod-cols">
+      <div><h4>Qué</h4><ul><li>Checklist de requerimientos cargado como plantilla (bloques A a F).</li><li>Estados: solicitado, recibido, parcial, no existe, entrega física.</li><li>Lo que sube el cliente entra a cuarentena; coordinación lo acepta y pasa a evidencia.</li><li>Huella SHA-256 para detectar duplicados; versión y fecha por archivo.</li></ul></div>
+      <div><h4>Visuales</h4><ul><li>Barras apiladas por bloque.</li><li>Recepción acumulada vs esperada por semana.</li><li>Matriz documento × hallazgo.</li></ul></div>
+      <div><h4>Datos</h4><ul><li>Requerimiento, documento, versión, archivo, vínculos con hallazgos, texto extraído.</li></ul></div>
+    </div>
+    <div class="note">«No existe» genera un hallazgo candidato: la ausencia también es dato para el diagnóstico. Hasta que el portal P0 esté listo (antes de la pausa), coordinación carga lo que la enlace manda por correo.</div>
+  </article>
+
+  <article class="mod">
+    <div class="mod-head"><span class="num">M4</span><h3>Entrevistas y minutas</h3><span class="chip">Admin</span><span class="chip ok">F0</span></div>
+    <div class="mod-cols">
+      <div><h4>Qué</h4><ul><li>Plan de entrevistas con código automático y sin campo de nombre.</li><li>Guion por nivel como datos, legible en el teléfono durante la entrevista.</li><li>Carga del JSON de Fireflies con validación previa, mapa de hablantes a roles, anonimización y minuta.</li><li>Ficha de registro: hallazgos por dimensión, contraste con documentos, ideas para el modelo, seguimiento, lectura del equipo.</li></ul></div>
+      <div><h4>Visuales</h4><ul><li>Tono por bloque del guion (solo interno).</li><li>Cobertura de preguntas críticas, con faltantes antes de cerrar.</li><li>Chips de cita que abren el segmento exacto.</li><li>Heatmap pregunta × entrevista del proyecto.</li></ul></div>
+      <div><h4>Datos</h4><ul><li>Entrevista, segmentos, minuta versionada, hallazgos propuestos, guion y cobertura.</li><li>El JSON crudo queda en Storage privado y nunca se publica.</li></ul></div>
+    </div>
+    <div class="screen" aria-label="Pantalla de ejemplo: minuta de entrevista">
+      <div class="bar"><i></i><i></i><i></i><span>Entrevista CCC-E03 · VP de área · 1 h 12 min · minuta generada</span></div>
+      <div class="body">
+        <div class="grid2">
+          <div class="card stack">
+            <h4>Tono por bloque del guion</h4>
+            <div class="stack" style="gap:6px;font-size:13px">
+              <div><span class="sema" style="background:var(--ok)"></span>Comprensión del área · abierto, con ejemplos</div>
+              <div><span class="sema" style="background:var(--warn)"></span>Estrategia y negocio · cauteloso al hablar del cambio</div>
+              <div><span class="sema" style="background:var(--bad)"></span>Estructura y capacidad · tensión con proyectos paralelos</div>
+              <div><span class="sema" style="background:var(--ok)"></span>Gobernanza y decisiones · claro</div>
+              <div><span class="sema" style="background:var(--warn)"></span>Procesos y sistemas · respuestas generales, pedir detalle</div>
+            </div>
+            <h4 style="margin-top:6px">Cobertura de preguntas críticas</h4>
+            <div class="track" style="height:12px"><span style="width:78%;background:var(--accent)"></span></div>
+            <p class="ex">7 de 9 cubiertas · faltan: niveles jerárquicos, carga vs capacidad</p>
+          </div>
+          <div class="card stack">
+            <h4>Hallazgos propuestos (con cita)</h4>
+            <div class="stack" style="gap:8px;font-size:13px">
+              <div><span class="chip bad">Estructura</span> La misma gente atiende operación y proyectos; los proyectos quedan para después. <span class="mono" style="color:var(--muted)">[00:23:10]</span></div>
+              <div><span class="chip warn">Gobernanza</span> Las prioridades entre proyectos se escalan caso por caso, sin instancia fija. <span class="mono" style="color:var(--muted)">[00:31:42]</span></div>
+              <div><span class="chip info">Sistemas</span> Tres herramientas distintas para registrar requerimientos. <span class="mono" style="color:var(--muted)">[00:44:05]</span></div>
+              <div><span class="chip ok">Fortaleza</span> Indicadores de proceso ya medidos mensualmente. <span class="mono" style="color:var(--muted)">[00:51:20]</span></div>
+            </div>
+          </div>
+        </div>
+        <p class="ex">Datos de ejemplo, no corresponden a ninguna entrevista real.</p>
+      </div>
+    </div>
+  
+    <p style="font-size:14px">Detalle completo en <a href="#entrevistas">Entrevistas e IA a fondo</a>.</p>
+  </article>
+
+  <!-- M5 -->
+  <article class="mod">
+    <div class="mod-head"><span class="num">M5</span><h3>Hallazgos y diagnóstico</h3><span class="chip">Admin</span><span class="chip ok">F1</span></div>
+    <div class="mod-cols">
+      <div><h4>Qué</h4><ul><li>Banco de hallazgos de todas las fuentes, con cita textual obligatoria.</li><li>Agrupación por dimensión y por área; detección de duplicidades y vacíos.</li><li>Validación interna: propuesto → validado / descartado.</li><li>Arma el esqueleto del informe diagnóstico.</li></ul></div>
+      <div><h4>Visuales</h4><ul><li>Heatmap área × dimensión (cantidad e intensidad).</li><li>Sankey fuente → dimensión → conclusión.</li><li>Ranking de tensiones recurrentes.</li><li>Mapa de citas por hallazgo.</li></ul></div>
+      <div><h4>Datos</h4><ul><li>Hallazgos, sus fuentes (entrevista o documento) y las preguntas guía del diagnóstico.</li></ul></div>
+    </div>
+    <div class="screen" aria-label="Pantalla de ejemplo: heatmap de hallazgos">
+      <div class="bar"><i></i><i></i><i></i><span>Diagnóstico · hallazgos validados por área y dimensión</span></div>
+      <div class="body" style="overflow-x:auto">
+        <div class="heat" style="grid-template-columns:130px repeat(6,minmax(54px,1fr));min-width:520px">
+          <div class="h"></div><div class="h">Estrat.</div><div class="h">Estruct.</div><div class="h">Gobern.</div><div class="h">Procesos</div><div class="h">Sistemas</div><div class="h">Talento</div>
+          <div class="h" style="text-align:left">Tecnología</div><div style="background:var(--warn-soft)">2</div><div style="background:var(--bad-soft)">5</div><div style="background:var(--bad-soft)">4</div><div style="background:var(--warn-soft)">3</div><div style="background:var(--bad-soft)">6</div><div style="background:var(--warn-soft)">2</div>
+          <div class="h" style="text-align:left">Operaciones</div><div style="background:var(--surface-2)">0</div><div style="background:var(--warn-soft)">3</div><div style="background:var(--warn-soft)">2</div><div style="background:var(--bad-soft)">5</div><div style="background:var(--warn-soft)">3</div><div style="background:var(--surface-2)">1</div>
+          <div class="h" style="text-align:left">Talento Humano</div><div style="background:var(--surface-2)">1</div><div style="background:var(--warn-soft)">2</div><div style="background:var(--surface-2)">1</div><div style="background:var(--surface-2)">1</div><div style="background:var(--surface-2)">0</div><div style="background:var(--bad-soft)">4</div>
+          <div class="h" style="text-align:left">Estrategia</div><div style="background:var(--bad-soft)">4</div><div style="background:var(--warn-soft)">2</div><div style="background:var(--warn-soft)">3</div><div style="background:var(--surface-2)">0</div><div style="background:var(--surface-2)">1</div><div style="background:var(--surface-2)">0</div>
+        </div>
+        <p class="ex">Datos de ejemplo. Color: tenue 0-1, ámbar 2-3, rojo 4 o más.</p>
+      </div>
+    </div>
+  </article>
+
+  
+  <!-- M6 -->
+  <article class="mod">
+    <div class="mod-head"><span class="num">M6</span><h3>Estructura organizativa</h3><span class="chip">Admin · publicable</span><span class="chip acc">F2 actual · F4 propuesto</span></div>
+    <div class="mod-cols">
+      <div><h4>Qué</h4><ul><li>Organigrama actual importado del Excel de conteo de personal del cliente.</li><li>Escenarios propuestos: copiar el actual y editar (mover, fusionar, crear, eliminar).</li><li>Por instancia: objetivo, responsabilidades, decisiones y comités.</li><li>Control de denominaciones contra el marco estatutario del cliente.</li></ul></div>
+      <div><h4>Visuales</h4><ul><li>Organigrama interactivo con zoom y colapso.</li><li>Comparador actual ↔ propuesto, lado a lado o superpuesto, con marcas de nuevo, fusiona y cambia.</li><li>Capas declarado / real / propuesto, como en Rower.</li><li>Tramos de control por nivel.</li></ul></div>
+      <div><h4>Datos</h4><ul><li>Escenario, unidad, relaciones, comités.</li><li>Decisiones pendientes.</li><li>Marco estatutario como lista de denominaciones permitidas.</li></ul></div>
+    </div>
+    <div class="screen" aria-label="Pantalla de ejemplo: comparador de estructura">
+      <div class="bar"><i></i><i></i><i></i><span>Estructura · Propuesto A vs Actual</span></div>
+      <div class="body">
+        <div class="org">
+          <div class="lvl"><div class="n"><b>Presidencia</b><small>sin cambio</small></div></div>
+          <div class="lvl">
+            <div class="n"><b>VP Ejec. Operaciones</b><small>3 VPs</small></div>
+            <div class="n new"><b>VP Ejec. Productos Digitales</b><small>nueva · agrupa 2 VPs</small></div>
+            <div class="n"><b>VP Ejec. Talento</b><small>sin cambio</small></div>
+            <div class="n"><b>VP Ejec. Finanzas</b><small>sin cambio</small></div>
+          </div>
+          <div class="lvl">
+            <div class="n">Autopista de transacciones<small>operación</small></div>
+            <div class="n new">Fábrica de software<small>nueva</small></div>
+            <div class="n new">Gestión de portafolio<small>nueva · staff</small></div>
+            <div class="n del">Proyectos especiales<small>se integra</small></div>
+          </div>
+        </div>
+        <div class="legend"><span><i style="background:var(--accent-soft);outline:1px solid var(--accent-2)"></i>nueva</span><span><i style="background:transparent;outline:1px dashed var(--line)"></i>se integra o cambia</span></div>
+        <p class="ex">Ejemplo ilustrativo de cómo se ve un escenario; no es una propuesta para el cliente.</p>
+      </div>
+    </div>
+  </article>
+
+  
+
+  <article class="mod">
+    <div class="mod-head"><span class="num">M7</span><h3>Mapa de procesos y sistemas</h3><span class="chip">Admin · publicable</span><span class="chip acc">F2 actual · F4 propuesto</span></div>
+    <div class="mod-cols">
+      <div><h4>Qué</h4><ul><li>Mapa global por niveles en escenarios actual y propuesto.</li><li>Inventario de sistemas y su relación con procesos y unidades.</li><li>Circuito del negocio, p. ej. la «autopista de transacciones».</li><li>Manual N0/N1 y ficha SIPOC/PHVA como módulos activables (apagados en CCC).</li></ul></div>
+      <div><h4>Visuales</h4><ul><li>Cadena de valor en tres bandas.</li><li>Matriz proceso × unidad (RACI resumido por VP en CCC).</li><li>Matriz proceso × sistema: huecos y duplicidades.</li><li>Las dos autopistas (procesos regulares y proyectos) con la misma gente.</li></ul></div>
+      <div><h4>Datos</h4><ul><li>Proceso, sistema, relaciones con unidades. Regla: ningún proceso sin dueño válido; en CCC no se redocumentan procesos.</li></ul></div>
+    </div>
+  </article>
+
+  <!-- M8 -->
+  <article class="mod">
+    <div class="mod-head"><span class="num">M8</span><h3>Cargos y estructura patrón</h3><span class="chip">Admin · publicable</span><span class="chip acc">F2 lectura · F4 propuesta</span></div>
+    <div class="mod-cols">
+      <div><h4>Qué</h4><ul><li>Estructura actual de cargos (familias, niveles, escaleras) importada del cliente.</li><li>Estructura patrón propuesta como espejo del nuevo modelo.</li><li>Dotación actual vs proyectada por unidad, con personal externo estable.</li><li>Descripciones y fichas de cargo (esquema v0.2 de Rower), activables por proyecto.</li></ul></div>
+      <div><h4>Visuales</h4><ul><li>Treemap de dotación por unidad.</li><li>Barras actual vs proyectado por unidad.</li><li>Matriz familia × nivel.</li><li>Pirámide de niveles.</li></ul></div>
+      <div><h4>Datos</h4><ul><li>Cargo patrón, plaza, dotación por escenario.</li><li>Sin salarios ni evaluación de personas: fuera de alcance en CCC.</li></ul></div>
+    </div>
+    <div class="screen" aria-label="Pantalla de ejemplo: dotación actual vs proyectada">
+      <div class="bar"><i></i><i></i><i></i><span>Dotación · actual vs Propuesto A (aproximación)</span></div>
+      <div class="body">
+        <div class="bars">
+          <div class="row"><span>Operaciones</span><div class="track" style="height:12px"><span style="width:62%;background:var(--muted)"></span></div><span class="mono">124</span></div>
+          <div class="row"><span>↳ propuesto</span><div class="track" style="height:12px"><span style="width:58%;background:var(--accent)"></span></div><span class="mono">116</span></div>
+          <div class="row"><span>Tecnología</span><div class="track" style="height:12px"><span style="width:40%;background:var(--muted)"></span></div><span class="mono">80</span></div>
+          <div class="row"><span>↳ propuesto</span><div class="track" style="height:12px"><span style="width:47%;background:var(--accent)"></span></div><span class="mono">94</span></div>
+          <div class="row"><span>Talento Humano</span><div class="track" style="height:12px"><span style="width:12%;background:var(--muted)"></span></div><span class="mono">24</span></div>
+          <div class="row"><span>↳ propuesto</span><div class="track" style="height:12px"><span style="width:12%;background:var(--accent)"></span></div><span class="mono">24</span></div>
+        </div>
+        <div class="legend"><span><i style="background:var(--muted)"></i>actual</span><span><i style="background:var(--accent)"></i>propuesto (aproximación, no reclasificación)</span></div>
+        <p class="ex">Datos de ejemplo.</p>
+      </div>
+    </div>
+  </article>
+
+  
+
+  <article class="mod">
+    <div class="mod-head"><span class="num">M9</span><h3>Validación con el comité</h3><span class="chip">Admin + Portal</span><span class="chip acc">F3 · portal P2</span></div>
+    <div class="mod-cols">
+      <div><h4>Qué</h4><ul><li>El PM abre una ronda: entregable, versión, secciones, plazo.</li><li>El comité valida por sección; «con ajustes» o «no valida» exige nota anclada.</li><li>La secretaría técnica responde cada nota: se incorpora · no se incorpora (con motivo) · requiere consulta.</li><li>Nueva versión, confirmación con reautenticación, acta y paquete para Presidencia.</li></ul></div>
+      <div><h4>Visuales</h4><ul><li>Matriz sección × integrante.</li><li>Tablero de notas por estado.</li><li>Diferencias entre versiones con notas incorporadas.</li></ul></div>
+      <div><h4>Datos</h4><ul><li>Ronda, validación, veredicto, nota anclada a bloque, respuesta, versión. Heredado de Rower.</li></ul></div>
+    </div>
+  </article>
+
+  <article class="mod">
+    <div class="mod-head"><span class="num">M10</span><h3>Entregables e informes</h3><span class="chip">Admin</span><span class="chip warn">F3 · núcleo antes del 11-ene</span></div>
+    <div class="mod-cols">
+      <div><h4>Qué</h4><ul><li>Constructor por bloques: texto, gráfico vivo, tabla viva, cita, hallazgo, propuesta (preborrador), remisión, interno.</li><li>Versión cliente y versión interna separadas por tipo de bloque.</li><li>Borrador por IA solo desde hallazgos validados.</li><li>Exporta PDF con texto seleccionable y DOCX con la plantilla UCAB.</li></ul></div>
+      <div><h4>Visuales</h4><ul><li>Indicador de evidencia por párrafo; alerta si un párrafo de las secciones 3 a 10 no tiene fuente.</li><li>Estado por sección.</li><li>Vista previa paginada.</li></ul></div>
+      <div><h4>Datos</h4><ul><li>Entregable, sección, bloque, versión. Al enviar a validación cada gráfico se congela (datos + SVG).</li></ul></div>
+    </div>
+    <p style="font-size:14px">Estructura del informe de CCC en <a href="#informe">Informe diagnóstico</a>.</p>
+  </article>
+
+  <article class="mod">
+    <div class="mod-head"><span class="num">M11</span><h3>Portal del cliente</h3><span class="chip info">Portal</span><span class="chip acc">P0 a P3</span></div>
+    <p style="font-size:14px">Tiene sección propia: <a href="#portal">Portal del cliente</a>.</p>
+  </article>
+
+  <article class="mod">
+    <div class="mod-head"><span class="num">M12</span><h3>Asistente del proyecto</h3><span class="chip">Admin</span><span class="chip acc">F1 preparación · F4 corpus</span></div>
+    <div class="mod-cols">
+      <div><h4>Qué</h4><ul><li>Preparación de entrevistas: qué preguntar a esta área según lo dicho y los documentos, con cita en cada punto.</li><li>Preguntas sobre el corpus del proyecto, siempre con cita, sin cruzar clientes.</li></ul></div>
+      <div><h4>Visuales</h4><ul><li>Respuestas con tarjetas de fuente.</li><li>Mapa de cobertura temática: qué tiene poca evidencia.</li></ul></div>
+      <div><h4>Datos</h4><ul><li>Arranca con búsqueda por palabras. La búsqueda por significado necesita un proveedor de embeddings externo (Anthropic no tiene uno): decisión antes de F4.</li></ul></div>
+    </div>
+  </article>
+
+  <article class="mod">
+    <div class="mod-head"><span class="num">M13</span><h3>Mesas de trabajo y decisiones</h3><span class="chip">Admin + Portal</span><span class="chip acc">F4 · fase 2 de CCC</span><span class="chip info">nuevo en v0.2</span></div>
+    <div class="mod-cols">
+      <div><h4>Qué</h4><ul><li>Paquete de cada mesa: escenarios congelados, guion de vistas, preguntas de decisión con opciones.</li><li>Modo presentación en vivo con doble pantalla; las hipótesis van a una rama de sesión que no toca el escenario oficial.</li><li>Registro de decisiones, acuerdos, acciones y pendientes; una decisión solo cambia el escenario cuando el PM pulsa «Aplicar».</li><li>Minuta de mesa que el comité confirma en el portal.</li></ul></div>
+      <div><h4>Visuales</h4><ul><li>Comparador de hasta tres escenarios (actual + A + B): lado a lado, superpuesto o lista de diferencias.</li><li>Tablero de métricas por escenario con semáforo: tramos, profundidad, funciones sin asignar, denominaciones fuera de catálogo, decisiones abiertas.</li><li>Decisiones abiertas por semana hasta la mesa de cierre.</li></ul></div>
+      <div><h4>Datos</h4><ul><li>Decisión (D-CCC-001), opciones con impacto calculado, recomendación del equipo, resultado, criterio, estado, vínculos a unidades, plazas, procesos y hallazgos.</li></ul></div>
+    </div>
+    <div class="tbl"><table>
+      <thead><tr><th>Mesa</th><th>Objetivo</th><th>Decisiones esperadas</th></tr></thead>
+      <tbody>
+        <tr><td>M-1 Estructura</td><td>Elegir el modelo de estructura</td><td>Escenario base, ubicación de la fábrica de software, comités</td></tr>
+        <tr><td>M-2 Talento y dotación</td><td>Validar estructura patrón y aproximación de dotación</td><td>Familias y niveles, denominaciones, criterios de dotación</td></tr>
+        <tr><td>M-3 Cierre</td><td>Consolidar el modelo</td><td>Decisiones que se elevan a Presidencia</td></tr>
+      </tbody>
+    </table></div>
+  </article>
+</section>
+
+<section id="entrevistas" class="stack">
+  <h2>Entrevistas e IA a fondo</h2>
+  <p class="lead">Es lo primero que se construye: la primera entrevista con CCC es el miércoles 25-nov. Antes de la entrevista el equipo necesita código, guion y reglas; después, convertir el JSON en minuta.</p>
+  <pre class="mermaid">
+stateDiagram-v2
+  direction LR
+  [*] --> agendada
+  agendada --> realizada: consultor + consentimiento
+  realizada --> cargada: sube JSON
+  cargada --> rechazada: idioma / densidad / formato
+  rechazada --> cargada: corrige
+  cargada --> por_mapear: validación OK
+  por_mapear --> en_proceso_IA: confirma roles y anonimización
+  por_mapear --> minuta_borrador: IA apagada → minuta manual
+  en_proceso_IA --> minuta_borrador: JSON válido + citas verificadas
+  minuta_borrador --> revisada: consultor revisa
+  revisada --> cerrada: ficha completa → hallazgos al banco
+  </pre>
+  <div class="grid2">
+    <div class="card stack">
+      <h4>Validación antes de gastar IA</h4>
+      <ul class="clean">
+        <li><b>Idioma:</b> el JSON de ejemplo que llegó salió en inglés. Se detecta por palabras frecuentes y se rechaza.</li>
+        <li><b>Densidad:</b> el mismo archivo tenía unas 2,6 palabras por minuto en 62 minutos y voz en solo un 5 % del tiempo. Una entrevista real ronda las 100 o más.</li>
+        <li><b>Formato y duplicados:</b> subir dos veces el mismo archivo no crea dos ingestas.</li>
+        <li>Cada rechazo dice qué hacer: configurar Fireflies en español y volver a exportar.</li>
+      </ul>
+    </div>
+    <div class="card stack">
+      <h4>Anonimización en 5 capas</h4>
+      <ol style="margin:0;padding-left:18px;font-size:14.5px">
+        <li>Se descarta el nombre del hablante que trae el JSON: en el ejemplo era el nombre completo de la dueña de la cuenta de Fireflies, en 3 de 4 hablantes.</li>
+        <li>Diccionario de nombres del proyecto (equipo, entrevistados, especialista externo).</li>
+        <li>Lista de posibles nombres que el consultor confirma.</li>
+        <li>Regla en el prompt.</li>
+        <li>Revisión de lo que devuelve la IA.</li>
+      </ol>
+      <p class="ex">El código no anonimiza frente al equipo: área + nivel identifican a cada VP. La confidencialidad descansa en los permisos y en que nada de esto sale al portal.</p>
+    </div>
+  </div>
+  <div class="grid3">
+    <div class="card stack"><h4>Minuta (minuta.v1)</h4><p style="font-size:14px">Resumen, hallazgos por dimensión, actores, procesos, sistemas, fechas, tensiones, tono por bloque, recomendaciones y pendientes. Salida en JSON estricto validado. Cada afirmación lleva cita y minuto.</p></div>
+    <div class="card stack"><h4>Verificación por código</h4><p style="font-size:14px">Cada cita se busca en la transcripción: si no aparece, la afirmación se descarta. Se bloquean nombres del diccionario y cualquier lenguaje sobre recortes. El modelo queda como variable de entorno, a confirmar con la documentación vigente de Anthropic.</p></div>
+    <div class="card stack"><h4>Cobertura del guion</h4><p style="font-size:14px">Tres fuentes: marca manual en sala, IA y revisión humana. No se cierra una entrevista con preguntas críticas pendientes sin decidir qué pasa con cada una (repreguntar, cubrir en documentos o descartar).</p></div>
+  </div>
+  <div class="card stack">
+    <h4>F0: lo mínimo para el miércoles 25 (14 entregables)</h4>
+    <div class="grid2" style="font-size:14px">
+      <ul class="clean">
+        <li>Acceso del equipo y proyecto CCC con reglas de discurso.</li>
+        <li>Plan de entrevistas con código automático (series E, S, I).</li>
+        <li>Guion como datos, legible en el teléfono.</li>
+        <li>Carga del JSON con validación: el JSON de ejemplo debe salir rechazado.</li>
+        <li>Descarte del nombre del hablante y tiempos normalizados.</li>
+        <li>Mapa de hablantes a roles.</li>
+        <li>Anonimización por diccionario y candidatos.</li>
+      </ul>
+      <ul class="clean">
+        <li>Minuta con la plantilla actual del equipo, en JSON estricto.</li>
+        <li>Verificación posterior de citas, nombres y vocabulario.</li>
+        <li>Edición, versión y «marcar revisada».</li>
+        <li>Cola con reintentos e idempotencia.</li>
+        <li>Seguridad base: bucket privado, URL firmada, clave de la API solo en el servidor.</li>
+        <li>Interruptor de IA con camino 100 % manual.</li>
+        <li>Video corto y una página de uso.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="informe" class="stack">
+  <h2>Informe diagnóstico de CCC</h2>
+  <p class="lead">Parte del informe de fase 1 de Rower, adaptado al alcance de CCC. Cada sección sabe qué pregunta guía responde y qué datos y gráficos de la plataforma la alimentan.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>§</th><th>Sección</th><th>Alimentada por</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td><b>Resumen ejecutivo</b> (se redacta al final): hallazgos, respuesta corta a cada pregunta guía, decisiones que se elevan</td><td>Hilos de M5, tabla pregunta → sección</td></tr>
+      <tr><td>2</td><td><b>Metodología y fuentes</b>, incluidas las limitaciones de la muestra</td><td>Cobertura de entrevistas, checklist A–F con «no existe»</td></tr>
+      <tr><td>3</td><td><b>Contexto estratégico y retos</b></td><td>Bloque A, hallazgos de estrategia, reto → capacidad requerida</td></tr>
+      <tr><td>4</td><td><b>Diseño organizativo actual</b>: declarado vs real, dotación por VP, tramos y niveles, marco estatutario, evolución, duplicidades y vacíos</td><td>M6 capas, M8 dotación</td></tr>
+      <tr><td>5</td><td><b>Gobernanza y toma de decisiones</b></td><td>Matriz de autoridades, comités, escalamiento</td></tr>
+      <tr><td>6</td><td><b>Procesos y flujo entre áreas</b>: mapa actual, autopista de transacciones, las dos autopistas, madurez documental</td><td>M7</td></tr>
+      <tr><td>7</td><td><b>Sistemas que soportan la operación</b> (la IA como área evaluada, no diseñada)</td><td>Proceso × sistema</td></tr>
+      <tr><td>8</td><td><b>Talento, cargos y capacidad</b>, sin salarios ni evaluación de personas</td><td>M8 familias y niveles</td></tr>
+      <tr><td>9</td><td><b>Buenas prácticas de homólogas</b>, cada práctica con fuente pública</td><td>Referentes</td></tr>
+      <tr><td>10</td><td><b>Síntesis de hallazgos</b> por criticidad, fortalezas y lectura transversal</td><td>M5 heatmap y ranking</td></tr>
+      <tr><td>11</td><td><b>Implicaciones para el diseño</b> (preborrador rotulado, sin organigrama propuesto)</td><td>Mantener / crear / revisar</td></tr>
+      <tr><td>12</td><td><b>Próximos pasos: la fase 2</b></td><td>M13</td></tr>
+      <tr><td>A–D</td><td>Anexos: inventario de entrevistas (por nivel), inventario documental, glosario, método</td><td>M3, M4</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid2">
+    <div class="card stack">
+      <h4>Calendario del informe</h4>
+      <div class="gantt">
+        <span>Banco de hallazgos y esqueleto</span><div class="lane"><span style="left:0;width:38%;background:var(--accent)"></span></div>
+        <span>Constructor y escenario actual (pausa)</span><div class="lane"><span style="left:38%;width:22%;background:var(--accent-2)"></span></div>
+        <span>Secciones 2 a 8</span><div class="lane"><span style="left:60%;width:12%;background:var(--info)"></span></div>
+        <span>Secciones 9 a 11 + revisión</span><div class="lane"><span style="left:72%;width:12%;background:var(--info)"></span></div>
+        <span>Resumen y congelamiento</span><div class="lane"><span style="left:84%;width:12%;background:var(--warn)"></span></div>
+      </div>
+      <div class="legend"><span>25-nov → 18-dic → 8-ene → 15-ene → 22-ene → 28-ene · entrega 29-ene</span></div>
+    </div>
+    <div class="card stack">
+      <h4>Por qué adelantar el constructor</h4>
+      <p style="font-size:14px">En la v0.1 el constructor del informe estaba en el sprint 3 (desde el 18-ene), y eso dejaba día y medio de margen sobre el 29-ene. La v0.2 propone tener su núcleo (bloques, gráficos vivos, congelamiento y exportación) antes del 11-ene, aprovechando la pausa. Si no está listo ese día, se activa el respaldo: el informe se redacta en Word y la plataforma solo aporta los gráficos.</p>
+    </div>
+  </div>
+  <p class="ex">Las preguntas guía del informe se reconstruyeron del alcance y del guion. Se reemplazan por la lista oficial de la presentación de metodología.</p>
+</section>
+
+<section id="portal" class="stack">
+  <h2>Portal del cliente</h2>
+  <p class="lead">El lugar único, seguro y visual donde el cliente ve cómo avanza el proyecto, consulta y descarga entregables, entrega documentos y valida en comité. Lee solo de copias congeladas: lo que el comité vio el martes es exactamente lo que verá el viernes, salvo que UCAB publique otra versión.</p>
+
+  <div class="grid2">
+    <div class="card stack">
+      <h4>Lo que ve el cliente</h4>
+      <ul class="clean">
+        <li>Fase, semana, hitos y nota de avance semanal.</li>
+        <li>Cronograma con línea base y reprogramaciones con su motivo.</li>
+        <li>Entregables y versiones: visor, PDF, diferencias entre versiones.</li>
+        <li>Organigrama, mapa de procesos y dotación agregada que se publicaron.</li>
+        <li>Solicitudes de documentos y lo que su organización subió.</li>
+        <li>Su validación, las notas del comité y las respuestas de UCAB.</li>
+      </ul>
+    </div>
+    <div class="card stack">
+      <h4>Lo que nunca ve</h4>
+      <ul class="clean">
+        <li>Entrevistas, audios, transcripciones, minutas, fichas, lectura del equipo.</li>
+        <li>Hallazgos con su cita y su fuente, códigos de entrevista, marcas de tiempo.</li>
+        <li>Borradores y escenarios no publicados.</li>
+        <li>Nombres de entrevistados o del especialista externo.</li>
+        <li>Cifras de dotación de unidades pequeñas (se agregan bajo un umbral).</li>
+        <li>Funciones de IA: el portal no las tiene.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Roles y permisos</h3>
+  <div class="tbl"><table class="matrix">
+    <thead><tr><th>Permiso</th><th>Enlace</th><th>Comité</th><th>Lector</th><th>Colaborador</th></tr></thead>
+    <tbody>
+      <tr><td>Ver inicio, cronograma, nota de avance</td><td>✔</td><td>✔</td><td>◐ sin nota</td><td>—</td></tr>
+      <tr><td>Ver entregables en validación</td><td>✔</td><td>✔</td><td>—</td><td>—</td></tr>
+      <tr><td>Ver entregables validados y actas</td><td>✔</td><td>✔</td><td>✔</td><td>—</td></tr>
+      <tr><td>Ver visores (estructura, procesos, dotación)</td><td>✔</td><td>✔</td><td>◐ solo validados</td><td>—</td></tr>
+      <tr><td>Descargar PDF</td><td>✔</td><td>✔</td><td>✔ validados</td><td>—</td></tr>
+      <tr><td>Descargar DOCX</td><td>◐ validados, si el PM lo activa</td><td>◐ ídem</td><td>—</td><td>—</td></tr>
+      <tr><td>Notas y veredicto dentro de una ronda</td><td>✔</td><td>✔</td><td>—</td><td>—</td></tr>
+      <tr><td>Subir documentos solicitados</td><td>✔</td><td>—</td><td>—</td><td>✔ sus bloques</td></tr>
+      <tr><td>Invitar</td><td>✔ colaboradores</td><td>◐ solicita lector</td><td>—</td><td>—</td></tr>
+    </tbody>
+  </table></div>
+  <p style="font-size:14px;color:var(--muted)">No hay comentarios libres: toda observación entra por una ronda de validación, con estado y respuesta. Lo operativo (agenda, logística) sigue por el canal habitual con la enlace.</p>
+
+  <h3>Pantallas (13)</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Pantalla</th><th>Para qué</th><th>Visuales</th></tr></thead>
+    <tbody>
+      <tr><td><b>Acceso</b></td><td>Entrar sin contraseña: código de 6 dígitos + enlace con botón; TOTP para enlace y comité</td><td>—</td></tr>
+      <tr><td><b>Inicio del proyecto</b></td><td>Responder en 10 segundos: en qué fase estamos, qué viene, qué me toca</td><td>Barra de fases con pausa y «hoy», mini barras documentales, anillo de validación, conteo agregado de entrevistas</td></tr>
+      <tr><td><b>Cronograma</b></td><td>Plan completo, qué se cumplió y qué se movió</td><td>Gantt línea base vs real, rombos de hito, tabla de reprogramaciones</td></tr>
+      <tr><td><b>Entregables</b></td><td>Todos los entregables con estado y versión vigente</td><td>Franja de versiones v1 → v2 → v3, barra de validación por secciones</td></tr>
+      <tr><td><b>Visor de versión</b></td><td>Leer en pantalla con gráficos vivos del snapshot</td><td>Gráficos con «ver como tabla», índice lateral, estado por sección</td></tr>
+      <tr><td><b>Diferencias</b></td><td>Ver en un minuto qué cambió y qué notas se incorporaron</td><td>Mapa de cambios por sección, texto en línea, valor anterior → nuevo</td></tr>
+      <tr><td><b>Visor de estructura</b></td><td>Recorrer el organigrama publicado y compararlo</td><td>Organigrama con marcas: nueva · cambia de adscripción · se integra en · cambia de denominación</td></tr>
+      <tr><td><b>Visor de procesos</b></td><td>Mapa global y su relación con unidades y sistemas</td><td>Cadena de valor, matrices proceso × unidad y × sistema</td></tr>
+      <tr><td><b>Visor de dotación</b></td><td>Dotación agregada actual y aproximación proyectada</td><td>Barras pareadas, treemap, pirámide de niveles; variaciones en color neutro</td></tr>
+      <tr><td><b>Solicitudes</b></td><td>Saber qué falta y entregarlo</td><td>Barras por bloque, anillo global, recepción acumulada vs esperada</td></tr>
+      <tr><td><b>Validación</b></td><td>Validar por sección, anotar, confirmar el cierre</td><td>Matriz sección × integrante, cuenta regresiva en días hábiles, notas por estado</td></tr>
+      <tr><td><b>Descargas</b></td><td>Todo lo descargable en un lugar, con su historial</td><td>Agrupación por entregable, huella del original</td></tr>
+      <tr><td><b>Notificaciones y perfil</b></td><td>Avisos, segundo factor, sesiones, historial propio</td><td>—</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="screen" aria-label="Pantalla de ejemplo: inicio del portal del cliente">
+    <div class="bar"><i></i><i></i><i></i><span>Portal · Inicio del proyecto · vista de la enlace</span></div>
+    <div class="portal-shell">
+      <aside><span class="on">Inicio</span><span>Cronograma</span><span>Entregables</span><span>Visores</span><span>Solicitudes</span><span>Validación</span><span>Descargas</span></aside>
+      <div class="body">
+        <div class="stack" style="gap:4px"><b style="font-family:var(--font-display)">Optimización del modelo organizativo</b><span class="ex">Fase 1 · semana 6 de 16 · 9 días al próximo hito</span></div>
+        <div class="phasebar" role="img" aria-label="Barra de fases con la semana actual">
+          <span style="width:25%;background:var(--accent)">Fase 1</span><span style="width:18%;background:repeating-linear-gradient(45deg,var(--muted),var(--muted) 6px,var(--surface-2) 6px,var(--surface-2) 12px);color:var(--fg)">Pausa</span><span style="width:19%;background:var(--accent)">Informe ◆</span><span style="width:38%;background:var(--accent-2)">Fase 2</span>
+        </div>
+        <div class="grid4">
+          <div class="card kpi"><span class="v">4/9</span><span class="l">hitos cumplidos</span></div>
+          <div class="card kpi"><span class="v">1</span><span class="l">entregable en validación</span></div>
+          <div class="card kpi"><span class="v">31/37</span><span class="l">documentos recibidos</span></div>
+          <div class="card kpi"><span class="v">3</span><span class="l">secciones te faltan · vence en 4 días</span></div>
+        </div>
+        <div class="card stack">
+          <h4>Lo que te toca</h4>
+          <div style="font-size:13px" class="stack">
+            <div><span class="chip info">Validación</span> Informe diagnóstico v1: 3 secciones pendientes</div>
+            <div><span class="chip warn">Solicitud</span> Bloque D · inventario de aplicativos por área</div>
+          </div>
+        </div>
+        <p class="ex">Datos de ejemplo.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="screen" aria-label="Pantalla de ejemplo: ronda de validación del comité">
+    <div class="bar"><i></i><i></i><i></i><span>Portal · Validación · Informe diagnóstico v1 · plazo en 4 días hábiles</span></div>
+    <div class="body">
+      <div class="grid2">
+        <div class="card stack">
+          <h4>Sección × integrante</h4>
+          <div class="dots" style="grid-template-columns:150px repeat(3,28px)">
+            <span></span><span class="ex">AE</span><span class="ex">ED</span><span class="ex">TH</span>
+            <span>3 Contexto</span><i class="v"></i><i class="v"></i><i class="v"></i>
+            <span>4 Diseño actual</span><i class="a"></i><i class="v"></i><i class="b"></i>
+            <span>5 Gobernanza</span><i class="v"></i><i class="b"></i><i></i>
+            <span>6 Procesos</span><i class="n"></i><i></i><i></i>
+            <span>7 Sistemas</span><i></i><i></i><i></i>
+          </div>
+          <div class="legend"><span><i style="background:var(--ok)"></i>valida</span><span><i style="background:var(--warn)"></i>con ajustes</span><span><i style="background:var(--surface);outline:2px solid var(--fg)"></i>no valida</span><span><i style="background:var(--info)"></i>borrador</span><span><i style="background:var(--surface-2)"></i>pendiente</span></div>
+        </div>
+        <div class="card stack">
+          <h4>Notas y respuestas</h4>
+          <div class="stack" style="gap:8px;font-size:13px">
+            <div><span class="chip warn">§4 · nota</span> Precisar que la unidad de proyectos especiales reporta en matriz.<br/><span class="chip ok" style="margin-top:4px">UCAB · se incorpora</span></div>
+            <div><span class="chip warn">§6 · nota</span> El circuito omite la conciliación con aliados.<br/><span class="chip info" style="margin-top:4px">UCAB · requiere consulta</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="ex">Datos de ejemplo. Integrantes identificados por su rol en el comité.</p>
+    </div>
+  </div>
+
+  <h3>Publicación y validación</h3>
+  <div class="grid2">
+    <pre class="mermaid">
+stateDiagram-v2
+  [*] --> Borrador
+  Borrador --> RevisionInterna: consultor o PM propone
+  RevisionInterna --> ListoParaPublicar: PM aprueba (+ socio si es sensible)
+  ListoParaPublicar --> Publicado: guardia OK · snapshot inmutable
+  Publicado --> EnValidacion: PM abre ronda
+  EnValidacion --> Validado: confirmado por el comité
+  Publicado --> Retirado: PM o socio, con motivo
+  Validado --> Archivado: nueva versión
+    </pre>
+    <pre class="mermaid">
+sequenceDiagram
+  participant PM as UCAB (secretaría)
+  participant C as Comité (3)
+  participant L as Presidencia
+  PM->>C: Abre ronda vN con plazo
+  C->>PM: Veredictos y notas por sección
+  PM->>C: Responde cada nota
+  PM->>C: Publica vN+1 con lo incorporado
+  C->>PM: Confirma (reautenticación)
+  PM->>L: Entregable validado + acta
+    </pre>
+  </div>
+  <div class="grid3">
+    <div class="card stack"><h4>Guardia de publicación</h4><p style="font-size:14px">Bloquea códigos de entrevista, marcas de tiempo, nombres del directorio del proyecto, datos personales, el vocabulario prohibido de CCC y unidades bajo el umbral de dotación. Avisa (sin bloquear) denominaciones fuera del marco estatutario.</p></div>
+    <div class="card stack"><h4>Copia congelada</h4><p style="font-size:14px">Al publicar se congelan secciones, escenarios ya filtrados, PDF y DOCX base con su huella SHA-256. La base rechaza cualquier cambio: corregir una errata es publicar otra versión.</p></div>
+    <div class="card stack"><h4>Marca de agua por descarga</h4><p style="font-size:14px">«Borrador para validación» o «Versión validada», con quién descargó, cuándo y un ID que también queda en la bitácora. Si un documento aparece fuera de su circuito, el ID dice de dónde salió.</p></div>
+  </div>
+  <div class="grid2">
+    <div class="card stack">
+      <h4>Notificaciones</h4>
+      <p style="font-size:14px">El correo no lleva contenido: ni títulos, ni cifras, ni texto de notas, ni adjuntos. Solo el tipo de evento, el plazo y el botón al portal. Recordatorios de validación 2 días hábiles antes, el día y 2 días después; las pausas del proyecto detienen el reloj.</p>
+    </div>
+    <div class="card stack">
+      <h4>Lo que UCAB ve del uso del portal</h4>
+      <p style="font-size:14px">Heatmap persona × día de actividad; embudo por publicación (notificados → abrieron → leyeron → descargaron → validaron); tiempo de lectura por sección; tiempos de validación del cliente frente a UCAB; descargas con su ID.</p>
+    </div>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>Fase del portal</th><th>Alcance</th><th>Fecha objetivo</th></tr></thead>
+    <tbody>
+      <tr><td><b>P0 · Puerta y documentos</b></td><td>Acceso con código y TOTP, invitaciones, roles, inicio mínimo, solicitudes con carga a cuarentena, bitácora, RLS probada por rol</td><td>Antes de la pausa (semana del 14-dic)</td></tr>
+      <tr><td><b>P1 · Publicar y descargar</b></td><td>Guardia y copia congelada, visor, PDF con texto seleccionable, marca de agua, descargas, cronograma, nota de avance, notificaciones</td><td>Semana del 18-ene</td></tr>
+      <tr><td><b>P2 · Validar</b></td><td>Rondas, veredictos, notas ancladas, respuestas, diferencias, confirmación, acta y paquete para Presidencia, registro en sesión</td><td>Primera semana de febrero</td></tr>
+      <tr><td><b>P3 · Visores y operación</b></td><td>Visores con comparador, métricas de uso, co-marca, DOCX controlado, cierre y expiración de accesos</td><td>Febrero – marzo</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="visual" class="stack">
+  <h2>Sistema visual</h2>
+  <p class="lead">Mucha data en pantalla, con orden: primero el resumen y después el detalle. El estado se lee por forma y color, nunca solo por color, y cada gráfico tiene su versión en tabla.</p>
+  <div class="grid3">
+    <div class="card stack"><h4>Principios</h4><ul class="clean"><li>Cada pantalla abre con indicadores que responden «¿cómo vamos?».</li><li>Todo gráfico baja hasta la evidencia: clic → hallazgo → cita (en el admin).</li><li>Comparar siempre: actual vs propuesto, plan vs real.</li><li>Móvil de primera clase para leer y validar.</li></ul></div>
+    <div class="card stack"><h4>Vocabulario de color</h4><ul class="clean"><li><span class="chip ok">verde</span> listo / validado / fortaleza</li><li><span class="chip warn">ámbar</span> parcial / atención / con ajustes</li><li><span class="chip bad">rojo</span> brecha o error, nunca en dotación ni marcas de estructura del portal</li><li><span class="chip info">índigo</span> agendado / en curso</li><li><span class="chip acc">acento</span> propuesto / nuevo</li></ul></div>
+    <div class="card stack"><h4>Catálogo</h4><ul class="clean"><li>KPIs con tendencia, barras apiladas, Gantt</li><li>Heatmaps, sankey de evidencia</li><li>Organigramas comparables y matrices</li><li>Treemap y pirámide de dotación</li><li>Comparador de escenarios con semáforo</li></ul></div>
+  </div>
+  <div class="note">Marca: identidad de Consultores UCAB si la facilita (logo y colores oficiales). No generamos logos con IA. Co-marca del cliente opcional, solo con su logo y autorización por escrito.</div>
+</section>
+
+<section id="seguridad" class="stack">
+  <h2>Seguridad y confidencialidad</h2>
+  <div class="grid2">
+    <div class="card stack"><h4>Controles</h4><ul class="clean">
+      <li>RLS por firma, cliente, proyecto y rol, aplicada en la base y en la app; una prueba automática recorre la matriz con una cuenta por rol.</li>
+      <li>Las cuentas del cliente no tienen acceso a los esquemas de evidencia, estructura, procesos ni entregables vivos.</li>
+      <li>Tres buckets privados; cada descarga la emite el servidor con URL de vida corta y queda registrada.</li>
+      <li>Bitácora de solo inserción.</li>
+      <li>Sesiones cortas en el portal; TOTP para enlace y comité; reautenticación para confirmar cierres.</li>
+      <li>El corpus de un cliente nunca se mezcla con el de otro.</li>
+    </ul></div>
+    <div class="card stack"><h4>Reglas del cliente en el sistema</h4><ul class="clean">
+      <li>Reglas de discurso visibles en la ficha del proyecto y en cada guion; revisión automática de todo lo que sale.</li>
+      <li>Publicaciones sensibles (estructura propuesta, dotación) con doble firma: PM y socio.</li>
+      <li>Dotación agregada con umbral; sin salarios ni personas.</li>
+      <li>Citas en el informe atribuidas por nivel, no por área (propuesta).</li>
+      <li>El especialista externo no figura en nada publicable.</li>
+    </ul></div>
+  </div>
+  <div class="note bad"><b>Flancos a resolver antes de cargar datos reales.</b>
+    <ul class="clean" style="margin-top:6px">
+      <li><b>Fireflies gratuito con cuentas personales:</b> guarda grabaciones de VPs en cuentas privadas, y su JSON trae el nombre de la dueña de la cuenta como hablante. Cuenta del proyecto o borrado tras exportar.</li>
+      <li><b>Claude y Venezuela:</b> Venezuela no figura entre los países donde Anthropic ofrece Claude. Revisión legal antes de cargar datos reales, IA solo del lado del servidor y en el admin, interruptor por proyecto y camino manual. No usar VPN.</li>
+      <li><b>Archivos crudos con datos personales</b> (Excel de conteo, JSON): propuesta de borrarlos tras importar y dejar solo la huella.</li>
+      <li><b>Enlaces de acceso:</b> los filtros de correo corporativo pueden abrir y gastar un enlace mágico; por eso código más enlace con botón.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="ruta" class="stack">
+  <h2>Hoja de ruta por fases</h2>
+  <p class="lead">Diez fases. F0 a F4 acompañan el calendario de CCC; F5 a F9 llevan la plataforma a otros proyectos y, si se decide, a otras firmas. Talla relativa S &lt; M &lt; L.</p>
+  <div class="card" style="overflow-x:auto">
+    <div class="gantt" style="grid-template-columns:200px minmax(420px,1fr);min-width:620px">
+      <span><b>F0</b> Arranque CCC · S</span><div class="lane"><span style="left:0;width:2%;background:var(--ok)"></span></div>
+      <span><b>F1</b> Evidencia · M</span><div class="lane"><span style="left:2%;width:14%;background:var(--accent)"></span></div>
+      <span><b>F2</b> Organizativo actual · L</span><div class="lane"><span style="left:12%;width:14%;background:var(--accent)"></span></div>
+      <span><b>F3</b> Informe y portal · L</span><div class="lane"><span style="left:20%;width:14%;background:var(--warn)"></span></div>
+      <span><b>F4</b> Modelo propuesto y mesas · L</span><div class="lane"><span style="left:34%;width:22%;background:var(--accent-2)"></span></div>
+      <span><b>F5</b> Manuales y cargos · L</span><div class="lane"><span style="left:56%;width:16%;background:var(--info)"></span></div>
+      <span><b>F6</b> Multi-cliente y plantillas · M</span><div class="lane"><span style="left:56%;width:12%;background:var(--info)"></span></div>
+      <span><b>F7</b> Migración de Rower · L</span><div class="lane"><span style="left:68%;width:14%;background:var(--info)"></span></div>
+      <span><b>F8</b> Portafolio y benchmarks · M</span><div class="lane"><span style="left:80%;width:10%;background:var(--muted)"></span></div>
+      <span><b>F9</b> Productización · L</span><div class="lane"><span style="left:88%;width:12%;background:var(--muted)"></span></div>
+    </div>
+    <p class="ex" style="margin-top:8px">Nov-2026 → 2027. Escala aproximada; F5 a F9 dependen de decisiones de propiedad y del cierre de CCC.</p>
+  </div>
+  <div class="card">
+    <div class="sp"><span class="when">F0<br/>24-25 nov</span><div class="stack" style="gap:6px"><b>Arranque CCC</b><p style="font-size:14px">Repo, Supabase, auth y RLS base; proyecto CCC con su ficha; usuarios del equipo; entrevistas con minuta (14 entregables) y checklist documental mínimo; video de uso.</p><div class="meta"><span class="chip ok">Minuta con código y sin nombres en minutos</span><span class="chip ok">Prueba de RLS en verde</span></div></div></div>
+    <div class="sp"><span class="when">F1<br/>26 nov - 18 dic</span><div class="stack" style="gap:6px"><b>Evidencia</b><p style="font-size:14px">Tablero del proyecto, plan de entrevistas con guion y cobertura, ficha de registro, banco de hallazgos con cita, preguntas guía, sesión semanal del equipo, importador mínimo del conteo. Portal P0: acceso y solicitudes de documentos.</p><div class="meta"><span class="chip">100 % de minutas revisadas en 72 h</span><span class="chip">14 entrevistas antes de la pausa</span></div></div></div>
+    <div class="sp"><span class="when">F2<br/>14 dic - 8 ene</span><div class="stack" style="gap:6px"><b>Organizativo actual</b><p style="font-size:14px">Estructura declarada y real con catálogo estatutario y capas; mapa y sistemas actuales; circuito de la autopista de transacciones; familias, niveles y correspondencia preliminar de cargos; madurez documental.</p><div class="meta"><span class="chip">Escenario actual validado por el equipo el 11-ene</span></div></div></div>
+    <div class="sp"><span class="when">F3<br/>4 - 29 ene</span><div class="stack" style="gap:6px"><b>Informe y portal</b><p style="font-size:14px">Núcleo del constructor antes del 11-ene, indicador de evidencia, borrador por IA desde hallazgos validados, validación por sección, portal P1 y P2, portafolio ligero, modo presentación v1.</p><div class="meta"><span class="chip warn">Informe exportado el 28-ene</span><span class="chip">Respaldo en Word si el núcleo no llega</span></div></div></div>
+    <div class="sp"><span class="when">F4<br/>feb - mar</span><div class="stack" style="gap:6px"><b>Modelo propuesto y mesas</b><p style="font-size:14px">Escenarios propuestos con reglas de estructura, comparador, M13 completo, mapa propuesto, estructura patrón y dotación agregada, movimientos sugeridos por IA con «Aplicar», asistente, entregable 2. Portal P3.</p><div class="meta"><span class="chip">100 % de cambios con hallazgo</span><span class="chip">Decisiones abiertas = 0 o elevadas</span></div></div></div>
+    <div class="sp"><span class="when">F5<br/>después de CCC</span><div class="stack" style="gap:6px"><b>Manuales y cargos completos</b><p style="font-size:14px">Manual N0/N1 con editor de flujo y exportación BPMN, ficha SIPOC/PHVA, codificación documental, descripciones de cargo v0.2 y fichas.</p></div></div>
+    <div class="sp"><span class="when">F6</span><div class="stack" style="gap:6px"><b>Multi-cliente y plantillas</b><p style="font-size:14px">Editor de plantilla con herencia y versión, asistente de alta de proyecto, bibliotecas de instrumentos y checklists. La plantilla se extrae de CCC.</p></div></div>
+    <div class="sp"><span class="when">F7</span><div class="stack" style="gap:6px"><b>Migración de Rower</b><p style="font-size:14px">Rower como segundo cliente real, con tabla de paridad y operación en paralelo; su sitio actual sigue publicado hasta que el equipo apruebe el cambio.</p></div></div>
+    <div class="sp"><span class="when">F8</span><div class="stack" style="gap:6px"><b>Portafolio y benchmarks</b><p style="font-size:14px">Portafolio completo y benchmarks estructurales anonimizados entre proyectos, con mínimo de 5 proyectos por agregado. Requiere cláusula de uso agregado en los contratos.</p></div></div>
+    <div class="sp"><span class="when">F9</span><div class="stack" style="gap:6px"><b>Productización</b><p style="font-size:14px">Otras firmas con marca propia, alta autoservicio, auditoría de seguridad, política de retención, términos de IA por país.</p></div></div>
+  </div>
+  <div class="card stack">
+    <h4>Insumos que faltan para cerrar F0</h4>
+    <div class="pill-list">
+      <span class="chip">Correos del equipo</span><span class="chip">Guion en su versión final</span><span class="chip">Lista de requerimientos final</span><span class="chip">Prompt de síntesis que usa el equipo</span><span class="chip">JSON de Fireflies en español bien transcrito</span><span class="chip">Lista oficial de preguntas guía</span><span class="chip ok">Token de Supabase ✔</span>
+    </div>
+  </div>
+</section>
+
+<section id="riesgos" class="stack">
+  <h2>Riesgos</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Riesgo</th><th>Mitigación</th></tr></thead>
+    <tbody>
+      <tr><td>Reidentificación de entrevistados (≈ una entrevista por VP)</td><td>Citas por nivel, máximo 15 palabras, anexo agregado</td></tr>
+      <tr><td>Dotación leída como reducción de personal</td><td>Rangos por VP, umbral de agregación, color neutro, visible solo al comité, revisión de vocabulario</td></tr>
+      <tr><td>El informe llega tarde al 29-ene</td><td>Núcleo del constructor antes del 11-ene, con respaldo en Word</td></tr>
+      <tr><td>Sesgo de la IA en minutas y tono</td><td>El tono es solo interno; los hallazgos de IA quedan como propuestos; se mide la precisión</td></tr>
+      <tr><td>Estatuto incompleto o tardío</td><td>Pedirlo explícitamente en la semana 2 (bloque A)</td></tr>
+      <tr><td>Desborde de alcance (redocumentar procesos, diseñar IA)</td><td>Manual apagado en CCC; la IA del cliente es área evaluada</td></tr>
+      <tr><td>Sobreajuste a Rower (holding multipaís)</td><td>Catálogos del cliente; la plantilla se extrae de CCC</td></tr>
+      <tr><td>Datos personales en el Excel de conteo</td><td>Se descartan al importar, con prueba automática</td></tr>
+      <tr><td>Fireflies, Claude en Venezuela, archivos crudos</td><td>Ver Seguridad</td></tr>
+      <tr><td>Un patrón de Rower que falla hoy (forzar una herramienta en la llamada a la API da error con los modelos actuales)</td><td>Salida estructurada en lugar de herramienta forzada</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="decisiones" class="stack">
+  <h2>Decisiones pendientes</h2>
+  <p class="lead">Consolidadas de las cuatro especificaciones. Cada una con la opción recomendada.</p>
+  <div class="card">
+    <div class="qa"><b class="id">D1</b><div><b>Propiedad de la plataforma.</b> A) toda de UCAB · B) plataforma de Boosty; metodología, plantillas y datos de clientes de UCAB · C) copropiedad. <span class="chip acc">Recomendada B</span> Decidir antes de abrir el portal; define quién paga Supabase y la API.</div></div>
+    <div class="qa"><b class="id">D2</b><div><b>Atribución de citas en el informe.</b> A) por área · B) por nivel · C) sin citas, solo paráfrasis. <span class="chip acc">Recomendada B</span></div></div>
+    <div class="qa"><b class="id">D3</b><div><b>Granularidad de la dotación proyectada.</b> A) plazas exactas · B) rangos por VP con su criterio · C) solo totales por VP ejecutiva. <span class="chip acc">Recomendada B</span> hacia el comité, A como cálculo interno.</div></div>
+    <div class="qa"><b class="id">D4</b><div><b>Formato de las mesas de la fase 2.</b> A) una mesa · B) tres mesas: estructura, talento y dotación, cierre · C) dos mesas. <span class="chip acc">Recomendada B</span></div></div>
+    <div class="qa"><b class="id">D5</b><div><b>Dónde y cómo valida el comité.</b> A) en el portal · B) en las mesas · C) híbrido: se registra en la mesa y se confirma en el portal. Consolidación por unanimidad de las 3, acta con roles. <span class="chip acc">Recomendada C + unanimidad</span></div></div>
+    <div class="qa"><b class="id">D6</b><div><b>¿El veredicto del comité es la aprobación oficial?</b> Si sí, TOTP obligatorio para el comité desde F3 y acta congelada con huella. <span class="chip acc">Recomendada: tratarlo como oficial</span></div></div>
+    <div class="qa"><b class="id">D7</b><div><b>Adelantar el núcleo del constructor del informe a la pausa.</b> A) mantener desde el 18-ene · B) antes del 11-ene · C) informe en Word. <span class="chip acc">Recomendada B con C de respaldo</span></div></div>
+    <div class="qa"><b class="id">D8</b><div><b>Acceso al portal.</b> Código + enlace con botón; TOTP obligatorio para enlace y comité, opcional para lectores. <span class="chip acc">Recomendada</span></div></div>
+    <div class="qa"><b class="id">D9</b><div><b>Descarga en Word.</b> A) nunca · B) solo enlace y comité, solo validados, activable por publicación · C) todos. <span class="chip acc">Recomendada B</span></div></div>
+    <div class="qa"><b class="id">D10</b><div><b>Presidencia.</b> A) sin cuenta · B) lectora de lo validado y sus actas · C) ve todo lo publicado. <span class="chip acc">Recomendada B</span></div></div>
+    <div class="qa"><b class="id">D11</b><div><b>Agenda de entrevistas en el portal.</b> A) solo conteo · B) la enlace ve fecha, área y estado, sin contenido · C) nada. <span class="chip acc">Recomendada B</span></div></div>
+    <div class="qa"><b class="id">D12</b><div><b>Dominio del portal y del correo.</b> A) subdominio de UCAB · B) dominio propio · C) subdominio de Boosty. <span class="chip acc">Recomendada A</span> si UCAB lo delega a tiempo; si no, B.</div></div>
+    <div class="qa"><b class="id">D13</b><div><b>Archivos crudos con datos personales.</b> Borrar tras importar y dejar solo la huella. <span class="chip acc">Recomendada</span></div></div>
+    <div class="qa"><b class="id">D14</b><div><b>Proveedor de embeddings para el asistente.</b> Arrancar con búsqueda por palabras y decidir antes de F4. <span class="chip acc">Recomendada</span></div></div>
+  </div>
+</section>
+
+<footer>
+  Fuentes: reunión de alineación del equipo consultor (transcrita localmente), repos Rower e Iberia, propuesta New Iberia y las especificaciones de docs/. Las pantallas usan datos de ejemplo.
+</footer>
+</main>
+</div>

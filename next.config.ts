@@ -2,8 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // App autenticada y 100 % dinámica (sesión y RLS en cada petición): sin caché de componentes.
+  cacheComponents: false,
   turbopack: {
     rules: {
       "*.css": {
