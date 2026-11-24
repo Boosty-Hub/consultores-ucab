@@ -189,3 +189,8 @@ export function aClave(t: string) {
 export function lineas(t: string) {
   return t.split(/\r?\n/).map((x) => x.trim().replace(/^[-•*]\s*/, "")).filter(Boolean);
 }
+
+/** Día (YYYY-MM-DD) en Caracas de una marca de tiempo ISO. Evita comparar fechas UTC con «hoy» local. */
+export function diaCaracas(iso: string) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Caracas" }).format(new Date(iso));
+}

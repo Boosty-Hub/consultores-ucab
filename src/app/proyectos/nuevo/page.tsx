@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Aviso } from "@/components/Aviso";
-import { Encabezado } from "@/components/Encabezado";
+import { Shell } from "@/components/shell/Shell";
 import { supa } from "@/lib/supabase/server";
 import { requerirSocio } from "@/lib/sesion";
 import { ATRIBUCION_CITAS, DIMENSIONES, TIPOS_PROYECTO } from "@/lib/datos";
@@ -35,8 +35,8 @@ export default async function NuevoProyecto({ searchParams }: PageProps<"/proyec
 
   return (
     <>
-      <Encabezado />
-      <main className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 py-8">
+      <Shell>
+      <div className="flex w-full max-w-5xl flex-col gap-5">
         <div>
           <Link href="/proyectos" className="text-xs text-muted">Proyectos /</Link>
           <h1 className="font-display text-2xl font-semibold">Nuevo proyecto</h1>
@@ -144,7 +144,7 @@ export default async function NuevoProyecto({ searchParams }: PageProps<"/proyec
             <button className="btn" type="submit">Crear proyecto</button>
           </div>
         </form>
-      </main>
+      </div></Shell>
     </>
   );
 }

@@ -21,5 +21,5 @@ export async function entrarConContrasena(form: FormData) {
     redirect("/entrar?error=" + encodeURIComponent(GENERICO));
   }
   await s.schema("auditoria").rpc("registrar", { p_proyecto: null, p_accion: "acceso_admin", p_objeto: "perfil", p_objeto_id: data.user.id, p_detalle: {} });
-  redirect("/proyectos");
+  redirect("/semana");
 }

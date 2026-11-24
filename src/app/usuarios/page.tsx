@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Encabezado } from "@/components/Encabezado";
+import { Shell } from "@/components/shell/Shell";
 import { Chip, Kpi, Seccion } from "@/components/ui";
 import { requerirSocio, ROLES_CLIENTE, ROLES_FIRMA } from "@/lib/sesion";
 import { catalogos, directorio, haceCuanto } from "@/lib/usuarios";
@@ -18,8 +18,8 @@ export default async function Usuarios({ searchParams }: PageProps<"/usuarios">)
 
   return (
     <>
-      <Encabezado />
-      <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-8">
+      <Shell>
+      <div className="flex w-full max-w-7xl flex-col gap-6">
         <div>
           <h1 className="font-display text-2xl font-semibold">Usuarios</h1>
           <p className="text-sm text-muted">El equipo entra al admin con correo y contraseña. El cliente entra a su portal con un enlace que le llega al correo.</p>
@@ -177,7 +177,7 @@ export default async function Usuarios({ searchParams }: PageProps<"/usuarios">)
             </Seccion>
           </div>
         )}
-      </main>
+      </div></Shell>
     </>
   );
 }

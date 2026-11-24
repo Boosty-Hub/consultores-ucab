@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Encabezado } from "@/components/Encabezado";
+import { Shell } from "@/components/shell/Shell";
 import { Chip } from "@/components/ui";
 import { supa } from "@/lib/supabase/server";
 import { requerirEquipo } from "@/lib/sesion";
@@ -15,8 +15,8 @@ export default async function Proyectos() {
   const { data: ents } = await s.schema("evidencia").from("entrevista").select("proyecto_id, serie, estado");
   return (
     <>
-      <Encabezado />
-      <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-8">
+      <Shell>
+      <div className="flex w-full max-w-7xl flex-col gap-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="font-display text-2xl font-semibold">Proyectos</h1>
@@ -53,7 +53,7 @@ export default async function Proyectos() {
             })}
           </div>
         )}
-      </main>
+      </div></Shell>
     </>
   );
 }

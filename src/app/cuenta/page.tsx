@@ -1,4 +1,4 @@
-import { Encabezado } from "@/components/Encabezado";
+import { Shell } from "@/components/shell/Shell";
 import { Seccion } from "@/components/ui";
 import { requerirEquipo, ROLES_FIRMA } from "@/lib/sesion";
 import { Aviso } from "@/components/Aviso";
@@ -10,8 +10,8 @@ export default async function MiCuenta({ searchParams }: PageProps<"/cuenta">) {
   const sp = await searchParams;
   return (
     <>
-      <Encabezado />
-      <main className="mx-auto flex w-full max-w-xl flex-col gap-6 px-4 py-8">
+      <Shell>
+      <div className="flex w-full max-w-xl flex-col gap-6">
         <div>
           <h1 className="font-display text-2xl font-semibold">Mi cuenta</h1>
           <p className="text-sm text-muted">{yo.nombre} · {yo.correo} · {yo.rolFirma ? ROLES_FIRMA[yo.rolFirma] : ""}</p>
@@ -31,7 +31,7 @@ export default async function MiCuenta({ searchParams }: PageProps<"/cuenta">) {
             <button className="btn self-start" type="submit">Cambiar contraseña</button>
           </form>
         </Seccion>
-      </main>
+      </div></Shell>
     </>
   );
 }

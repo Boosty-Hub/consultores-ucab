@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Encabezado } from "@/components/Encabezado";
+import { Shell } from "@/components/shell/Shell";
 import { Chip, Seccion } from "@/components/ui";
 import { supaAdmin } from "@/lib/supabase/server";
 import { requerirSocio, ROLES_CLIENTE, ROLES_FIRMA } from "@/lib/sesion";
@@ -38,8 +38,8 @@ export default async function DetalleUsuario({ params, searchParams }: PageProps
 
   return (
     <>
-      <Encabezado />
-      <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8">
+      <Shell>
+      <div className="flex w-full max-w-5xl flex-col gap-6">
         <div className="flex flex-col gap-2">
           <Link href={u.tipo === "cliente" ? "/usuarios?vista=clientes" : "/usuarios"} className="text-xs text-muted">Usuarios /</Link>
           <div className="flex flex-wrap items-center gap-3">
@@ -221,7 +221,7 @@ export default async function DetalleUsuario({ params, searchParams }: PageProps
             </table>
           </div>
         </Seccion>
-      </main>
+      </div></Shell>
     </>
   );
 }

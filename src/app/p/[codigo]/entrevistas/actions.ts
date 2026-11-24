@@ -15,13 +15,21 @@ export async function crearEntrevista(form: FormData) {
   const codigoProyecto = String(form.get("codigo_proyecto"));
   const fecha = String(form.get("fecha") ?? "");
   const { data: u } = await s.auth.getUser();
+  const areaId = String(form.get("area_id") ?? "") || null;
+  let areaTexto = String(form.get("area") ?? "").trim() || null;
+  if (areaId) {
+    const { data: a } = await s.schema("core").from("area").select("nombre").eq("id", areaId).single();
+    areaTexto = a?.nombre ?? areaTexto;
+  }
   const { data, error } = await s
     .schema("evidencia")
     .from("entrevista")
     .insert({
       proyecto_id: proyectoId,
       serie: String(form.get("serie") ?? "E"),
-      area: String(form.get("area") ?? "").trim() || null,
+      area: areaTexto,
+      area_id: areaId,
+      guion_id: String(form.get("guion_id") ?? "") || null,
       nivel: String(form.get("nivel") ?? "").trim() || null,
       fecha: fecha ? new Date(fecha).toISOString() : null,
       estado: fecha ? "agendada" : "por_agendar",

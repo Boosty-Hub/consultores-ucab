@@ -1,0 +1,770 @@
+<title>Rediseño Consultores UCAB</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: documento de propuesta (columna de lectura) que se abre a marcos de app a todo el ancho para los prototipos. */
+:root {
+  --bg: #f4f6f9; --surface: #ffffff; --surface-2: #eef2f7; --line: #dbe2ec; --fg: #16202b; --muted: #5d6b7c;
+  --accent: #1f5fa8; --accent-soft: #e3edf9; --accent-2: #0f8a80;
+  --ok: #1d8a52; --ok-soft: #e2f4ea; --warn: #b26a00; --warn-soft: #fbf0dc; --bad: #c03a2b; --bad-soft: #fbe5e2; --info: #5b4fc4; --info-soft: #ebe9fb;
+  --heat-0: #eef2f7; --shadow: 0 8px 30px rgba(22, 32, 43, .10);
+  --f-display: "Sora", "Segoe UI", system-ui, sans-serif; --f-body: "Manrope", "Segoe UI", system-ui, sans-serif; --f-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f151c; --surface: #16202a; --surface-2: #1c2834; --line: #2a3846; --fg: #e6edf4; --muted: #94a4b6;
+  --accent: #6faee0; --accent-soft: #1b3347; --accent-2: #4cc3b6;
+  --ok: #4cc38a; --ok-soft: #173528; --warn: #e8a64a; --warn-soft: #3a2c14; --bad: #f07a6c; --bad-soft: #3b1f1c; --info: #9d94f0; --info-soft: #232a4a;
+  --heat-0: #1c2834; --shadow: 0 8px 30px rgba(0, 0, 0, .45); color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0f151c; --surface: #16202a; --surface-2: #1c2834; --line: #2a3846; --fg: #e6edf4; --muted: #94a4b6;
+  --accent: #6faee0; --accent-soft: #1b3347; --accent-2: #4cc3b6;
+  --ok: #4cc38a; --ok-soft: #173528; --warn: #e8a64a; --warn-soft: #3a2c14; --bad: #f07a6c; --bad-soft: #3b1f1c; --info: #9d94f0; --info-soft: #232a4a;
+  --heat-0: #1c2834; --shadow: 0 8px 30px rgba(0, 0, 0, .45); color-scheme: dark }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 15px; line-height: 1.55; margin: 0; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 40px 80px; display: flex; flex-direction: column; gap: 56px; }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; letter-spacing: -.01em; }
+h1 { font-size: clamp(28px, 4vw, 40px); line-height: 1.12; }
+h2 { font-size: 24px; line-height: 1.2; }
+h3 { font-size: 16px; }
+p { margin: 0; max-width: 68ch; }
+.eyebrow { font-family: var(--f-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.muted { color: var(--muted); }
+.mono { font-family: var(--f-mono); }
+.tab { font-variant-numeric: tabular-nums; }
+section { display: flex; flex-direction: column; gap: 18px; }
+.lead { font-size: 17px; color: var(--muted); }
+
+/* Encabezado */
+.head { display: grid; gap: 18px; }
+.head .meta { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 3px 10px; border-radius: 999px; background: var(--surface-2); color: var(--muted); white-space: nowrap; }
+.pill.ok { background: var(--ok-soft); color: var(--ok); } .pill.warn { background: var(--warn-soft); color: var(--warn); }
+.pill.bad { background: var(--bad-soft); color: var(--bad); } .pill.acc { background: var(--accent-soft); color: var(--accent); } .pill.info { background: var(--info-soft); color: var(--info); }
+
+/* Diagnóstico */
+.diag { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
+.diag div { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 6px; align-content: start; }
+.diag b { font-size: 14px; }
+.diag span { font-size: 13px; color: var(--muted); }
+.diag .sev { font-family: var(--f-mono); font-size: 11px; color: var(--bad); text-transform: uppercase; letter-spacing: .06em; }
+
+/* Referencias */
+.refs { width: 100%; border-collapse: collapse; font-size: 14px; }
+.refs th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.refs td { padding: 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.refs td:first-child { font-weight: 700; white-space: nowrap; }
+.refs td:last-child { color: var(--fg); }
+.scroll { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+
+/* Principios */
+.princ { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0; border-top: 1px solid var(--line); }
+.princ div { padding: 16px 16px 16px 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 4px 10px; }
+.princ i { font-style: normal; font-family: var(--f-mono); color: var(--accent); font-size: 13px; grid-row: span 2; padding-top: 2px; }
+.princ b { font-size: 15px; } .princ span { font-size: 14px; color: var(--muted); }
+
+/* Arquitectura de menú */
+.arq { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 24px; align-items: start; }
+@media (max-width: 760px) { .arq { grid-template-columns: 1fr; } }
+.tree { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px; font-size: 13.5px; display: grid; gap: 2px; }
+.tree .grp { font-family: var(--f-mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); padding: 10px 8px 4px; }
+.tree .it { padding: 5px 8px; border-radius: 6px; display: flex; justify-content: space-between; gap: 8px; }
+.tree .it em { font-style: normal; font-size: 11px; color: var(--muted); }
+.tree .new { color: var(--accent); font-weight: 600; }
+.tree .fut { color: var(--muted); }
+.arq ul { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: 14px; max-width: 70ch; }
+
+/* ───────── Prototipo ───────── */
+.proto { display: grid; gap: 10px; }
+.screens { display: flex; flex-wrap: wrap; gap: 6px; }
+.screens button { font: inherit; font-size: 13px; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer; }
+.screens button[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+.screens button:focus-visible, .app button:focus-visible, .app [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.frame { overflow-x: auto; border-radius: 12px; border: 1px solid var(--line); box-shadow: var(--shadow); background: var(--surface); }
+.app { min-width: 1060px; height: 660px; display: grid; grid-template-columns: 220px minmax(0, 1fr); font-size: 13px; position: relative; overflow: hidden; }
+.side { background: var(--surface-2); border-right: 1px solid var(--line); display: flex; flex-direction: column; padding: 12px 10px; gap: 2px; overflow-y: auto; }
+.side .brand { font-family: var(--f-display); font-weight: 700; font-size: 14px; padding: 4px 8px 10px; }
+.side .proj { margin: 4px 0 6px; padding: 8px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
+.side .proj b { font-family: var(--f-mono); color: var(--accent); }
+.side .grp { font-family: var(--f-mono); font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); padding: 10px 8px 3px; }
+.side button { all: unset; box-sizing: border-box; display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; border-radius: 6px; cursor: pointer; color: var(--fg); }
+.side button:hover { background: var(--surface); }
+.side button[aria-current="page"] { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+.side .n { font-family: var(--f-mono); font-size: 11px; color: var(--muted); }
+.side .n.alert { color: var(--bad); font-weight: 600; }
+.side .search { margin-bottom: 4px; padding: 7px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); display: flex; justify-content: space-between; cursor: pointer; }
+.side kbd, .top kbd { font-family: var(--f-mono); font-size: 10.5px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: var(--surface); color: var(--muted); }
+.main { display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; }
+.top { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--surface); flex-wrap: wrap; }
+.crumb { color: var(--muted); } .crumb b { color: var(--fg); }
+.filters { display: flex; gap: 6px; margin-left: auto; flex-wrap: wrap; }
+.chipf { border: 1px dashed var(--line); border-radius: 999px; padding: 3px 10px; font-size: 12px; color: var(--muted); background: var(--surface); }
+.chipf.on { border-style: solid; border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.view { overflow-y: auto; padding: 16px; display: none; gap: 14px; align-content: start; background: var(--bg); }
+.view.on { display: grid; }
+
+.stat { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: grid; gap: 2px; cursor: pointer; }
+.kpi:hover { border-color: var(--accent); }
+.kpi .v { font-family: var(--f-display); font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; display: flex; align-items: baseline; gap: 6px; }
+.kpi .v small { font-family: var(--f-body); font-size: 11px; font-weight: 600; }
+.kpi .l { font-size: 11.5px; color: var(--muted); }
+.kpi svg { width: 100%; height: 22px; display: block; }
+.up { color: var(--ok); } .down { color: var(--bad); }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.panel h4 { margin: 0; font-family: var(--f-display); font-size: 13px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.panel h4 a, .linkish { font-family: var(--f-body); font-size: 11.5px; color: var(--accent); font-weight: 600; cursor: pointer; text-decoration: none; }
+.g2 { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 12px; }
+.g3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+
+.alerts { display: grid; gap: 6px; }
+.alerts div { display: grid; grid-template-columns: 4px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 7px 8px 7px 0; border-radius: 6px; background: var(--surface-2); cursor: pointer; }
+.alerts div::before { content: ""; align-self: stretch; border-radius: 4px 0 0 4px; background: var(--warn); }
+.alerts div.bad::before { background: var(--bad); }
+.alerts div.info::before { background: var(--info); }
+.alerts small { color: var(--muted); }
+
+table.mx { border-collapse: separate; border-spacing: 3px; width: 100%; font-size: 12px; }
+table.mx th { font-weight: 600; color: var(--muted); font-size: 11px; text-align: center; padding: 2px; }
+table.mx th.r { text-align: left; color: var(--fg); font-size: 12px; white-space: nowrap; }
+table.mx td { height: 30px; text-align: center; border-radius: 5px; font-variant-numeric: tabular-nums; font-weight: 600; cursor: pointer; }
+table.mx td:hover { outline: 2px solid var(--accent); }
+table.mx td.sel { outline: 2px solid var(--fg); }
+
+.tl { position: relative; height: 54px; }
+.tl .bar { position: absolute; top: 8px; height: 14px; border-radius: 4px; font-size: 10px; color: #fff; padding: 0 6px; line-height: 14px; white-space: nowrap; overflow: hidden; }
+.tl .pause { position: absolute; top: 8px; height: 14px; background: repeating-linear-gradient(45deg, var(--line) 0 4px, transparent 4px 8px); border-radius: 4px; }
+.tl .now { position: absolute; top: 0; bottom: 14px; width: 2px; background: var(--bad); }
+.tl .mk { position: absolute; top: 28px; width: 9px; height: 9px; transform: rotate(45deg); }
+.tl .lab { position: absolute; bottom: 0; font-size: 10px; color: var(--muted); transform: translateX(-50%); white-space: nowrap; }
+
+.feed { display: grid; gap: 6px; font-size: 12px; }
+.feed div { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 8px; }
+.feed time { font-family: var(--f-mono); color: var(--muted); font-size: 11px; }
+
+table.dt { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+table.dt th { text-align: left; font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--surface); }
+table.dt td { padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+table.dt tr.row { cursor: pointer; } table.dt tr.row:hover td { background: var(--surface-2); }
+table.dt tr.row.sel td { background: var(--accent-soft); }
+.meter { display: inline-flex; gap: 2px; vertical-align: middle; } .meter i { width: 6px; height: 12px; border-radius: 2px; background: var(--line); } .meter i.f { background: var(--ok); } .meter i.p { background: var(--warn); }
+.dots { display: inline-flex; gap: 3px; } .dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--line); } .dots i.on { background: var(--accent); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; } .seg span { padding: 4px 10px; font-size: 12px; cursor: pointer; } .seg span.on { background: var(--accent); color: #fff; }
+
+.split { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 12px; min-height: 0; }
+.drawer { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px; display: grid; gap: 10px; align-content: start; }
+.drawer .q { border-left: 3px solid var(--accent); padding: 4px 0 4px 10px; font-size: 13px; }
+.drawer .q small { display: block; font-family: var(--f-mono); color: var(--muted); font-size: 11px; margin-top: 3px; }
+.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); }
+.tabs span { padding: 6px 10px; font-size: 12px; color: var(--muted); border-bottom: 2px solid transparent; cursor: pointer; }
+.tabs span.on { color: var(--accent); border-color: var(--accent); font-weight: 700; }
+.kanban { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.kanban > div { background: var(--surface-2); border-radius: 8px; padding: 8px; display: grid; gap: 6px; align-content: start; }
+.kanban h5 { margin: 0; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); display: flex; justify-content: space-between; }
+.kanban .card { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 7px 8px; display: grid; gap: 3px; font-size: 12px; }
+.strength { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; display: block; width: 70px; } .strength b { display: block; height: 100%; background: var(--accent-2); }
+
+/* Portal móvil */
+.phone-row { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
+.phone { width: 300px; max-width: 100%; border: 1px solid var(--line); border-radius: 26px; background: var(--surface); box-shadow: var(--shadow); padding: 14px 12px; display: grid; gap: 10px; font-size: 13px; }
+.phone .bar { display: flex; justify-content: space-between; align-items: center; font-family: var(--f-display); font-weight: 600; }
+.phone .hero { background: var(--accent-soft); border-radius: 12px; padding: 12px; display: grid; gap: 6px; }
+.phone .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; }
+.phone .row small { color: var(--muted); display: block; font-size: 11.5px; }
+.phone .cta { background: var(--accent); color: #fff; border-radius: 8px; padding: 5px 9px; font-size: 12px; font-weight: 600; }
+.phone .prog { height: 6px; border-radius: 3px; background: var(--surface); overflow: hidden; } .phone .prog b { display: block; height: 100%; background: var(--accent); }
+.phone-notes { flex: 1; min-width: 260px; display: grid; gap: 10px; font-size: 14px; }
+.phone-notes div { border-left: 2px solid var(--accent); padding-left: 12px; }
+
+/* Paleta de comandos */
+.palette { position: absolute; inset: 0; background: color-mix(in oklab, var(--bg) 55%, transparent); display: grid; place-items: start center; padding-top: 70px; z-index: 5; }
+.palette[hidden] { display: none; }
+.palette .box { width: 560px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); overflow: hidden; }
+.palette input { width: 100%; border: 0; border-bottom: 1px solid var(--line); padding: 14px 16px; font: inherit; font-size: 15px; background: var(--surface); color: var(--fg); outline: none; }
+.palette ul { list-style: none; margin: 0; padding: 6px; max-height: 330px; overflow-y: auto; }
+.palette li { padding: 8px 10px; border-radius: 6px; display: flex; justify-content: space-between; gap: 10px; font-size: 13px; }
+.palette li.on { background: var(--accent-soft); }
+.palette li small { color: var(--muted); font-family: var(--f-mono); font-size: 11px; }
+.palette .sec { font-family: var(--f-mono); font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); padding: 8px 10px 2px; }
+
+/* Componentes y hoja de ruta */
+.comp { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.comp > div { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: grid; gap: 10px; align-content: start; }
+.comp p { font-size: 13px; color: var(--muted); }
+.road { display: grid; gap: 0; border-top: 1px solid var(--line); }
+.road > div { display: grid; grid-template-columns: 70px minmax(0, 1fr) 90px; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--line); align-items: start; }
+.road .r { font-family: var(--f-mono); color: var(--accent); font-weight: 500; }
+.road ul { margin: 6px 0 0; padding-left: 18px; font-size: 14px; color: var(--muted); display: grid; gap: 3px; }
+.road .size { justify-self: end; }
+@media (max-width: 560px) { .road > div { grid-template-columns: 1fr; gap: 4px; } .road .size { justify-self: start; } }
+.src { font-size: 13px; color: var(--muted); display: grid; gap: 4px; }
+.src a { color: var(--accent); }
+.note { font-size: 12.5px; color: var(--muted); }
+@media (prefers-reduced-motion: no-preference) { .view.on { animation: fade .18s ease-out; } @keyframes fade { from { opacity: .4; } to { opacity: 1; } } }
+</style>
+
+<div class="wrap">
+
+  <header class="head">
+    <span class="eyebrow">Consultores UCAB · propuesta de diseño de interfaz</span>
+    <h1>Una plataforma que muestra primero la evidencia y después los formularios</h1>
+    <p class="lead">Hoy la app guarda bien los datos pero los presenta como una lista de pestañas y formularios. Esta propuesta reorganiza el menú por etapas del proyecto, convierte cada número en una puerta a su evidencia y agrega tres vistas que hoy no existen: la semana del consultor, el área 360° y la búsqueda universal.</p>
+    <div class="meta">
+      <span class="pill acc">Referencias: Orgvue, Dovetail, Signavio, Linear, portales de cliente</span>
+      <span class="pill">Prototipos interactivos con datos de ejemplo</span>
+      <span class="pill warn">Ningún dato de cliente real</span>
+    </div>
+  </header>
+
+  <section>
+    <span class="eyebrow">1 · Diagnóstico</span>
+    <h2>Por qué hoy la app no prioriza la data</h2>
+    <div class="diag">
+      <div><span class="sev">Alto</span><b>Ocho pestañas planas</b><span>Tablero, Calendario, Entrevistas, Guiones, Hallazgos, Preguntas guía, Documentos y Ficha pesan lo mismo. No se ve en qué etapa está el proyecto ni qué viene después.</span></div>
+      <div><span class="sev">Alto</span><b>Los números no llevan a ningún lado</b><span>«67 % de citas verificadas» o «3 sin evidencia» son texto. El consultor tiene que ir a otra pestaña y filtrar a mano para ver qué hay detrás.</span></div>
+      <div><span class="sev">Alto</span><b>No hay vista transversal</b><span>La pregunta del día a día («¿qué sabemos de Tecnología?») exige abrir entrevistas, documentos y hallazgos por separado.</span></div>
+      <div><span class="sev">Medio</span><b>Formularios ocupando la pantalla</b><span>Crear hallazgo, crear guion o agregar área viven fijos en una columna. Restan espacio a la información aunque se usen una vez por semana.</span></div>
+      <div><span class="sev">Medio</span><b>Detalle en página aparte</b><span>Abrir una entrevista o un hallazgo saca al usuario de la lista; al volver pierde el filtro y el contexto.</span></div>
+      <div><span class="sev">Medio</span><b>Nada dice qué hacer hoy</b><span>No existe una bandeja de pendientes: minutas por revisar, críticas sin cubrir, documentos vencidos, hallazgos por validar.</span></div>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">2 · Investigación</span>
+    <h2>Qué hacen las plataformas de referencia y qué tomamos</h2>
+    <div class="scroll">
+      <table class="refs">
+        <thead><tr><th>Referencia</th><th>Patrón que usa</th><th>Qué tomamos para UCAB</th></tr></thead>
+        <tbody>
+          <tr><td>Orgvue</td><td>Diseño organizativo con escenarios «actual» y «propuesto» lado a lado, comparación por función, familia o grado, edición por arrastre.</td><td>El módulo de estructura (F2) nace con dos escenarios y un comparador; el organigrama es una vista de datos, no un dibujo.</td></tr>
+          <tr><td>Dovetail</td><td>Repositorio de investigación: fragmentos de transcripción (highlights) con etiquetas, agrupados en insights que enlazan a la cita original.</td><td>Cada hallazgo muestra su fuerza (cuántas entrevistas y documentos lo sostienen) y abre la cita en un panel lateral sin salir de la lista. Evitamos su punto débil: reseñas reportan que la navegación entre notas e insights cuesta a quien no investiga.</td></tr>
+          <tr><td>SAP Signavio</td><td>Un mapa de navegación como puerta de entrada al paisaje de procesos; el hub de consulta separado del editor de modelos.</td><td>El mapa de procesos (F2–F3) es la entrada del módulo; el portal del cliente muestra la vista de consulta y el admin el editor.</td></tr>
+          <tr><td>Linear, Stripe, HubSpot</td><td>Barra lateral persistente con secciones, paleta de comandos (Ctrl/⌘ K) y tablas densas con filtros guardados.</td><td>Menú lateral agrupado por etapa, búsqueda universal por código (CCC-E03, PG-04, H-012), filtros globales que se mantienen al cambiar de vista.</td></tr>
+          <tr><td>Portales de cliente (Moxo, Teamwork, Taskade)</td><td>Cola de entregables con «aprobar / pedir cambios», historial de cada decisión, recordatorios automáticos y diseño pensado primero para el teléfono.</td><td>El portal abre con «lo que te toca a ti»: documentos solicitados y entregables por validar, con progreso y fecha. Funciona bien en el móvil de un VP.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">Fuentes al final. Las descripciones de producto vienen de páginas de los fabricantes, cursos oficiales y reseñas verificadas; no son pruebas propias de cada herramienta.</p>
+  </section>
+
+  <section>
+    <span class="eyebrow">3 · Principios</span>
+    <h2>Siete reglas para cada pantalla</h2>
+    <div class="princ">
+      <div><i>P1</i><b>Resumen arriba, detalle abajo</b><span>Cada vista abre con su estado en una línea y 4–5 cifras; las tablas vienen después.</span></div>
+      <div><i>P2</i><b>Todo número es un enlace</b><span>Una cifra filtra la lista que la explica. Un 3 en el mapa de calor abre esos 3 hallazgos.</span></div>
+      <div><i>P3</i><b>Detalle en panel lateral</b><span>La entrevista o el hallazgo se abren a la derecha; la lista y su filtro se quedan.</span></div>
+      <div><i>P4</i><b>Filtros globales que viajan</b><span>Área, dimensión y fase se eligen una vez arriba y se aplican en tablero, entrevistas, hallazgos y documentos.</span></div>
+      <div><i>P5</i><b>El estado se ve por forma</b><span>Franjas de severidad, chips y medidores; el color semántico no se confunde con el acento.</span></div>
+      <div><i>P6</i><b>Acciones donde está el dato</b><span>Crear y editar en botones contextuales y diálogos, nunca formularios fijos ocupando una columna.</span></div>
+      <div><i>P7</i><b>La app dice qué sigue</b><span>Bandeja de pendientes por persona y alertas del proyecto con su acción directa.</span></div>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">4 · Menú</span>
+    <h2>Arquitectura de navegación</h2>
+    <div class="arq">
+      <div class="tree" aria-label="Árbol del menú propuesto">
+        <div class="grp">Global</div>
+        <div class="it new">Mi semana <em>nuevo</em></div>
+        <div class="it">Proyectos</div>
+        <div class="it new">Buscar  ⌘K <em>nuevo</em></div>
+        <div class="grp">Proyecto · selector</div>
+        <div class="it">Panorama</div>
+        <div class="it">Calendario</div>
+        <div class="grp">Levantamiento</div>
+        <div class="it">Entrevistas</div>
+        <div class="it">Documentos</div>
+        <div class="it">Guiones</div>
+        <div class="grp">Diagnóstico</div>
+        <div class="it">Hallazgos</div>
+        <div class="it">Preguntas guía</div>
+        <div class="it new">Áreas 360° <em>nuevo</em></div>
+        <div class="grp">Diseño</div>
+        <div class="it fut">Estructura <em>F2</em></div>
+        <div class="it fut">Procesos <em>F2–F3</em></div>
+        <div class="it fut">Cargos <em>F4</em></div>
+        <div class="grp">Entregables</div>
+        <div class="it fut">Informe <em>F3</em></div>
+        <div class="it fut">Publicado al cliente <em>F3</em></div>
+        <div class="grp">Configuración</div>
+        <div class="it">Ficha · Equipo · Usuarios</div>
+      </div>
+      <div style="display:grid;gap:14px">
+        <p>El menú sigue el método de consultoría, de arriba abajo: primero se levanta, luego se diagnostica, después se diseña y al final se entrega. Así la posición en el menú cuenta en qué etapa está el trabajo.</p>
+        <ul>
+          <li><b>Menú lateral fijo</b> en lugar de pestañas horizontales: caben las etapas futuras (estructura, procesos, cargos, entregables) sin rediseñar.</li>
+          <li><b>Contadores en el menú</b>: «Hallazgos 3» en rojo si hay por validar, «Entrevistas 2» si hay minutas pendientes. Se ve el trabajo sin abrir nada.</li>
+          <li><b>Selector de proyecto</b> arriba del menú: el socio cambia de CCC a otro proyecto sin volver a la lista.</li>
+          <li><b>Barra superior</b>: ruta, filtros globales (área, dimensión, fase) y búsqueda <span class="mono">⌘K</span>.</li>
+          <li><b>Etapas futuras visibles pero atenuadas</b>, con la fase en que llegan: el equipo y el cliente ven el alcance completo del producto.</li>
+          <li><b>Configuración al fondo</b>: ficha, equipo y usuarios se usan poco y no deben competir con la evidencia.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="proto">
+    <span class="eyebrow">5 · Prototipo interactivo</span>
+    <h2>Así se vería con datos</h2>
+    <p class="muted">Haz clic en el menú del prototipo, en las celdas del mapa de calor, en las filas de las tablas o en «Buscar». Los datos son de ejemplo (proyecto ORG, áreas genéricas).</p>
+    <div class="screens" role="group" aria-label="Pantallas del prototipo">
+      <button type="button" data-go="semana">Mi semana</button>
+      <button type="button" data-go="panorama" aria-pressed="true">Panorama</button>
+      <button type="button" data-go="entrevistas">Entrevistas</button>
+      <button type="button" data-go="hallazgos">Hallazgos</button>
+      <button type="button" data-go="area">Área 360°</button>
+      <button type="button" data-go="buscar">Buscar ⌘K</button>
+    </div>
+
+    <div class="frame">
+      <div class="app" id="app">
+        <nav class="side" aria-label="Menú del prototipo">
+          <div class="brand">Consultores UCAB</div>
+          <div class="search" role="button" tabindex="0" data-go="buscar">Buscar o ir a… <kbd>⌘K</kbd></div>
+          <button type="button" data-go="semana">Mi semana <span class="n alert">7</span></button>
+          <button type="button">Proyectos <span class="n">4</span></button>
+          <div class="proj"><span><b>ORG</b> · Grupo Ejemplo</span><span class="n">▾</span></div>
+          <button type="button" data-go="panorama" aria-current="page">Panorama</button>
+          <button type="button">Calendario <span class="n">S2/16</span></button>
+          <div class="grp">Levantamiento</div>
+          <button type="button" data-go="entrevistas">Entrevistas <span class="n alert">2</span></button>
+          <button type="button">Documentos <span class="n">11/28</span></button>
+          <button type="button">Guiones <span class="n">3</span></button>
+          <div class="grp">Diagnóstico</div>
+          <button type="button" data-go="hallazgos">Hallazgos <span class="n alert">5</span></button>
+          <button type="button">Preguntas guía <span class="n">9</span></button>
+          <button type="button" data-go="area">Áreas 360° <span class="n">6</span></button>
+          <div class="grp">Diseño</div>
+          <button type="button" style="opacity:.5">Estructura <span class="n">F2</span></button>
+          <button type="button" style="opacity:.5">Procesos <span class="n">F2</span></button>
+          <div class="grp">Entregables</div>
+          <button type="button" style="opacity:.5">Informe <span class="n">F3</span></button>
+        </nav>
+
+        <div class="main">
+          <div class="top">
+            <span class="crumb" id="crumb">ORG / <b>Panorama</b></span>
+            <div class="filters">
+              <span class="chipf on">Área: Todas</span>
+              <span class="chipf">Dimensión</span>
+              <span class="chipf">Fase 1 · Diagnóstico</span>
+              <kbd>⌘K</kbd>
+            </div>
+          </div>
+
+          <!-- MI SEMANA -->
+          <div class="view" id="v-semana">
+            <div class="stat" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+              <div class="kpi"><span class="v">3</span><span class="l">Entrevistas esta semana</span></div>
+              <div class="kpi"><span class="v">2</span><span class="l">Minutas por revisar (tuyas)</span></div>
+              <div class="kpi"><span class="v">5</span><span class="l">Hallazgos por validar</span></div>
+              <div class="kpi"><span class="v">4</span><span class="l">Documentos vencidos del cliente</span></div>
+            </div>
+            <div class="g2">
+              <div class="panel">
+                <h4>Tu bandeja <a>Ver todo</a></h4>
+                <div class="alerts">
+                  <div class="bad"><span><b>Revisar minuta ORG-E07</b> · VP de Operaciones <small>· generada hace 2 días</small></span><span class="pill bad">Vence hoy</span></div>
+                  <div><span><b>Preparar ORG-E09</b> · Gerencia de Finanzas <small>· jueves 10:00 · guion G-GER</small></span><span class="pill warn">3 críticas pendientes</span></div>
+                  <div><span><b>Validar 5 hallazgos</b> de Procesos <small>· propuestos por la IA</small></span><span class="pill warn">PM</span></div>
+                  <div class="info"><span><b>Sesión semanal</b> · agenda sin cargar <small>· viernes</small></span><span class="pill info">Equipo</span></div>
+                </div>
+              </div>
+              <div class="panel">
+                <h4>Agenda</h4>
+                <div class="feed">
+                  <div><time>Mar 09:00</time><span><b>ORG-E08</b> · VP Comercial · presencial</span></div>
+                  <div><time>Jue 10:00</time><span><b>ORG-E09</b> · Gerencia de Finanzas · remota</span></div>
+                  <div><time>Jue 15:00</time><span><b>ORG-E10</b> · VP Talento · presencial</span></div>
+                  <div><time>Vie 11:00</time><span>Sesión semanal del equipo</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="panel">
+              <h4>Preguntas críticas que siguen abiertas en tu nivel (VP)</h4>
+              <table class="dt">
+                <thead><tr><th>Pregunta</th><th>Bloque</th><th>Cubierta en</th><th></th></tr></thead>
+                <tbody>
+                  <tr><td>¿Qué decisiones se trancan por falta de un dueño claro?</td><td>Gobernanza</td><td><span class="meter"><i class="f"></i><i class="p"></i><i></i><i></i><i></i></span> 1 de 5</td><td><span class="pill warn">Llevar a E08</span></td></tr>
+                  <tr><td>¿Qué capacidad falta para cumplir la estrategia 2027?</td><td>Estructura</td><td><span class="meter"><i class="f"></i><i class="f"></i><i></i><i></i><i></i></span> 2 de 5</td><td><span class="pill warn">Llevar a E10</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- PANORAMA -->
+          <div class="view on" id="v-panorama">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <span class="pill acc">Semana 2 de 16</span><span class="pill">Fase 1 · Diagnóstico</span><span class="pill bad">67 días al informe</span><span class="pill warn">Riesgo: documentos del bloque B atrasados</span>
+            </div>
+            <div class="stat">
+              <div class="kpi" data-go="entrevistas"><span class="v">6/14 <small class="up">+3 sem</small></span><span class="l">Entrevistas realizadas</span><svg viewBox="0 0 100 22" aria-hidden="true"><path d="M0 20 L25 18 L50 14 L75 9 L100 4 L100 22 L0 22Z" fill="var(--accent-soft)"/><path d="M0 20 L25 18 L50 14 L75 9 L100 4" fill="none" stroke="var(--accent)" stroke-width="1.6"/><circle cx="100" cy="4" r="2.2" fill="var(--accent)"/></svg></div>
+              <div class="kpi" data-go="hallazgos"><span class="v">38 <small class="up">+12</small></span><span class="l">Hallazgos · 21 validados</span><svg viewBox="0 0 100 22" aria-hidden="true"><path d="M0 21 L25 19 L50 15 L75 11 L100 3 L100 22 L0 22Z" fill="var(--accent-soft)"/><path d="M0 21 L25 19 L50 15 L75 11 L100 3" fill="none" stroke="var(--accent)" stroke-width="1.6"/><circle cx="100" cy="3" r="2.2" fill="var(--accent)"/></svg></div>
+              <div class="kpi"><span class="v">39 % <small class="down">2 vencidos</small></span><span class="l">Checklist documental</span><svg viewBox="0 0 100 22" aria-hidden="true"><path d="M0 18 L25 17 L50 16 L75 13 L100 12 L100 22 L0 22Z" fill="var(--warn-soft)"/><path d="M0 18 L25 17 L50 16 L75 13 L100 12" fill="none" stroke="var(--warn)" stroke-width="1.6"/><circle cx="100" cy="12" r="2.2" fill="var(--warn)"/></svg></div>
+              <div class="kpi"><span class="v">5/9</span><span class="l">Preguntas guía sostenidas</span><svg viewBox="0 0 100 22" aria-hidden="true"><path d="M0 20 L25 20 L50 15 L75 12 L100 9 L100 22 L0 22Z" fill="var(--ok-soft)"/><path d="M0 20 L25 20 L50 15 L75 12 L100 9" fill="none" stroke="var(--ok)" stroke-width="1.6"/><circle cx="100" cy="9" r="2.2" fill="var(--ok)"/></svg></div>
+              <div class="kpi"><span class="v">92 %</span><span class="l">Citas verificadas</span><svg viewBox="0 0 100 22" aria-hidden="true"><path d="M0 8 L25 6 L50 7 L75 5 L100 4 L100 22 L0 22Z" fill="var(--ok-soft)"/><path d="M0 8 L25 6 L50 7 L75 5 L100 4" fill="none" stroke="var(--ok)" stroke-width="1.6"/><circle cx="100" cy="4" r="2.2" fill="var(--ok)"/></svg></div>
+            </div>
+            <div class="g2">
+              <div class="panel">
+                <h4>Cobertura por área · ¿dónde sabemos poco? <a data-go="area">Abrir área</a></h4>
+                <table class="mx" aria-label="Cobertura por área">
+                  <thead><tr><th></th><th>Entrevistas</th><th>Documentos</th><th>Hallazgos</th><th>PG con evidencia</th></tr></thead>
+                  <tbody id="cob"></tbody>
+                </table>
+                <span class="note">Más intenso = más evidencia. Una fila clara es un área donde el diagnóstico todavía es débil.</span>
+              </div>
+              <div class="panel">
+                <h4>Qué requiere atención <a data-go="semana">Mi semana</a></h4>
+                <div class="alerts">
+                  <div class="bad"><span><b>Bloque B</b>: organigrama y conteo vencidos <small>· 9 días</small></span><span class="linkish">Recordar</span></div>
+                  <div class="bad"><span><b>PG-04</b> sin evidencia <small>· ¿quién decide inversiones TI?</small></span><span class="linkish">Ver</span></div>
+                  <div><span><b>2 minutas</b> por revisar <small>· E07, E05</small></span><span class="linkish">Revisar</span></div>
+                  <div><span><b>Finanzas</b> sin entrevistas <small>· E09 el jueves</small></span><span class="linkish">Guion</span></div>
+                  <div class="info"><span><b>5 hallazgos IA</b> por validar</span><span class="linkish" data-go="hallazgos">Validar</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="g3">
+              <div class="panel" style="grid-column:span 2">
+                <h4>Línea de tiempo</h4>
+                <div class="tl">
+                  <div class="bar" style="left:0;width:44%;background:var(--accent)">Fase 1 · Diagnóstico</div>
+                  <div class="pause" style="left:31%;width:13%"></div>
+                  <div class="bar" style="left:56%;width:44%;background:var(--info)">Fase 2 · Modelo propuesto</div>
+                  <div class="now" style="left:7%"></div>
+                  <div class="mk" style="left:3%;background:var(--ok)"></div>
+                  <div class="mk" style="left:26%;background:var(--warn)"></div>
+                  <div class="mk" style="left:52%;background:var(--bad)"></div>
+                  <span class="lab" style="left:7%">hoy</span><span class="lab" style="left:37%">pausa</span><span class="lab" style="left:52%">informe 29-ene</span>
+                </div>
+              </div>
+              <div class="panel">
+                <h4>Actividad</h4>
+                <div class="feed">
+                  <div><time>10:42</time><span>E06 minuta revisada · 7 hallazgos al banco</span></div>
+                  <div><time>09:15</time><span>Cliente subió 3 documentos (bloque C)</span></div>
+                  <div><time>Ayer</time><span>H-031 validado · Procesos</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ENTREVISTAS -->
+          <div class="view" id="v-entrevistas">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+              <div class="seg" id="segEnt"><span class="on" data-modo="tabla">Tabla</span><span data-modo="tablero">Tablero</span></div>
+              <span class="pill">+ Nueva entrevista</span>
+            </div>
+            <div class="split">
+              <div class="panel" id="entTabla" style="padding:0;overflow:auto">
+                <table class="dt">
+                  <thead><tr><th>Código</th><th>Área · nivel</th><th>Fecha</th><th>Estado</th><th>Críticas</th><th>Hallazgos</th></tr></thead>
+                  <tbody id="entBody"></tbody>
+                </table>
+              </div>
+              <div class="panel" id="entKanban" hidden><div class="kanban" id="kanban"></div></div>
+              <aside class="drawer" id="entDrawer" aria-live="polite"></aside>
+            </div>
+          </div>
+
+          <!-- HALLAZGOS -->
+          <div class="view" id="v-hallazgos">
+            <div class="g2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+              <div class="panel">
+                <h4>Mapa de calor · dimensión × área <a id="hClear">Quitar filtro</a></h4>
+                <table class="mx" aria-label="Hallazgos por dimensión y área"><thead id="hmHead"></thead><tbody id="hmBody"></tbody></table>
+                <span class="note">Pulsa una celda: la lista de la derecha se filtra. Intensidad ponderada por impacto.</span>
+              </div>
+              <div class="panel" style="padding:0;overflow:auto;max-height:290px">
+                <table class="dt">
+                  <thead><tr><th>Código</th><th>Hallazgo</th><th>Fuerza</th><th>Estado</th></tr></thead>
+                  <tbody id="hBody"></tbody>
+                </table>
+              </div>
+            </div>
+            <aside class="drawer" id="hDrawer"></aside>
+          </div>
+
+          <!-- ÁREA 360 -->
+          <div class="view" id="v-area">
+            <div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap">
+              <h3 style="font-size:18px">TEC · Vicepresidencia de Tecnología</h3>
+              <span class="pill">2 entrevistas</span><span class="pill">4 documentos</span><span class="pill acc">9 hallazgos</span><span class="pill warn">Evidencia: media</span>
+            </div>
+            <div class="g3">
+              <div class="panel"><h4>Hallazgos por dimensión</h4>
+                <div id="areaDims" style="display:grid;gap:6px"></div>
+              </div>
+              <div class="panel"><h4>Lo que dicen <a>Todas las citas</a></h4>
+                <div class="drawer" style="border:0;padding:0">
+                  <div class="q">«Los proyectos de TI se aprueban en tres comités distintos y nadie tiene la última palabra.»<small>ORG-E03 · 23:10 · VP de área</small></div>
+                  <div class="q">«Soporte atiende lo urgente; lo importante queda para después.»<small>ORG-E06 · 41:52 · gerencia</small></div>
+                </div>
+              </div>
+              <div class="panel"><h4>Documentos del área</h4>
+                <table class="dt"><tbody>
+                  <tr><td>Organigrama TI 2026</td><td><span class="pill ok">Recibido</span></td></tr>
+                  <tr><td>Manual de cambios</td><td><span class="pill warn">Parcial</span></td></tr>
+                  <tr><td>Catálogo de servicios</td><td><span class="pill bad">No existe</span></td></tr>
+                  <tr><td>Conteo por unidad</td><td><span class="pill">Pendiente</span></td></tr>
+                </tbody></table>
+              </div>
+            </div>
+            <div class="g2">
+              <div class="panel"><h4>Hallazgos del área <a data-go="hallazgos">Abrir en Hallazgos</a></h4>
+                <table class="dt"><tbody>
+                  <tr><td class="mono">H-012</td><td>Aprobación de proyectos TI dispersa en tres comités</td><td><span class="strength"><b style="width:80%"></b></span></td><td><span class="pill ok">Validado</span></td></tr>
+                  <tr><td class="mono">H-019</td><td>Soporte absorbe capacidad de desarrollo</td><td><span class="strength"><b style="width:55%"></b></span></td><td><span class="pill info">Propuesto</span></td></tr>
+                  <tr><td class="mono">H-027</td><td>Sin catálogo de servicios formal</td><td><span class="strength"><b style="width:40%"></b></span></td><td><span class="pill info">Propuesto</span></td></tr>
+                </tbody></table>
+              </div>
+              <div class="panel"><h4>Próximos pasos sugeridos</h4>
+                <div class="alerts">
+                  <div><span>Entrevistar gerencia de infraestructura <small>· nivel sin voz</small></span><span class="linkish">Crear</span></div>
+                  <div><span>Pedir el catálogo de servicios o confirmar que no existe</span><span class="linkish">Solicitar</span></div>
+                  <div class="info"><span>Cuando se importe la estructura (F2), este panel muestra unidades, cargos y dotación del área</span><span class="pill">F2</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- BUSCAR: se dibuja sobre la vista actual -->
+          <div class="palette" id="palette" hidden>
+            <div class="box" role="dialog" aria-label="Buscar o ir a">
+              <input id="palIn" placeholder="Código, área, pregunta guía o acción…" autocomplete="off" aria-label="Buscar">
+              <ul id="palList"></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">6 · Portal del cliente</span>
+    <h2>El portal abre con lo que le toca al cliente</h2>
+    <div class="phone-row">
+      <div class="phone" aria-label="Maqueta del portal en un teléfono">
+        <div class="bar"><span>Portal · ORG</span><span class="pill acc">Enlace</span></div>
+        <div class="hero">
+          <span class="muted" style="font-size:12px">Semana 2 de 16 · Fase 1 Diagnóstico</span>
+          <b>Próxima entrega: informe diagnóstico, 29 de enero</b>
+          <div class="prog"><b style="width:14%"></b></div>
+        </div>
+        <span class="eyebrow" style="font-size:10.5px">Te toca a ti · 4</span>
+        <div class="row"><span><b>Organigrama vigente</b><small>Bloque B · vencido hace 9 días</small></span><span class="cta">Subir</span></div>
+        <div class="row"><span><b>Conteo de personal</b><small>Bloque B · vence el viernes</small></span><span class="cta">Subir</span></div>
+        <div class="row"><span><b>Catálogo de servicios TI</b><small>Bloque D · ¿existe?</small></span><span class="pill">No existe</span></div>
+        <div class="row"><span><b>Agenda de entrevistas</b><small>3 de esta semana confirmadas</small></span><span class="pill ok">Listo</span></div>
+        <span class="eyebrow" style="font-size:10.5px">Entregables</span>
+        <div class="row"><span><b>Plan de trabajo v2</b><small>Validado por el comité · 18 nov</small></span><span class="pill ok">PDF</span></div>
+      </div>
+      <div class="phone-notes">
+        <div><b>Primero lo pendiente del cliente.</b> Las solicitudes de documentos con su vencimiento, en orden de urgencia, con el botón de subir al lado. Un ítem puede marcarse «no existe» o «entrega física», que también es dato.</div>
+        <div><b>Nada interno.</b> El portal nunca muestra transcripciones, minutas, citas ni hallazgos en borrador. Solo lo publicado y lo que se le pide.</div>
+        <div><b>Validación con historial.</b> Cada entregable tiene «validar» o «pedir ajustes» por sección, y cada decisión queda registrada con fecha y persona.</div>
+        <div><b>Pensado para el teléfono.</b> Un VP revisa entre reuniones: una columna, botones grandes, sin tablas anchas.</div>
+        <div><b>Recordatorios sin contenido.</b> El correo avisa que hay algo pendiente y lleva al portal; no copia el documento ni los hallazgos.</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">7 · Componentes</span>
+    <h2>Piezas que se repiten en toda la app</h2>
+    <div class="comp">
+      <div><h3>Fila de estado</h3><div style="display:flex;flex-wrap:wrap;gap:6px"><span class="pill acc">Semana 2/16</span><span class="pill bad">67 días</span><span class="pill warn">Riesgo</span></div><p>Una línea arriba de cada vista con dónde estamos y qué amenaza el plazo.</p></div>
+      <div><h3>Cifra con tendencia</h3><div class="kpi" style="cursor:default"><span class="v">38 <small class="up">+12</small></span><span class="l">Hallazgos</span><svg viewBox="0 0 100 22" aria-hidden="true"><path d="M0 21 L25 19 L50 15 L75 11 L100 3" fill="none" stroke="var(--accent)" stroke-width="1.6"/><circle cx="100" cy="3" r="2.2" fill="var(--accent)"/></svg></div><p>Valor, cambio de la semana y curva. Al pulsar, filtra la lista que la explica.</p></div>
+      <div><h3>Fuerza de la evidencia</h3><div style="display:flex;gap:10px;align-items:center"><span class="strength" style="width:120px"><b style="width:75%"></b></span><span class="note">3 entrevistas · 1 documento</span></div><p>Cuántas fuentes independientes sostienen un hallazgo. Una sola entrevista no basta para el informe.</p></div>
+      <div><h3>Cobertura de preguntas</h3><span class="meter"><i class="f"></i><i class="f"></i><i class="p"></i><i></i><i></i></span><p>Cubierta, parcial o sin cubrir, entrevista por entrevista. Las críticas sin cubrir pasan a la siguiente del mismo nivel.</p></div>
+      <div><h3>Panel lateral</h3><div class="q" style="border-left:3px solid var(--accent);padding-left:10px;font-size:13px">«Cita textual» <small class="mono muted">ORG-E03 · 23:10</small></div><p>Detalle sin salir de la lista: cita, fuente, minuto y acciones (validar, fusionar, vincular a pregunta guía).</p></div>
+      <div><h3>Estado vacío útil</h3><div class="alerts"><div class="info"><span>Sin guiones todavía <small>· crea uno por nivel o cópialo de otro proyecto</small></span><span class="linkish">Crear</span></div></div><p>Nunca una pantalla en blanco: dice qué falta y ofrece la acción.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">8 · Hoja de ruta</span>
+    <h2>Cómo llevarlo a la app actual</h2>
+    <div class="road">
+      <div><span class="r">R1</span><div><b>Esqueleto de navegación</b><ul><li>Menú lateral por etapas con contadores y selector de proyecto.</li><li>Barra superior con ruta y filtros globales de área, dimensión y fase.</li><li>Búsqueda universal ⌘K por código, área, pregunta guía y acción.</li></ul></div><span class="pill size">S–M</span></div>
+      <div><span class="r">R2</span><div><b>Panorama que prioriza la data</b><ul><li>Fila de estado, cifras con tendencia semanal y matriz de cobertura por área.</li><li>Lista «qué requiere atención» con su acción directa.</li><li>Cada cifra filtra su lista (P2).</li></ul></div><span class="pill size">M</span></div>
+      <div><span class="r">R3</span><div><b>Paneles laterales y vista Área 360°</b><ul><li>Entrevistas en tabla o tablero, con detalle a la derecha.</li><li>Hallazgos con mapa de calor que filtra y fuerza de evidencia.</li><li>Formularios fijos pasan a diálogos («+ Nuevo»).</li></ul></div><span class="pill size">M</span></div>
+      <div><span class="r">R4</span><div><b>Mi semana</b><ul><li>Bandeja por persona: minutas, preparación de entrevistas, validaciones, documentos vencidos.</li><li>Preguntas críticas abiertas por nivel, con sugerencia de entrevista.</li></ul></div><span class="pill size">S–M</span></div>
+      <div><span class="r">R5</span><div><b>Portal del cliente</b><ul><li>«Te toca a ti» con subida de documentos y «no existe».</li><li>Entregables con validación por sección, recordatorios por correo sin contenido (requiere Resend).</li></ul></div><span class="pill size">M</span></div>
+    </div>
+    <p class="note">Tallas relativas (S &lt; M &lt; L). R1 y R2 cambian la percepción completa de la app sin tocar la base de datos; R3 y R4 usan datos que ya existen.</p>
+  </section>
+
+  <section>
+    <span class="eyebrow">Fuentes</span>
+    <div class="src">
+      <a href="https://www.orgvue.com/solutions/platform/features/" target="_blank" rel="noopener">Orgvue · funciones de la plataforma</a>
+      <a href="https://www.g2.com/products/orgvue/reviews" target="_blank" rel="noopener">Orgvue · reseñas en G2</a>
+      <a href="https://dovetail.com/help/highlight-and-tag-project-content" target="_blank" rel="noopener">Dovetail · resaltar y etiquetar contenido</a>
+      <a href="https://www.trustradius.com/products/dovetail-user-research/reviews" target="_blank" rel="noopener">Dovetail · reseñas en TrustRadius</a>
+      <a href="https://learning.sap.com/learning-journeys/design-business-processes-with-sap-signavio-solutions/navigation-maps-and-value-chains_a1727441-c7db-4cb1-9cc4-390e300258f5" target="_blank" rel="noopener">SAP Signavio · mapas de navegación como entrada</a>
+      <a href="https://learning.sap.com/courses/managing-business-processes-with-sap-signavio-solutions/navigating-through-the-collaboration-hub_f17b5290-cb7f-4448-b32a-c4c912a3bef0" target="_blank" rel="noopener">SAP Signavio · navegar el Collaboration Hub</a>
+      <a href="https://www.saasui.design/blog/saas-navigation-ux-patterns" target="_blank" rel="noopener">Patrones de navegación en SaaS (barra lateral, paleta de comandos)</a>
+      <a href="https://www.saasframe.io/blog/the-anatomy-of-high-performance-saas-dashboard-design-2026-trends-patterns?1547ecc4_page=1" target="_blank" rel="noopener">Anatomía de tableros SaaS de alto rendimiento</a>
+      <a href="https://www.moxo.com/blog/project-management-client-portal-workflow" target="_blank" rel="noopener">Moxo · flujos de portal de cliente</a>
+      <a href="https://www.fast.io/resources/client-portal-examples.md" target="_blank" rel="noopener">Ejemplos de portales de cliente por industria</a>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  // ───── Datos de ejemplo ─────
+  const AREAS = ["TEC", "OPE", "COM", "FIN", "TH", "LEG"];
+  const DIMS = ["Estrategia", "Estructura", "Gobernanza", "Procesos", "Sistemas", "Talento"];
+  const COB = { TEC: [2, 4, 9, 3], OPE: [3, 5, 12, 4], COM: [1, 2, 6, 2], FIN: [0, 1, 2, 1], TH: [1, 3, 5, 2], LEG: [0, 0, 1, 0] };
+  const MAXC = [3, 5, 12, 4];
+  const ENT = [
+    { c: "ORG-E01", a: "OPE · VP ejecutiva", f: "18 nov", e: "Revisada", t: "ok", cr: [4, 0], h: 8 },
+    { c: "ORG-E02", a: "COM · VP", f: "19 nov", e: "Revisada", t: "ok", cr: [3, 1], h: 6 },
+    { c: "ORG-E03", a: "TEC · VP", f: "20 nov", e: "Revisada", t: "ok", cr: [4, 1], h: 7 },
+    { c: "ORG-E05", a: "TH · gerencia", f: "21 nov", e: "Minuta por revisar", t: "warn", cr: [2, 2], h: 0 },
+    { c: "ORG-E06", a: "TEC · gerencia", f: "22 nov", e: "Revisada", t: "ok", cr: [3, 0], h: 7 },
+    { c: "ORG-E07", a: "OPE · VP", f: "23 nov", e: "Minuta por revisar", t: "warn", cr: [3, 1], h: 0 },
+    { c: "ORG-E08", a: "COM · VP", f: "25 nov", e: "Agendada", t: "info", cr: [0, 0], h: 0 },
+    { c: "ORG-E09", a: "FIN · gerencia", f: "27 nov", e: "Agendada", t: "info", cr: [0, 0], h: 0 },
+    { c: "ORG-E10", a: "TH · VP", f: "27 nov", e: "Agendada", t: "info", cr: [0, 0], h: 0 },
+    { c: "ORG-E11", a: "LEG · gerencia", f: "—", e: "Por agendar", t: "", cr: [0, 0], h: 0 },
+  ];
+  const HALL = [
+    { c: "H-012", t: "Aprobación de proyectos TI dispersa en tres comités", d: "Gobernanza", a: "TEC", f: 80, e: "Validado", q: "«Los proyectos de TI se aprueban en tres comités distintos y nadie tiene la última palabra.»", s: "ORG-E03 · 23:10" },
+    { c: "H-014", t: "Doble registro de pedidos entre ventas y operaciones", d: "Procesos", a: "OPE", f: 90, e: "Validado", q: "«El pedido se carga en el CRM y otra vez en el sistema de despacho.»", s: "ORG-E01 · 12:40" },
+    { c: "H-016", t: "Rotación alta en analistas de soporte", d: "Talento", a: "TEC", f: 60, e: "Validado", q: "«La rotación en los analistas subió este año; el equipo está muy cargado.»", s: "ORG-E06 · 08:15" },
+    { c: "H-019", t: "Soporte absorbe capacidad de desarrollo", d: "Estructura", a: "TEC", f: 55, e: "Propuesto", q: "«Soporte atiende lo urgente; lo importante queda para después.»", s: "ORG-E06 · 41:52" },
+    { c: "H-021", t: "Metas comerciales sin vínculo con capacidad operativa", d: "Estrategia", a: "COM", f: 50, e: "Propuesto", q: "«Vendemos lo que operaciones no alcanza a despachar a tiempo.»", s: "ORG-E02 · 17:03" },
+    { c: "H-024", t: "Tres sistemas de inventario sin integrar", d: "Sistemas", a: "OPE", f: 70, e: "Validado", q: "«Cada almacén mira un inventario distinto.»", s: "ORG-E07 · 29:31" },
+    { c: "H-027", t: "Sin catálogo de servicios formal", d: "Procesos", a: "TEC", f: 40, e: "Propuesto", q: "«No hay un catálogo; cada área pide como puede.»", s: "ORG-E03 · 35:47" },
+    { c: "H-030", t: "Plan de sucesión inexistente en cargos clave", d: "Talento", a: "TH", f: 45, e: "Propuesto", q: "«Si se va un gerente, no hay quién lo reemplace.»", s: "Documento B-04 · pág. 3" },
+    { c: "H-031", t: "Comité de crédito con funciones duplicadas", d: "Gobernanza", a: "FIN", f: 65, e: "Validado", q: "«El comité revisa lo mismo que ya aprobó la gerencia.»", s: "Documento A-02 · pág. 11" },
+  ];
+  const HM = { "Gobernanza|TEC": 3, "Procesos|OPE": 5, "Talento|TEC": 2, "Estructura|TEC": 2, "Estrategia|COM": 3, "Sistemas|OPE": 4, "Procesos|TEC": 2, "Talento|TH": 3, "Gobernanza|FIN": 2, "Estructura|OPE": 1, "Procesos|COM": 2, "Estrategia|OPE": 1, "Sistemas|TEC": 3 };
+
+  const $ = (s) => document.querySelector(s);
+  const heat = (v) => v <= 0 ? "var(--heat-0)" : `color-mix(in oklab, var(--accent) ${Math.round(14 + v * 70)}%, var(--surface))`;
+  const ink = (v) => v > .55 ? "#fff" : "var(--fg)";
+  const pillE = (e, t) => `<span class="pill ${t}">${e}</span>`;
+
+  // ───── Navegación entre vistas ─────
+  const nombres = { semana: "Mi semana", panorama: "Panorama", entrevistas: "Entrevistas", hallazgos: "Hallazgos", area: "Áreas 360° / TEC" };
+  let actual = "panorama";
+  function ir(v) {
+    if (v === "buscar") { abrirPaleta(); return; }
+    actual = v;
+    document.querySelectorAll(".view").forEach((x) => x.classList.toggle("on", x.id === "v-" + v));
+    document.querySelectorAll(".side button[data-go]").forEach((b) => b.toggleAttribute("aria-current", b.dataset.go === v));
+    document.querySelectorAll(".side button[aria-current]").forEach((b) => b.setAttribute("aria-current", "page"));
+    document.querySelectorAll(".screens button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.go === v)));
+    $("#crumb").innerHTML = (v === "semana" ? "" : "ORG / ") + "<b>" + nombres[v] + "</b>";
+  }
+  document.addEventListener("click", (ev) => {
+    const g = ev.target.closest("[data-go]");
+    if (g) { ev.preventDefault(); ir(g.dataset.go); }
+  });
+  document.querySelector(".side .search").addEventListener("keydown", (e) => { if (e.key === "Enter") abrirPaleta(); });
+
+  // ───── Panorama: matriz de cobertura ─────
+  $("#cob").innerHTML = AREAS.map((a) => `<tr><th class="r">${a}</th>${COB[a].map((v, i) => { const r = v / MAXC[i]; return `<td style="background:${heat(r)};color:${ink(r)}" data-go="area" title="${a}: ${v}">${v || "·"}</td>`; }).join("")}</tr>`).join("");
+
+  // ───── Entrevistas: tabla, tablero y panel ─────
+  function critMeter(cr) { const [c, p] = cr; return `<span class="meter">${Array.from({ length: 5 }, (_, i) => `<i class="${i < c ? "f" : i < c + p ? "p" : ""}"></i>`).join("")}</span>`; }
+  $("#entBody").innerHTML = ENT.map((e, i) => `<tr class="row${i === 2 ? " sel" : ""}" data-i="${i}" tabindex="0"><td class="mono">${e.c}</td><td>${e.a}</td><td class="tab">${e.f}</td><td>${pillE(e.e, e.t)}</td><td>${critMeter(e.cr)}</td><td class="tab">${e.h || "—"}</td></tr>`).join("");
+  function panelEnt(i) {
+    const e = ENT[i];
+    document.querySelectorAll("#entBody tr").forEach((r) => r.classList.toggle("sel", +r.dataset.i === i));
+    $("#entDrawer").innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><b class="mono" style="color:var(--accent)">${e.c}</b>${pillE(e.e, e.t)}</div>
+      <span class="muted">${e.a} · ${e.f} · guion G-VP</span>
+      <div class="tabs"><span class="on">Minuta</span><span>Transcripción</span><span>Cobertura</span><span>Hallazgos ${e.h || ""}</span></div>
+      <p style="font-size:13px">${e.h ? "La aprobación de iniciativas pasa por varios comités sin un dueño final; la operación diaria consume la capacidad del equipo." : "Todavía sin minuta. Al cargar la transcripción aparece aquí, con sus citas verificadas."}</p>
+      ${e.h ? `<div class="q">«Los proyectos de TI se aprueban en tres comités distintos y nadie tiene la última palabra.»<small>23:10 · verificada</small></div>` : ""}
+      <div style="display:flex;gap:6px;flex-wrap:wrap">${e.h ? '<span class="pill acc">Llevar 2 hallazgos al banco</span><span class="pill">Copiar minuta</span>' : '<span class="pill acc">Cargar transcripción</span><span class="pill">Ver guion</span>'}</div>`;
+  }
+  $("#entBody").addEventListener("click", (e) => { const r = e.target.closest("tr.row"); if (r) panelEnt(+r.dataset.i); });
+  $("#entBody").addEventListener("keydown", (e) => { const r = e.target.closest("tr.row"); if (r && e.key === "Enter") panelEnt(+r.dataset.i); });
+  panelEnt(2);
+  const cols = [["Por agendar", ""], ["Agendada", "info"], ["Minuta por revisar", "warn"], ["Revisada", "ok"]];
+  $("#kanban").innerHTML = cols.map(([n]) => { const xs = ENT.filter((e) => e.e === n); return `<div><h5>${n}<span>${xs.length}</span></h5>${xs.map((e) => `<div class="card"><b class="mono">${e.c}</b><span class="muted">${e.a}</span>${e.cr[0] ? critMeter(e.cr) : ""}</div>`).join("")}</div>`; }).join("") + `<div><h5>Cerrada<span>0</span></h5></div>`;
+  $("#segEnt").addEventListener("click", (e) => {
+    const s = e.target.closest("span[data-modo]"); if (!s) return;
+    $("#segEnt").querySelectorAll("span").forEach((x) => x.classList.toggle("on", x === s));
+    const tabla = s.dataset.modo === "tabla";
+    $("#entTabla").hidden = !tabla; $("#entKanban").hidden = tabla; $("#entDrawer").hidden = !tabla;
+  });
+
+  // ───── Hallazgos: mapa de calor que filtra + panel ─────
+  const maxH = Math.max(...Object.values(HM));
+  $("#hmHead").innerHTML = `<tr><th></th>${AREAS.map((a) => `<th>${a}</th>`).join("")}</tr>`;
+  $("#hmBody").innerHTML = DIMS.map((d) => `<tr><th class="r">${d}</th>${AREAS.map((a) => { const v = HM[d + "|" + a] || 0; const r = v / maxH; return `<td data-d="${d}" data-a="${a}" style="background:${heat(r)};color:${ink(r)}" tabindex="0" title="${d} · ${a}: ${v}">${v || ""}</td>`; }).join("")}</tr>`).join("");
+  let filtro = null, selH = 0;
+  function listaH() {
+    const xs = HALL.filter((h) => !filtro || (h.d === filtro.d && h.a === filtro.a));
+    $("#hBody").innerHTML = xs.length ? xs.map((h) => `<tr class="row${HALL.indexOf(h) === selH ? " sel" : ""}" data-i="${HALL.indexOf(h)}" tabindex="0"><td class="mono">${h.c}</td><td>${h.t}<div class="muted" style="font-size:11px">${h.d} · ${h.a}</div></td><td><span class="strength"><b style="width:${h.f}%"></b></span></td><td>${pillE(h.e, h.e === "Validado" ? "ok" : "info")}</td></tr>`).join("")
+      : `<tr><td colspan="4" class="muted" style="padding:14px">En el ejemplo no hay más filas para esta celda; en la app se listan todas.</td></tr>`;
+  }
+  function panelH(i) {
+    selH = i; const h = HALL[i]; listaH();
+    $("#hDrawer").innerHTML = `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b class="mono" style="color:var(--accent)">${h.c}</b>${pillE(h.e, h.e === "Validado" ? "ok" : "info")}<span class="pill acc">${h.d}</span><span class="pill">${h.a}</span><span class="muted" style="margin-left:auto">Fuerza</span><span class="strength"><b style="width:${h.f}%"></b></span></div>
+      <b style="font-size:14px">${h.t}</b>
+      <div class="q">${h.q}<small>${h.s} · verificada</small></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="pill acc">Validar</span><span class="pill">Agregar cita</span><span class="pill">Vincular a PG-04</span><span class="pill">Fusionar</span></div>`;
+  }
+  $("#hmBody").addEventListener("click", (e) => {
+    const td = e.target.closest("td[data-d]"); if (!td) return;
+    document.querySelectorAll("#hmBody td").forEach((x) => x.classList.toggle("sel", x === td));
+    filtro = { d: td.dataset.d, a: td.dataset.a };
+    const prim = HALL.findIndex((h) => h.d === filtro.d && h.a === filtro.a);
+    if (prim >= 0) panelH(prim); else listaH();
+  });
+  $("#hClear").addEventListener("click", () => { filtro = null; document.querySelectorAll("#hmBody td").forEach((x) => x.classList.remove("sel")); listaH(); });
+  $("#hBody").addEventListener("click", (e) => { const r = e.target.closest("tr.row"); if (r) panelH(+r.dataset.i); });
+  panelH(0);
+
+  // ───── Área 360: barras por dimensión ─────
+  const areaD = DIMS.map((d) => [d, HM[d + "|TEC"] || 0]);
+  const mx = Math.max(...areaD.map((x) => x[1]));
+  $("#areaDims").innerHTML = areaD.map(([d, v]) => `<div style="display:grid;grid-template-columns:80px minmax(0,1fr) 20px;gap:8px;align-items:center;font-size:12px"><span>${d}</span><span style="height:8px;border-radius:4px;background:var(--surface-2);overflow:hidden"><span style="display:block;height:100%;width:${(v / mx) * 100}%;background:var(--accent)"></span></span><span class="tab mono">${v}</span></div>`).join("");
+
+  // ───── Paleta de comandos ─────
+  const CMDS = [
+    ["Ir a", "Panorama del proyecto ORG", "panorama", "ORG"],
+    ["Ir a", "Mi semana", "semana", ""],
+    ["Entrevistas", "ORG-E07 · OPE · VP · minuta por revisar", "entrevistas", "E07"],
+    ["Entrevistas", "ORG-E03 · TEC · VP", "entrevistas", "E03"],
+    ["Hallazgos", "H-012 · Aprobación de proyectos TI dispersa", "hallazgos", "H-012"],
+    ["Hallazgos", "H-014 · Doble registro de pedidos", "hallazgos", "H-014"],
+    ["Áreas", "TEC · Vicepresidencia de Tecnología", "area", "TEC"],
+    ["Preguntas guía", "PG-04 · ¿Quién decide las inversiones de TI?", "hallazgos", "PG-04"],
+    ["Acciones", "Crear entrevista", "entrevistas", "N E"],
+    ["Acciones", "Registrar hallazgo", "hallazgos", "N H"],
+    ["Acciones", "Solicitar documento al cliente", "panorama", ""],
+  ];
+  let palSel = 0, visibles = CMDS;
+  function pintarPaleta() {
+    const q = $("#palIn").value.toLowerCase().trim();
+    visibles = CMDS.filter((c) => !q || (c[1] + " " + c[0] + " " + c[3]).toLowerCase().includes(q));
+    palSel = Math.min(palSel, Math.max(visibles.length - 1, 0));
+    let sec = "";
+    $("#palList").innerHTML = visibles.map((c, i) => { const h = c[0] !== sec ? `<div class="sec">${c[0]}</div>` : ""; sec = c[0]; return `${h}<li class="${i === palSel ? "on" : ""}" data-i="${i}">${c[1]}<small>${c[3]}</small></li>`; }).join("") || `<li>Sin resultados. Prueba con un código como E03 o H-012.</li>`;
+  }
+  function abrirPaleta() { $("#palette").hidden = false; $("#palIn").value = ""; palSel = 0; pintarPaleta(); $("#palIn").focus(); }
+  function cerrarPaleta() { $("#palette").hidden = true; }
+  $("#palIn").addEventListener("input", () => { palSel = 0; pintarPaleta(); });
+  $("#palIn").addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown") { palSel = Math.min(palSel + 1, visibles.length - 1); pintarPaleta(); e.preventDefault(); }
+    if (e.key === "ArrowUp") { palSel = Math.max(palSel - 1, 0); pintarPaleta(); e.preventDefault(); }
+    if (e.key === "Enter" && visibles[palSel]) { cerrarPaleta(); ir(visibles[palSel][2]); }
+    if (e.key === "Escape") cerrarPaleta();
+  });
+  $("#palList").addEventListener("click", (e) => { const li = e.target.closest("li[data-i]"); if (li) { cerrarPaleta(); ir(visibles[+li.dataset.i][2]); } });
+  $("#palette").addEventListener("click", (e) => { if (e.target.id === "palette") cerrarPaleta(); });
+  document.addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); abrirPaleta(); } });
+})();
+</script>

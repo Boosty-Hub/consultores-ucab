@@ -1,165 +1,278 @@
 import Link from "next/link";
-import { BarraApilada, Chip, Kpi, Seccion } from "@/components/ui";
-import { ESTADOS_ENTREVISTA, bloquesDe, ESTADOS_HITO, ESTADOS_REQ, TIPOS_HITO, diasHasta, dimensionesDe, etiquetaDimension, fechaCorta, hoyCaracas, proyectoPorCodigo, rolEnProyecto } from "@/lib/datos";
+import { BarraApilada, Chip, Seccion } from "@/components/ui";
+import { Cifra, deEstaSemana, serieSemanal } from "@/components/datos";
 import { supa } from "@/lib/supabase/server";
+import { calor } from "@/lib/evidencia";
+import { filtrosDe } from "@/lib/filtros";
+import { ESTADOS_ENTREVISTA, ESTADOS_REQ, TIPOS_HITO, bloquesDe, diaCaracas, dimensionesDe, etiquetaDimension, fechaCorta, hoyCaracas, proyectoPorCodigo, rolEnProyecto } from "@/lib/datos";
 
-export default async function Tablero({ params }: PageProps<"/p/[codigo]">) {
+type Alerta = { tono: "bad" | "warn" | "info"; titulo: string; detalle?: string; href: string; accion: string; peso: number };
+
+const ACCIONES: Record<string, string> = {
+  crear: "creó una entrevista", subir_documento: "subió un documento", descargar_documento: "descargó un documento",
+  minuta_ia: "generó una minuta con IA", minuta_manual: "abrió una minuta manual", revisar_minuta: "revisó una minuta", mapa_hablantes: "mapeó hablantes",
+  crear_hallazgo: "registró un hallazgo", promover_hallazgo: "llevó un hallazgo al banco", hallazgo_validado: "validó un hallazgo", hallazgo_descartado: "descartó un hallazgo",
+  hallazgo_fusionado: "fusionó hallazgos", editar_hallazgo: "editó un hallazgo", estado_requerimiento: "cambió un requerimiento", agregar_requerimientos: "agregó requerimientos",
+  sesion_semanal: "actualizó la sesión semanal", crear_hito: "agregó un hito", editar_hito: "actualizó un hito", cobertura_entrevista: "marcó cobertura de preguntas",
+  ficha_entrevista: "actualizó la ficha de una entrevista", crear_guion: "creó un guion", editar_ficha: "editó la ficha del proyecto", copiar_plantillas: "copió plantillas",
+  agregar_preguntas_guia: "agregó preguntas guía", estado_guion: "cambió el estado de un guion", crear_usuario: "creó una cuenta", roles_cliente: "cambió roles del cliente", asignar_proyecto: "asignó un miembro", crear_area: "agregó un área", crear_proyecto: "creó el proyecto", regenerar_semanas: "regeneró el calendario",
+};
+
+const dias = (a: string, b: string) => Math.round((new Date(b).getTime() - new Date(a).getTime()) / 86400000);
+
+export default async function Panorama({ params }: PageProps<"/p/[codigo]">) {
   const { codigo } = await params;
   const p = await proyectoPorCodigo(codigo);
-  const s = await supa();
-  const [{ data: ents }, { data: reqs }, { data: docs }] = await Promise.all([
-    s.schema("evidencia").from("entrevista").select("id, codigo, serie, area, nivel, fecha, estado").eq("proyecto_id", p.id).order("numero"),
-    s.schema("evidencia").from("requerimiento").select("bloque, estado").eq("proyecto_id", p.id),
-    s.schema("evidencia").from("documento").select("id, categoria").eq("proyecto_id", p.id),
-  ]);
-  const E = (ents ?? []).filter((e) => e.serie === "E" && e.estado !== "cancelada");
-  const conMinuta = E.filter((e) => ["revisada", "cerrada"].includes(e.estado)).length;
-  const realizadas = E.filter((e) => !["por_agendar", "agendada"].includes(e.estado)).length;
-  const R = reqs ?? [];
-  const resueltos = R.filter((r) => r.estado !== "solicitado").length;
-  // F1 · calendario, hallazgos y preguntas guía
-  const hoy = hoyCaracas();
   const rol = await rolEnProyecto(p.id);
+  const esPm = rol === "socio_admin" || rol === "pm";
   const veEvidencia = rol !== "coordinacion";
-  const [{ data: semana }, { data: fase }, { data: hitos }, { data: hall }, { data: pgs }, { data: vinc }] = await Promise.all([
-    s.schema("core").from("semana").select("numero, tipo, inicio, fin").eq("proyecto_id", p.id).lte("inicio", hoy).gte("fin", hoy).maybeSingle(),
-    s.schema("core").from("fase").select("orden, nombre").eq("proyecto_id", p.id).lte("inicio", hoy).gte("fin", hoy).maybeSingle(),
-    s.schema("core").from("hito").select("id, tipo, titulo, fecha, estado").eq("proyecto_id", p.id).gte("fecha", hoy).neq("estado", "cancelado").order("fecha").limit(6),
-    s.schema("evidencia").from("hallazgo").select("id, dimension, estado").eq("proyecto_id", p.id).in("estado", ["propuesto", "validado"]),
-    s.schema("entregables").from("pregunta_guia").select("id").eq("proyecto_id", p.id).eq("estado", "activa"),
-    s.schema("evidencia").from("hallazgo_pregunta").select("pregunta_guia_id, hallazgo_id").eq("proyecto_id", p.id),
+  const f = await filtrosDe(p.codigo);
+  const hoy = hoyCaracas();
+  const base = `/p/${p.codigo}`;
+  const s = await supa();
+  const ev = s.schema("evidencia");
+  const [ents, reqs, docs, hall, fuentes, pgs, vinc, areas, cob, preg, fases, hitos, eventos, perfiles] = await Promise.all([
+    ev.from("entrevista").select("id, codigo, serie, area_id, area, estado, fecha, guion_id, actualizado_en").eq("proyecto_id", p.id),
+    ev.from("requerimiento").select("id, bloque, estado, fecha_solicitud, actualizado_en").eq("proyecto_id", p.id),
+    ev.from("documento").select("id, categoria, creado_en").eq("proyecto_id", p.id),
+    ev.from("hallazgo").select("id, dimension, estado, area_id, creado_en, origen").eq("proyecto_id", p.id),
+    ev.from("hallazgo_fuente").select("hallazgo_id, tipo, cita_verificada, entrevista_id").eq("proyecto_id", p.id),
+    s.schema("entregables").from("pregunta_guia").select("id, codigo, estado").eq("proyecto_id", p.id).eq("estado", "activa"),
+    ev.from("hallazgo_pregunta").select("hallazgo_id, pregunta_guia_id").eq("proyecto_id", p.id),
+    s.schema("core").from("area").select("id, codigo, nombre").eq("proyecto_id", p.id).order("orden").order("codigo"),
+    ev.from("entrevista_cobertura").select("entrevista_id, pregunta_id, estado").eq("proyecto_id", p.id),
+    ev.from("pregunta").select("id, critica, seccion_id").eq("proyecto_id", p.id).eq("critica", true),
+    s.schema("core").from("fase").select("id, orden, nombre, inicio, fin").eq("proyecto_id", p.id).order("orden"),
+    s.schema("core").from("hito").select("id, tipo, titulo, fecha, estado").eq("proyecto_id", p.id).order("fecha"),
+    esPm ? s.schema("auditoria").from("evento").select("id, en, actor, accion, objeto").eq("proyecto_id", p.id).order("en", { ascending: false }).limit(8) : Promise.resolve({ data: [] as { id: number; en: string; actor: string | null; accion: string; objeto: string | null }[] }),
+    s.schema("core").from("perfil").select("id, nombre"),
   ]);
-  const entrega = (hitos ?? []).find((h) => h.tipo === "entrega") ?? null;
-  const diasEntrega = entrega ? diasHasta(entrega.fecha) : diasHasta(p.config.entregable_1);
-  const Hv = hall ?? [];
-  const validadoDe = new Map(Hv.map((h) => [h.id, h.estado === "validado"]));
-  const pgEstado = (pgs ?? []).map((q) => {
-    const hs = (vinc ?? []).filter((v) => v.pregunta_guia_id === q.id && validadoDe.has(v.hallazgo_id));
-    const val = hs.filter((v) => validadoDe.get(v.hallazgo_id)).length;
-    return val >= 2 ? "sostenida" : hs.length ? "debil" : "sin";
+
+  // Filtros globales: área y dimensión
+  const enArea = (x: { area_id: string | null }) => !f.area || x.area_id === f.area;
+  const E = (ents.data ?? []).filter((e) => e.estado !== "cancelada");
+  const EE = E.filter((e) => e.serie === "E" && enArea(e));
+  const realizada = (e: { estado: string }) => !["por_agendar", "agendada"].includes(e.estado);
+  const H = (hall.data ?? []).filter((h) => (h.estado === "propuesto" || h.estado === "validado") && enArea(h) && (!f.dim || h.dimension === f.dim));
+  const idsH = new Set(H.map((h) => h.id));
+  const F = (fuentes.data ?? []).filter((x) => idsH.has(x.hallazgo_id));
+  const citasEnt = F.filter((x) => x.tipo === "entrevista");
+  const R = reqs.data ?? [];
+  const resueltos = R.filter((r) => r.estado !== "solicitado");
+  const vencidos = R.filter((r) => r.estado === "solicitado" && r.fecha_solicitud && dias(r.fecha_solicitud, hoy) > 14);
+  const A = areas.data ?? [];
+  const valDe = new Map((hall.data ?? []).map((h) => [h.id, h.estado]));
+  const pgEstado = (pgs.data ?? []).map((q) => {
+    const hs = (vinc.data ?? []).filter((v) => v.pregunta_guia_id === q.id && ["propuesto", "validado"].includes(valDe.get(v.hallazgo_id) ?? ""));
+    const val = hs.filter((v) => valDe.get(v.hallazgo_id) === "validado").length;
+    return { q, nivel: val >= 2 ? "sostenida" : hs.length ? "debil" : "sin" };
   });
-  const porEstado = Object.entries(ESTADOS_ENTREVISTA)
-    .map(([k, v]) => ({ k, ...v, n: E.filter((e) => e.estado === k).length }))
-    .filter((x) => x.n > 0);
+  const criticas = new Set((preg.data ?? []).map((q) => q.id));
+  const cobCrit = (cob.data ?? []).filter((c) => criticas.has(c.pregunta_id));
+
+  // ───── Qué requiere atención ─────
+  const al: Alerta[] = [];
+  const porRevisar = E.filter((e) => e.estado === "minuta_borrador");
+  const viejas = porRevisar.filter((e) => dias(diaCaracas(e.actualizado_en), hoy) >= 2);
+  if (porRevisar.length) al.push({ tono: viejas.length ? "bad" : "warn", titulo: `${porRevisar.length} minuta(s) por revisar`, detalle: porRevisar.map((e) => e.codigo).join(", ") + (viejas.length ? ` · ${viejas.length} con 2 días o más` : ""), href: `${base}/entrevistas?estado=minuta_borrador`, accion: "Revisar", peso: viejas.length ? 9 : 6 });
+  const errIa = E.filter((e) => e.estado === "error_ia");
+  if (errIa.length) al.push({ tono: "bad", titulo: `${errIa.length} minuta(s) con error de IA`, detalle: errIa.map((e) => e.codigo).join(", "), href: `${base}/entrevistas/${errIa[0].codigo}`, accion: "Ver", peso: 8 });
+  const sinTrans = E.filter((e) => e.estado === "realizada" && dias(diaCaracas(e.actualizado_en), hoy) >= 2);
+  if (sinTrans.length) al.push({ tono: "warn", titulo: `${sinTrans.length} entrevista(s) realizadas sin transcripción`, detalle: sinTrans.map((e) => e.codigo).join(", "), href: `${base}/entrevistas/${sinTrans[0].codigo}`, accion: "Cargar", peso: 7 });
+  if (vencidos.length) {
+    const bl = [...new Set(vencidos.map((r) => r.bloque))].sort();
+    al.push({ tono: "bad", titulo: `${vencidos.length} documento(s) del cliente con más de 14 días`, detalle: `Bloques ${bl.join(", ")}`, href: `${base}/documentos`, accion: "Recordar", peso: 8 });
+  }
+  const sinEv = pgEstado.filter((x) => x.nivel === "sin");
+  if (sinEv.length) al.push({ tono: sinEv.length > 2 ? "bad" : "warn", titulo: `${sinEv.length} pregunta(s) guía sin evidencia`, detalle: sinEv.slice(0, 6).map((x) => x.q.codigo).join(", "), href: `${base}/preguntas`, accion: "Ver", peso: 7 });
+  const propuestos = H.filter((h) => h.estado === "propuesto");
+  if (esPm && propuestos.length) al.push({ tono: "info", titulo: `${propuestos.length} hallazgo(s) por validar`, detalle: `${propuestos.filter((h) => h.origen === "ia").length} propuestos por la IA`, href: `${base}/hallazgos?estado=propuesto`, accion: "Validar", peso: 5 });
+  const sinVer = citasEnt.filter((c) => !c.cita_verificada).length;
+  if (veEvidencia && sinVer) al.push({ tono: "warn", titulo: `${sinVer} cita(s) que no aparecen tal cual en la transcripción`, href: `${base}/hallazgos`, accion: "Corregir", peso: 6 });
+  const areasSin = A.filter((a) => !E.some((e) => e.area_id === a.id && realizada(e)));
+  if (areasSin.length) al.push({ tono: "warn", titulo: `${areasSin.length} área(s) sin entrevistas realizadas`, detalle: areasSin.map((a) => a.codigo).join(", "), href: `${base}/areas/${areasSin[0].codigo}`, accion: "Ver área", peso: 5 });
+  const hitosVencidos = (hitos.data ?? []).filter((h) => h.estado === "previsto" && h.fecha < hoy);
+  if (hitosVencidos.length) al.push({ tono: "bad", titulo: `${hitosVencidos.length} hito(s) previsto(s) con fecha pasada`, detalle: hitosVencidos.map((h) => h.titulo).join(" · "), href: `${base}/calendario`, accion: "Actualizar", peso: 7 });
+  const prox = E.filter((e) => e.estado === "agendada" && e.fecha && diaCaracas(e.fecha) >= hoy && dias(hoy, diaCaracas(e.fecha)) <= 7);
+  const proxSinGuion = prox.filter((e) => !e.guion_id);
+  if (proxSinGuion.length) al.push({ tono: "info", titulo: `${proxSinGuion.length} entrevista(s) de esta semana sin guion`, detalle: proxSinGuion.map((e) => e.codigo).join(", "), href: `${base}/entrevistas/${proxSinGuion[0].codigo}`, accion: "Asignar", peso: 6 });
+  if (!A.length) al.push({ tono: "info", titulo: "Sin áreas del cliente cargadas", detalle: "Sin áreas no hay mapa de cobertura ni vista 360°", href: `${base}/ficha`, accion: "Cargar", peso: 3 });
+  al.sort((a, b) => b.peso - a.peso);
+
+  // ───── Matriz de cobertura por área ─────
+  const filas = [...A.map((a) => ({ id: a.id, codigo: a.codigo, nombre: a.nombre })), { id: "", codigo: "Sin área", nombre: "Sin área asignada" }];
+  const matriz = filas.map((a) => {
+    const ea = E.filter((e) => e.serie === "E" && (a.id ? e.area_id === a.id : !e.area_id));
+    const er = ea.filter(realizada);
+    const ha = (hall.data ?? []).filter((h) => (h.estado === "propuesto" || h.estado === "validado") && (a.id ? h.area_id === a.id : !h.area_id) && (!f.dim || h.dimension === f.dim));
+    const idsA = new Set(ha.map((h) => h.id));
+    const citas = (fuentes.data ?? []).filter((x) => idsA.has(x.hallazgo_id) && x.cita_verificada).length;
+    const idsE = new Set(er.map((e) => e.id));
+    const cc = cobCrit.filter((c) => idsE.has(c.entrevista_id));
+    const pctCrit = cc.length ? Math.round((cc.filter((c) => c.estado === "cubierta").length / cc.length) * 100) : null;
+    return { a, vals: [er.length, ha.length, ha.filter((h) => h.estado === "validado").length, citas], plan: ea.length, pctCrit };
+  }).filter((m) => m.a.id || m.plan || m.vals.some(Boolean));
+  const maxCol = [0, 1, 2, 3].map((i) => Math.max(1, ...matriz.map((m) => m.vals[i])));
+  const enlaceCol = (i: number, areaId: string) => i === 0 ? `${base}/entrevistas?area=${areaId}` : `${base}/hallazgos?area=${areaId || "sin"}${i === 2 ? "&estado=validado" : ""}`;
+
+  // ───── Línea de tiempo ─────
+  const FA = fases.data ?? [];
+  const ini = [p.inicio, ...FA.map((x) => x.inicio)].filter(Boolean).sort()[0] as string | undefined;
+  const fin = [p.fin, ...FA.map((x) => x.fin)].filter(Boolean).sort().reverse()[0] as string | undefined;
+  const span = ini && fin ? Math.max(dias(ini, fin), 1) : 0;
+  const pos = (d: string) => `${Math.min(Math.max((dias(ini!, d) / span) * 100, 0), 100)}%`;
+  const COLOR = ["var(--accent)", "var(--info)", "var(--ok)", "var(--warn)"];
+  const meses = span ? Array.from({ length: 24 }, (_, i) => { const d = new Date(ini! + "T00:00:00Z"); d.setUTCMonth(d.getUTCMonth() + i, 1); return d.toISOString().slice(0, 10); }).filter((d) => d >= ini! && d <= fin!) : [];
+
+  const nombreDe = new Map((perfiles.data ?? []).map((x) => [x.id, x.nombre.split(" ")[0]]));
+  const bloques = bloquesDe(p);
+  const ordenReq = ["recibido", "parcial", "fisico", "no_existe", "solicitado"];
+  const filtroTxt = [f.area ? A.find((a) => a.id === f.area)?.codigo : null, f.dim ? etiquetaDimension(f.dim, p) : null].filter(Boolean).join(" · ");
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        {semana && <Chip tono="acc">{semana.tipo === "pausa" ? "Semana de pausa" : `Semana ${semana.numero}`} · {fechaCorta(semana.inicio)} – {fechaCorta(semana.fin)}</Chip>}
-        {fase && <Chip>{fase.nombre}</Chip>}
-        <Link href={`/p/${p.codigo}/calendario`} className="text-accent">Calendario y sesión semanal</Link>
+      {filtroTxt && <p className="text-xs text-muted">Cifras filtradas por <b className="text-fg">{filtroTxt}</b> (filtro global de la barra superior).</p>}
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+        <Cifra href={`${base}/entrevistas`} valor={`${EE.filter(realizada).length}/${EE.length}`} etiqueta="Entrevistas realizadas"
+          cambio={deEstaSemana(EE.filter(realizada).map((e) => e.fecha)) ? { texto: `+${deEstaSemana(EE.filter(realizada).map((e) => e.fecha))} sem`, bueno: true } : null}
+          serie={serieSemanal(EE.filter(realizada).map((e) => e.fecha))} nota={`${EE.filter((e) => ["revisada", "cerrada"].includes(e.estado)).length} con minuta revisada`} />
+        {veEvidencia && <Cifra href={`${base}/hallazgos`} valor={H.length} etiqueta="Hallazgos en el banco"
+          cambio={deEstaSemana(H.map((h) => h.creado_en)) ? { texto: `+${deEstaSemana(H.map((h) => h.creado_en))} sem`, bueno: true } : null}
+          serie={serieSemanal(H.map((h) => h.creado_en))} nota={`${H.filter((h) => h.estado === "validado").length} validados`} />}
+        <Cifra href={`${base}/documentos`} valor={R.length ? `${Math.round((resueltos.length / R.length) * 100)} %` : "—"} etiqueta="Checklist documental resuelto"
+          cambio={vencidos.length ? { texto: `${vencidos.length} vencidos`, bueno: false } : null} tono={vencidos.length ? "warn" : "ok"}
+          serie={serieSemanal(resueltos.map((r) => r.actualizado_en))} nota={`${resueltos.length} de ${R.length} · ${(docs.data ?? []).length} archivos`} />
+        <Cifra href={`${base}/preguntas`} valor={pgEstado.length ? `${pgEstado.filter((x) => x.nivel === "sostenida").length}/${pgEstado.length}` : "—"} etiqueta="Preguntas guía sostenidas"
+          nota={pgEstado.length ? `${sinEv.length} sin evidencia` : "Aún no hay preguntas guía"} />
+        {veEvidencia && <Cifra href={`${base}/hallazgos`} valor={citasEnt.length ? `${Math.round((citasEnt.filter((c) => c.cita_verificada).length / citasEnt.length) * 100)} %` : "—"} etiqueta="Citas verificadas"
+          nota={`${citasEnt.length} citas de ${new Set(citasEnt.map((c) => c.entrevista_id)).size} entrevistas`} tono="ok" />}
       </div>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Kpi valor={`${realizadas}/${E.length}`} etiqueta="entrevistas realizadas" nota={`${conMinuta} con minuta revisada`} />
-        <Kpi valor={R.length ? `${Math.round((resueltos / R.length) * 100)} %` : "—"} etiqueta="requerimientos documentales resueltos" nota={`${resueltos} de ${R.length}`} />
-        <Kpi valor={(docs ?? []).length} etiqueta="documentos cargados" nota={`${(docs ?? []).filter((d) => d.categoria === "proyecto").length} del proyecto · ${(docs ?? []).filter((d) => d.categoria === "cliente").length} del cliente`} />
-        <Kpi valor={diasEntrega ?? "—"} etiqueta={entrega ? `días a ${entrega.titulo}` : "días a la próxima entrega"} nota={entrega ? `entrega ${fechaCorta(entrega.fecha)}` : "Sin entregas en el calendario"} />
+
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <Seccion titulo="Cobertura por área · ¿dónde sabemos poco?" accion={<Link className="text-sm text-accent" href={`${base}/areas`}>Áreas 360°</Link>}>
+          <div className="card overflow-x-auto p-4">
+            {!A.length ? (
+              <p className="text-sm text-muted">Carga las áreas del cliente en la <Link className="text-accent" href={`${base}/ficha`}>ficha del proyecto</Link> para ver la cobertura por área.</p>
+            ) : (
+              <table className="w-full min-w-[520px] border-separate border-spacing-1 text-sm">
+                <thead>
+                  <tr className="text-xs text-muted">
+                    <th className="text-left font-medium">Área</th><th className="font-medium">Entrevistas</th><th className="font-medium">Hallazgos</th><th className="font-medium">Validados</th><th className="font-medium">Citas verificadas</th><th className="font-medium">Críticas cubiertas</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {matriz.map(({ a, vals, plan, pctCrit }) => (
+                    <tr key={a.codigo}>
+                      <th className="pr-2 text-left font-medium">{a.id ? <Link href={`${base}/areas/${a.codigo}`} className="hover:text-accent" title={a.nombre}><span className="font-mono text-xs text-accent">{a.codigo}</span> <span className="hidden lg:inline">{a.nombre}</span></Link> : <span className="text-muted">{a.codigo}</span>}</th>
+                      {vals.map((v, i) => {
+                        const r = v / maxCol[i];
+                        return (
+                          <td key={i} className="h-9 min-w-16 rounded-md text-center font-semibold tabular" style={{ background: calor(r), outline: v ? "none" : "1px dashed var(--line)", color: r > 0.6 ? "#fff" : undefined }}>
+                            {v || i === 0 ? <Link href={enlaceCol(i, a.id)} className="block py-1.5">{i === 0 ? `${v}/${plan}` : v}</Link> : ""}
+                          </td>
+                        );
+                      })}
+                      <td className="text-center font-mono text-xs tabular">{pctCrit === null ? "—" : <span className={pctCrit < 50 ? "text-bad" : pctCrit < 80 ? "text-warn" : "text-ok"}>{pctCrit} %</span>}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+            {A.length > 0 && <p className="mt-2 text-xs text-muted">Más intenso = más evidencia. Una fila clara es un área donde el diagnóstico todavía es débil. Pulsa una cifra para ver su lista.</p>}
+          </div>
+        </Seccion>
+
+        <Seccion titulo="Qué requiere atención">
+          <div className="flex flex-col gap-1.5">
+            {al.slice(0, 8).map((x, i) => (
+              <Link key={i} href={x.href} className={`alerta-fila ${x.tono}`}>
+                <span className="min-w-0"><b className="font-semibold">{x.titulo}</b>{x.detalle && <span className="block truncate text-xs text-muted">{x.detalle}</span>}</span>
+                <span className="text-xs font-semibold text-accent">{x.accion} →</span>
+              </Link>
+            ))}
+            {!al.length && <div className="card p-4 text-sm text-muted">Nada pendiente con las reglas actuales. Buen momento para preparar las próximas entrevistas.</div>}
+          </div>
+        </Seccion>
+      </div>
+
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <Seccion titulo="Línea de tiempo" accion={<Link className="text-sm text-accent" href={`${base}/calendario`}>Calendario</Link>}>
+          <div className="card overflow-x-auto p-4">
+            {!span ? <p className="text-sm text-muted">Sin fechas de proyecto ni fases.</p> : (
+              <div className="relative h-[86px] min-w-[560px]">
+                {FA.map((x, i) => (
+                  <div key={x.id} className="absolute top-1 h-5 truncate rounded px-2 text-[11px] font-semibold leading-5 text-white" title={`${x.nombre} · ${fechaCorta(x.inicio)} – ${fechaCorta(x.fin)}`}
+                    style={{ left: pos(x.inicio), width: `calc(${pos(x.fin)} - ${pos(x.inicio)})`, background: COLOR[i % COLOR.length] }}>{x.nombre}</div>
+                ))}
+                {(p.config.pausas ?? []).map((pa, i) => (
+                  <div key={i} className="absolute top-1 h-5 rounded" title={`Pausa ${fechaCorta(pa.desde)} – ${fechaCorta(pa.hasta)}`}
+                    style={{ left: pos(pa.desde), width: `calc(${pos(pa.hasta)} - ${pos(pa.desde)})`, background: "repeating-linear-gradient(45deg, var(--surface) 0 4px, transparent 4px 8px)" }} />
+                ))}
+                {(hitos.data ?? []).map((h) => (
+                  <span key={h.id} className="absolute top-9 block h-2.5 w-2.5 rotate-45" title={`${fechaCorta(h.fecha)} · ${h.titulo} (${TIPOS_HITO[h.tipo]})`}
+                    style={{ left: `calc(${pos(h.fecha)} - 5px)`, background: h.tipo === "entrega" ? "var(--bad)" : h.estado === "cumplido" ? "var(--ok)" : "var(--warn)" }} />
+                ))}
+                {hoy >= ini! && hoy <= fin! && <div className="absolute bottom-5 top-0 w-0.5 bg-fg" style={{ left: pos(hoy) }} title="Hoy" />}
+                {meses.map((m) => <span key={m} className="absolute bottom-0 -translate-x-1/2 text-[10px] text-muted" style={{ left: pos(m) }}>{fechaCorta(m).replace(/^1 /, "")}</span>)}
+              </div>
+            )}
+          </div>
+        </Seccion>
+        {esPm && (
+          <Seccion titulo="Actividad reciente">
+            <div className="card flex flex-col gap-2 p-4 text-sm">
+              {(eventos.data ?? []).map((e) => (
+                <div key={e.id} className="grid grid-cols-[64px_minmax(0,1fr)] gap-2">
+                  <span className="font-mono text-xs text-muted">{dias(diaCaracas(e.en), hoy) === 0 ? new Date(e.en).toLocaleTimeString("es-VE", { hour: "2-digit", minute: "2-digit", timeZone: "America/Caracas" }) : fechaCorta(diaCaracas(e.en))}</span>
+                  <span className="min-w-0 truncate"><b className="font-semibold">{nombreDe.get(e.actor ?? "") ?? "Sistema"}</b> {ACCIONES[e.accion] ?? e.accion.replace(/_/g, " ")}</span>
+                </div>
+              ))}
+              {!eventos.data?.length && <span className="text-muted">Sin actividad todavía.</span>}
+            </div>
+          </Seccion>
+        )}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
         {veEvidencia && (
-          <Seccion titulo="Hallazgos por dimensión" accion={<Link className="text-sm text-accent" href={`/p/${p.codigo}/hallazgos`}>Banco</Link>}>
-            <div className="card flex flex-col gap-3 p-4">
-              {!Hv.length ? <p className="text-sm text-muted">El banco está vacío. Los hallazgos salen de las minutas revisadas o se cargan a mano.</p> : (
-                <>
-                  {dimensionesDe(p).map((d) => {
-                    const del = Hv.filter((h) => h.dimension === d);
-                    return (
-                      <BarraApilada key={d} etiqueta={etiquetaDimension(d, p)} total={Math.max(...dimensionesDe(p).map((x) => Hv.filter((h) => h.dimension === x).length))}
-                        partes={[{ nombre: "Validados", color: "var(--ok)", valor: del.filter((h) => h.estado === "validado").length }, { nombre: "Propuestos", color: "var(--info)", valor: del.filter((h) => h.estado === "propuesto").length }]} />
-                    );
-                  })}
-                  <div className="flex gap-3 text-xs text-muted">
-                    <span className="flex items-center gap-1.5"><i className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: "var(--ok)" }} />Validados</span>
-                    <span className="flex items-center gap-1.5"><i className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: "var(--info)" }} />Propuestos</span>
-                  </div>
-                </>
-              )}
+          <Seccion titulo="Hallazgos por dimensión">
+            <div className="card flex flex-col gap-2.5 p-4">
+              {!(hall.data ?? []).some((h) => h.estado === "propuesto" || h.estado === "validado") && <p className="text-sm text-muted">Sin hallazgos todavía. Salen de las minutas revisadas («Llevar al banco») o se registran a mano.</p>}
+              {(hall.data ?? []).some((h) => h.estado === "propuesto" || h.estado === "validado") && dimensionesDe(p).map((d) => {
+                const del = (hall.data ?? []).filter((h) => h.dimension === d && (h.estado === "propuesto" || h.estado === "validado") && enArea(h));
+                const max = Math.max(1, ...dimensionesDe(p).map((x) => (hall.data ?? []).filter((h) => h.dimension === x && (h.estado === "propuesto" || h.estado === "validado") && enArea(h)).length));
+                return (
+                  <Link key={d} href={`${base}/hallazgos?dimension=${d}`} className="hover:opacity-80">
+                    <BarraApilada etiqueta={etiquetaDimension(d, p)} total={max}
+                      partes={[{ nombre: "Validados", color: "var(--ok)", valor: del.filter((h) => h.estado === "validado").length }, { nombre: "Propuestos", color: "var(--info)", valor: del.filter((h) => h.estado === "propuesto").length }]} />
+                  </Link>
+                );
+              })}
+              <div className="flex gap-3 text-xs text-muted"><span className="flex items-center gap-1.5"><i className="inline-block h-2.5 w-2.5 rounded-sm bg-ok" />Validados</span><span className="flex items-center gap-1.5"><i className="inline-block h-2.5 w-2.5 rounded-sm bg-info" />Propuestos</span></div>
             </div>
           </Seccion>
         )}
-        <Seccion titulo="Preguntas guía" accion={<Link className="text-sm text-accent" href={`/p/${p.codigo}/preguntas`}>Matriz</Link>}>
-          <div className="card flex flex-col gap-3 p-4">
-            {!pgEstado.length ? <p className="text-sm text-muted">Aún no hay preguntas guía cargadas.</p> : (
-              <>
-                <div className="flex h-3 overflow-hidden rounded-full bg-surface-2" role="img" aria-label="Respaldo de las preguntas guía">
-                  {([["sostenida", "var(--ok)"], ["debil", "var(--warn)"], ["sin", "var(--bad)"]] as const).map(([k, c]) => {
-                    const n = pgEstado.filter((x) => x === k).length;
-                    return n ? <span key={k} style={{ width: `${(n / pgEstado.length) * 100}%`, background: c }} /> : null;
-                  })}
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <Chip tono="ok">Sostenidas · {pgEstado.filter((x) => x === "sostenida").length}</Chip>
-                  <Chip tono="warn">Débiles · {pgEstado.filter((x) => x === "debil").length}</Chip>
-                  <Chip tono="bad">Sin evidencia · {pgEstado.filter((x) => x === "sin").length}</Chip>
-                </div>
-                {!veEvidencia && <p className="text-xs text-muted">El detalle de hallazgos no está disponible para coordinación.</p>}
-              </>
-            )}
-          </div>
-        </Seccion>
-        <Seccion titulo="Próximos hitos" accion={<Link className="text-sm text-accent" href={`/p/${p.codigo}/calendario`}>Calendario</Link>}>
-          <div className="card divide-y divide-line">
-            {(hitos ?? []).map((h) => (
-              <div key={h.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
-                <span className="min-w-0"><span className="font-mono text-xs text-muted tabular">{fechaCorta(h.fecha)}</span> <span className={h.tipo === "entrega" ? "font-semibold" : ""}>{h.titulo}</span></span>
-                <Chip tono={h.tipo === "entrega" ? "bad" : ESTADOS_HITO[h.estado]?.tono}>{TIPOS_HITO[h.tipo]}</Chip>
-              </div>
-            ))}
-            {!hitos?.length && <p className="p-4 text-sm text-muted">Sin hitos próximos.</p>}
-          </div>
-        </Seccion>
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Seccion titulo="Cobertura documental por bloque" accion={<Link className="text-sm text-accent" href={`/p/${p.codigo}/documentos`}>Ver checklist</Link>}>
-          <div className="card flex flex-col gap-3 p-4">
-            {Object.entries(bloquesDe(p)).map(([b, nombre]) => {
+        <Seccion titulo="Checklist por bloque">
+          <div className="card flex flex-col gap-2.5 p-4">
+            {Object.entries(bloques).map(([b, nombre]) => {
               const del = R.filter((r) => r.bloque === b);
               if (!del.length) return null;
-              const orden = ["recibido", "parcial", "fisico", "no_existe", "solicitado"];
-              return (
-                <BarraApilada
-                  key={b}
-                  etiqueta={`${b} · ${nombre}`}
-                  total={del.length}
-                  partes={orden.map((e) => ({ nombre: ESTADOS_REQ[e].label, color: ESTADOS_REQ[e].color, valor: del.filter((r) => r.estado === e).length }))}
-                />
-              );
+              return <Link key={b} href={`${base}/documentos`} className="hover:opacity-80"><BarraApilada etiqueta={`${b} · ${nombre}`} total={del.length} partes={ordenReq.map((e) => ({ nombre: ESTADOS_REQ[e].label, color: ESTADOS_REQ[e].color, valor: del.filter((r) => r.estado === e).length }))} /></Link>;
             })}
-            <div className="flex flex-wrap gap-3 pt-1 text-xs text-muted">
-              {["recibido", "parcial", "fisico", "no_existe"].map((e) => (
-                <span key={e} className="flex items-center gap-1.5"><i className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: ESTADOS_REQ[e].color }} />{ESTADOS_REQ[e].label}</span>
-              ))}
-            </div>
+            {!R.length && <p className="text-sm text-muted">Sin checklist documental. <Link className="text-accent" href={`${base}/documentos`}>Créalo</Link> o cópialo de otro proyecto en la ficha.</p>}
           </div>
         </Seccion>
-
-        <Seccion titulo="Entrevistas" accion={<Link className="text-sm text-accent" href={`/p/${p.codigo}/entrevistas`}>Plan de entrevistas</Link>}>
+        <Seccion titulo="Entrevistas por estado">
           <div className="card flex flex-col gap-3 p-4">
-            {E.length === 0 ? (
-              <p className="text-sm text-muted">Aún no hay entrevistas en el plan. Créalas en la pestaña Entrevistas.</p>
-            ) : (
+            {!EE.length ? <p className="text-sm text-muted">Aún no hay entrevistas en el plan.</p> : (
               <>
                 <div className="flex h-3 overflow-hidden rounded-full bg-surface-2" role="img" aria-label="Entrevistas por estado">
-                  {porEstado.map((x) => (
-                    <span key={x.k} title={`${x.label}: ${x.n}`} style={{ width: `${(x.n / E.length) * 100}%`, background: `var(--${x.tono === "muted" ? "line" : x.tono})` }} />
-                  ))}
+                  {Object.entries(ESTADOS_ENTREVISTA).map(([k, v]) => { const n = EE.filter((e) => e.estado === k).length; return n ? <span key={k} title={`${v.label}: ${n}`} style={{ width: `${(n / EE.length) * 100}%`, background: `var(--${v.tono === "muted" ? "line" : v.tono})` }} /> : null; })}
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  {porEstado.map((x) => <Chip key={x.k} tono={x.tono}>{x.label} · {x.n}</Chip>)}
+                <div className="flex flex-wrap gap-1.5">
+                  {Object.entries(ESTADOS_ENTREVISTA).map(([k, v]) => { const n = EE.filter((e) => e.estado === k).length; return n ? <Link key={k} href={`${base}/entrevistas?estado=${k}`}><Chip tono={v.tono}>{v.label} · {n}</Chip></Link> : null; })}
                 </div>
-                <ul className="divide-y divide-line text-sm">
-                  {E.slice(0, 8).map((e) => (
-                    <li key={e.id} className="flex items-center justify-between gap-3 py-2">
-                      <Link href={`/p/${p.codigo}/entrevistas/${e.codigo}`} className="flex min-w-0 items-baseline gap-2">
-                        <span className="font-mono text-xs text-accent">{e.codigo}</span>
-                        <span className="truncate">{e.area ?? "Área por definir"}</span>
-                      </Link>
-                      <Chip tono={ESTADOS_ENTREVISTA[e.estado]?.tono}>{ESTADOS_ENTREVISTA[e.estado]?.label}</Chip>
-                    </li>
-                  ))}
-                </ul>
+                {prox.length > 0 && <p className="text-xs text-muted">Próximos 7 días: {prox.map((e) => e.codigo).join(", ")}</p>}
               </>
             )}
           </div>

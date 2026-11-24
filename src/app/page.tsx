@@ -5,5 +5,5 @@ import { perfilActual } from "@/lib/sesion";
 export default async function Inicio() {
   const p = await perfilActual();
   if (!p || !p.activo) redirect("/auth/sin-acceso");
-  redirect(p.tipo === "cliente" ? "/portal" : "/proyectos");
+  redirect(p.tipo === "cliente" ? "/portal" : "/semana");
 }
