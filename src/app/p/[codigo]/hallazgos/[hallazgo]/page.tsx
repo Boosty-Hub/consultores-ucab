@@ -150,7 +150,7 @@ export default async function Hallazgo({ params, searchParams }: PageProps<"/p/[
               <textarea name="enunciado" defaultValue={h.enunciado} rows={5} maxLength={2000} className="input" aria-label="Enunciado" />
               <div className="grid grid-cols-2 gap-2">
                 <select name="dimension" defaultValue={h.dimension} className="input" aria-label="Dimensión">
-                  {dims.map((d) => <option key={d} value={d}>{etiquetaDimension(d)}</option>)}
+                  {dims.map((d) => <option key={d} value={d}>{etiquetaDimension(d, p)}</option>)}
                 </select>
                 <select name="tipo" defaultValue={h.tipo} className="input" aria-label="Tipo">
                   {Object.entries(TIPOS_HALLAZGO).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}

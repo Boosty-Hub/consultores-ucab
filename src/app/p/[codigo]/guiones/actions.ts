@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { supa } from "@/lib/supabase/server";
 import { auditar, mensajeError, texto, volver } from "@/lib/acciones";
-import { DIMENSIONES, NIVELES } from "@/lib/datos";
+import { NIVELES } from "@/lib/datos";
 
 export async function crearGuion(form: FormData) {
   const ruta = texto(form, "ruta");
@@ -45,7 +45,7 @@ export async function crearSeccion(form: FormData) {
   const s = await supa();
   const { count } = await s.schema("evidencia").from("guion_seccion").select("id", { count: "exact", head: true }).eq("guion_id", guionId);
   const { error } = await s.schema("evidencia").from("guion_seccion")
-    .insert({ proyecto_id: proyectoId, guion_id: guionId, titulo, orden: (count ?? 0) + 1, dimension: dimension in DIMENSIONES ? dimension : null });
+    .insert({ proyecto_id: proyectoId, guion_id: guionId, titulo, orden: (count ?? 0) + 1, dimension: /^[a-z0-9_]{2,40}$/.test(dimension) ? dimension : null });
   if (error) volver(ruta, "error", mensajeError(error));
   revalidatePath(ruta);
   volver(ruta, "ok", "Bloque agregado.");

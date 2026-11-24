@@ -58,7 +58,7 @@ export default async function PreguntasGuia({ params, searchParams }: PageProps<
               <thead>
                 <tr>
                   <th className="text-left text-xs font-medium text-muted">Pregunta guía</th>
-                  {dims.map((d) => <th key={d} className="w-20 text-center text-xs font-medium text-muted">{etiquetaDimension(d)}</th>)}
+                  {dims.map((d) => <th key={d} className="w-20 text-center text-xs font-medium text-muted">{etiquetaDimension(d, p)}</th>)}
                   <th className="w-44 text-left text-xs font-medium text-muted">Respaldo</th>
                 </tr>
               </thead>

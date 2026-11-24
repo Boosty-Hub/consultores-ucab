@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { BarraApilada, Chip, Kpi, Seccion } from "@/components/ui";
-import { BLOQUES, ESTADOS_ENTREVISTA, ESTADOS_HITO, ESTADOS_REQ, TIPOS_HITO, diasHasta, dimensionesDe, etiquetaDimension, fechaCorta, hoyCaracas, proyectoPorCodigo, rolEnProyecto } from "@/lib/datos";
+import { ESTADOS_ENTREVISTA, bloquesDe, ESTADOS_HITO, ESTADOS_REQ, TIPOS_HITO, diasHasta, dimensionesDe, etiquetaDimension, fechaCorta, hoyCaracas, proyectoPorCodigo, rolEnProyecto } from "@/lib/datos";
 import { supa } from "@/lib/supabase/server";
 
 export default async function Tablero({ params }: PageProps<"/p/[codigo]">) {
@@ -17,7 +17,6 @@ export default async function Tablero({ params }: PageProps<"/p/[codigo]">) {
   const realizadas = E.filter((e) => !["por_agendar", "agendada"].includes(e.estado)).length;
   const R = reqs ?? [];
   const resueltos = R.filter((r) => r.estado !== "solicitado").length;
-  const dias = diasHasta(p.config.entregable_1);
   // F1 · calendario, hallazgos y preguntas guía
   const hoy = hoyCaracas();
   const rol = await rolEnProyecto(p.id);
@@ -25,11 +24,13 @@ export default async function Tablero({ params }: PageProps<"/p/[codigo]">) {
   const [{ data: semana }, { data: fase }, { data: hitos }, { data: hall }, { data: pgs }, { data: vinc }] = await Promise.all([
     s.schema("core").from("semana").select("numero, tipo, inicio, fin").eq("proyecto_id", p.id).lte("inicio", hoy).gte("fin", hoy).maybeSingle(),
     s.schema("core").from("fase").select("orden, nombre").eq("proyecto_id", p.id).lte("inicio", hoy).gte("fin", hoy).maybeSingle(),
-    s.schema("core").from("hito").select("id, tipo, titulo, fecha, estado").eq("proyecto_id", p.id).gte("fecha", hoy).neq("estado", "cancelado").order("fecha").limit(4),
+    s.schema("core").from("hito").select("id, tipo, titulo, fecha, estado").eq("proyecto_id", p.id).gte("fecha", hoy).neq("estado", "cancelado").order("fecha").limit(6),
     s.schema("evidencia").from("hallazgo").select("id, dimension, estado").eq("proyecto_id", p.id).in("estado", ["propuesto", "validado"]),
     s.schema("entregables").from("pregunta_guia").select("id").eq("proyecto_id", p.id).eq("estado", "activa"),
     s.schema("evidencia").from("hallazgo_pregunta").select("pregunta_guia_id, hallazgo_id").eq("proyecto_id", p.id),
   ]);
+  const entrega = (hitos ?? []).find((h) => h.tipo === "entrega") ?? null;
+  const diasEntrega = entrega ? diasHasta(entrega.fecha) : diasHasta(p.config.entregable_1);
   const Hv = hall ?? [];
   const validadoDe = new Map(Hv.map((h) => [h.id, h.estado === "validado"]));
   const pgEstado = (pgs ?? []).map((q) => {
@@ -52,7 +53,7 @@ export default async function Tablero({ params }: PageProps<"/p/[codigo]">) {
         <Kpi valor={`${realizadas}/${E.length}`} etiqueta="entrevistas realizadas" nota={`${conMinuta} con minuta revisada`} />
         <Kpi valor={R.length ? `${Math.round((resueltos / R.length) * 100)} %` : "—"} etiqueta="requerimientos documentales resueltos" nota={`${resueltos} de ${R.length}`} />
         <Kpi valor={(docs ?? []).length} etiqueta="documentos cargados" nota={`${(docs ?? []).filter((d) => d.categoria === "proyecto").length} del proyecto · ${(docs ?? []).filter((d) => d.categoria === "cliente").length} del cliente`} />
-        <Kpi valor={dias ?? "—"} etiqueta="días al informe diagnóstico" nota={p.config.entregable_1 ? `entrega ${new Date(p.config.entregable_1 + "T12:00:00").toLocaleDateString("es-VE", { day: "numeric", month: "short", year: "numeric" })}` : undefined} />
+        <Kpi valor={diasEntrega ?? "—"} etiqueta={entrega ? `días a ${entrega.titulo}` : "días a la próxima entrega"} nota={entrega ? `entrega ${fechaCorta(entrega.fecha)}` : "Sin entregas en el calendario"} />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
@@ -64,7 +65,7 @@ export default async function Tablero({ params }: PageProps<"/p/[codigo]">) {
                   {dimensionesDe(p).map((d) => {
                     const del = Hv.filter((h) => h.dimension === d);
                     return (
-                      <BarraApilada key={d} etiqueta={etiquetaDimension(d)} total={Math.max(...dimensionesDe(p).map((x) => Hv.filter((h) => h.dimension === x).length))}
+                      <BarraApilada key={d} etiqueta={etiquetaDimension(d, p)} total={Math.max(...dimensionesDe(p).map((x) => Hv.filter((h) => h.dimension === x).length))}
                         partes={[{ nombre: "Validados", color: "var(--ok)", valor: del.filter((h) => h.estado === "validado").length }, { nombre: "Propuestos", color: "var(--info)", valor: del.filter((h) => h.estado === "propuesto").length }]} />
                     );
                   })}
@@ -113,7 +114,7 @@ export default async function Tablero({ params }: PageProps<"/p/[codigo]">) {
       <div className="grid gap-6 lg:grid-cols-2">
         <Seccion titulo="Cobertura documental por bloque" accion={<Link className="text-sm text-accent" href={`/p/${p.codigo}/documentos`}>Ver checklist</Link>}>
           <div className="card flex flex-col gap-3 p-4">
-            {Object.entries(BLOQUES).map(([b, nombre]) => {
+            {Object.entries(bloquesDe(p)).map(([b, nombre]) => {
               const del = R.filter((r) => r.bloque === b);
               if (!del.length) return null;
               const orden = ["recibido", "parcial", "fisico", "no_existe", "solicitado"];

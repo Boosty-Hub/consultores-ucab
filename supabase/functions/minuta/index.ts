@@ -12,10 +12,13 @@ const URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 
-const DIM = z.enum(["estrategia", "estructura", "gobernanza", "procesos", "sistemas", "talento"]);
+// Las dimensiones las define cada proyecto (config.dimensiones); estas son las de reserva.
+const DIM_BASE = ["estrategia", "estructura", "gobernanza", "procesos", "sistemas", "talento"] as const;
 const Cita = { cita: z.string(), segmento: z.number().int() };
 
-const Minuta = z.object({
+function esquemaMinuta(dims: string[]) {
+  const DIM = z.enum((dims.length ? dims : [...DIM_BASE]) as [string, ...string[]]);
+  return z.object({
   resumen: z.string(),
   hallazgos: z.array(z.object({
     dimension: DIM,
@@ -33,7 +36,9 @@ const Minuta = z.object({
   recomendaciones: z.array(z.object({ texto: z.string(), prioridad: z.enum(["inmediata", "proxima_entrevista", "diagnostico"]) })),
   pendientes: z.array(z.string()),
   preguntas_para_documentos: z.array(z.string()),
-});
+  });
+}
+const Minuta = esquemaMinuta([...DIM_BASE]);
 type MinutaT = z.infer<typeof Minuta>;
 
 const cors = {
@@ -131,7 +136,7 @@ async function procesar(minutaId: string) {
       max_tokens: 16000,
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
-      output_config: { effort: "medium", format: betaZodOutputFormat(Minuta) },
+      output_config: { effort: "medium", format: betaZodOutputFormat(esquemaMinuta(((proy.config as { dimensiones?: string[] })?.dimensiones ?? []).filter(Boolean))) },
       system: plantilla.texto,
       messages: [{
         role: "user",

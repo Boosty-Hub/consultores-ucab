@@ -85,7 +85,7 @@ export default async function Hallazgos({ params, searchParams }: PageProps<"/p/
                 return (
                   <tr key={d}>
                     <th className="pr-2 text-left text-sm font-medium">
-                      <Link href={qs({ dimension: f.dimension === d ? "" : d })} className={f.dimension === d ? "text-accent" : "hover:text-accent"}>{etiquetaDimension(d)}</Link>
+                      <Link href={qs({ dimension: f.dimension === d ? "" : d })} className={f.dimension === d ? "text-accent" : "hover:text-accent"}>{etiquetaDimension(d, p)}</Link>
                     </th>
                     {columnas.map((c) => {
                       const hs = celda(d, c.id);
@@ -127,7 +127,7 @@ export default async function Hallazgos({ params, searchParams }: PageProps<"/p/
             </select>
             <select name="dimension" defaultValue={f.dimension} className="input w-auto" aria-label="Dimensión">
               <option value="">Toda dimensión</option>
-              {dims.map((d) => <option key={d} value={d}>{etiquetaDimension(d)}</option>)}
+              {dims.map((d) => <option key={d} value={d}>{etiquetaDimension(d, p)}</option>)}
             </select>
             {cat.areas.length > 0 && (
               <select name="area" defaultValue={f.area} className="input w-auto" aria-label="Área">
@@ -149,7 +149,7 @@ export default async function Hallazgos({ params, searchParams }: PageProps<"/p/
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-xs text-accent">{h.codigo}</span>
                     <Chip tono={ESTADOS_HALLAZGO[h.estado]?.tono}>{ESTADOS_HALLAZGO[h.estado]?.label}</Chip>
-                    <Chip tono="acc">{etiquetaDimension(h.dimension)}</Chip>
+                    <Chip tono="acc">{etiquetaDimension(h.dimension, p)}</Chip>
                     <Chip tono={TIPOS_HALLAZGO[h.tipo]?.tono}>{TIPOS_HALLAZGO[h.tipo]?.label}</Chip>
                     {h.impacto && <Chip>Impacto {IMPACTOS[h.impacto]?.label.toLowerCase()}</Chip>}
                     {h.area_id && <Chip>{areaDe.get(h.area_id)?.codigo}</Chip>}
@@ -178,7 +178,7 @@ export default async function Hallazgos({ params, searchParams }: PageProps<"/p/
             <textarea name="enunciado" rows={3} maxLength={2000} className="input" placeholder="Enunciado: qué se observa y por qué importa" aria-label="Enunciado" />
             <div className="grid grid-cols-2 gap-2">
               <select name="dimension" className="input" required aria-label="Dimensión">
-                {dims.map((d) => <option key={d} value={d}>{etiquetaDimension(d)}</option>)}
+                {dims.map((d) => <option key={d} value={d}>{etiquetaDimension(d, p)}</option>)}
               </select>
               <select name="tipo" className="input" required aria-label="Tipo">
                 {Object.entries(TIPOS_HALLAZGO).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}

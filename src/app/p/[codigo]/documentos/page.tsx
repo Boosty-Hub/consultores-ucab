@@ -1,7 +1,8 @@
+import { Aviso } from "@/components/Aviso";
 import { BarraApilada, Chip, Seccion } from "@/components/ui";
-import { BLOQUES, ESTADOS_REQ, proyectoPorCodigo } from "@/lib/datos";
+import { ESTADOS_REQ, bloquesDe, proyectoPorCodigo, rolEnProyecto } from "@/lib/datos";
 import { supa } from "@/lib/supabase/server";
-import { cambiarEstadoReq } from "./actions";
+import { agregarRequerimientos, cambiarEstadoReq, editarRequerimiento } from "./actions";
 import { SubirDocumento } from "./Subir";
 
 function peso(b: number | null) {
@@ -9,13 +10,17 @@ function peso(b: number | null) {
   return b > 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.ceil(b / 1024)} KB`;
 }
 
-export default async function Documentos({ params }: PageProps<"/p/[codigo]/documentos">) {
+export default async function Documentos({ params, searchParams }: PageProps<"/p/[codigo]/documentos">) {
   const { codigo } = await params;
+  const sp = await searchParams;
   const p = await proyectoPorCodigo(codigo);
+  const rol = await rolEnProyecto(p.id);
+  const esPm = rol === "socio_admin" || rol === "pm";
+  const BLOQUES = bloquesDe(p);
   const ruta = `/p/${p.codigo}/documentos`;
   const s = await supa();
   const [{ data: reqs }, { data: docs }] = await Promise.all([
-    s.schema("evidencia").from("requerimiento").select("id, bloque, orden, descripcion, estado").eq("proyecto_id", p.id).order("bloque").order("orden"),
+    s.schema("evidencia").from("requerimiento").select("id, bloque, orden, descripcion, estado, notas").eq("proyecto_id", p.id).order("bloque").order("orden"),
     s.schema("evidencia").from("documento").select("id, categoria, tipo, requerimiento_id, titulo, nombre_archivo, tamano, creado_en").eq("proyecto_id", p.id).order("creado_en", { ascending: false }),
   ]);
   const R = reqs ?? [];
@@ -23,6 +28,7 @@ export default async function Documentos({ params }: PageProps<"/p/[codigo]/docu
   const orden = ["recibido", "parcial", "fisico", "no_existe", "solicitado"];
   return (
     <>
+      <Aviso ok={sp.ok} error={sp.error} />
       <Seccion titulo="Subir documentos">
         <SubirDocumento proyectoId={p.id} ruta={ruta} requerimientos={R.map((r) => ({ id: r.id, bloque: r.bloque, descripcion: r.descripcion }))} />
       </Seccion>
@@ -51,17 +57,32 @@ export default async function Documentos({ params }: PageProps<"/p/[codigo]/docu
         <div className="grid gap-4 lg:grid-cols-2">
           {Object.entries(BLOQUES).map(([b, nombre]) => {
             const del = R.filter((r) => r.bloque === b);
-            if (!del.length) return null;
+            if (!del.length && !esPm) return null;
             return (
               <div key={b} className="card flex flex-col gap-3 p-4">
-                <BarraApilada etiqueta={`${b} · ${nombre}`} total={del.length} partes={orden.map((e) => ({ nombre: ESTADOS_REQ[e].label, color: ESTADOS_REQ[e].color, valor: del.filter((r) => r.estado === e).length }))} />
+                {del.length === 0 && <span className="text-sm font-medium">{b} · {nombre}</span>}
+                {del.length > 0 && <BarraApilada etiqueta={`${b} · ${nombre}`} total={del.length} partes={orden.map((e) => ({ nombre: ESTADOS_REQ[e].label, color: ESTADOS_REQ[e].color, valor: del.filter((r) => r.estado === e).length }))} />}
                 <ul className="flex flex-col divide-y divide-line text-sm">
                   {del.map((r) => {
                     const archivos = D.filter((d) => d.requerimiento_id === r.id);
                     return (
                       <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                         <div className="min-w-0 flex-1">
-                          <span>{r.descripcion}</span>
+                          {esPm ? (
+                            <details>
+                              <summary className="cursor-pointer">{r.descripcion}</summary>
+                              <form action={editarRequerimiento} className="mt-2 flex flex-col gap-2">
+                                <input type="hidden" name="id" value={r.id} /><input type="hidden" name="ruta" value={ruta} />
+                                <input name="descripcion" defaultValue={r.descripcion} className="input" aria-label="Descripción" />
+                                <input name="notas" defaultValue={r.notas ?? ""} className="input" placeholder="Notas (opcional)" aria-label="Notas" />
+                                <div className="flex gap-2">
+                                  <button className="btn-ghost px-2 py-1 text-xs" type="submit">Guardar</button>
+                                  <button className="px-2 py-1 text-xs text-bad" type="submit" name="accion" value="eliminar">Eliminar</button>
+                                </div>
+                              </form>
+                            </details>
+                          ) : <span>{r.descripcion}</span>}
+                          {r.notas && <span className="block text-xs text-muted">{r.notas}</span>}
                           {archivos.map((a) => <a key={a.id} href={`${ruta}/descargar/${a.id}`} className="block truncate text-xs text-accent">{a.nombre_archivo}</a>)}
                         </div>
                         <form action={cambiarEstadoReq} className="flex items-center gap-2">
@@ -75,6 +96,13 @@ export default async function Documentos({ params }: PageProps<"/p/[codigo]/docu
                     );
                   })}
                 </ul>
+                {esPm && (
+                  <form action={agregarRequerimientos} className="flex flex-col gap-2 border-t border-line pt-3">
+                    <input type="hidden" name="ruta" value={ruta} /><input type="hidden" name="proyecto_id" value={p.id} /><input type="hidden" name="bloque" value={b} />
+                    <textarea name="descripciones" rows={del.length ? 1 : 3} className="input text-sm" placeholder="Agregar requerimientos a este bloque, uno por línea" aria-label={`Agregar requerimientos al bloque ${b}`} />
+                    <button className="btn-ghost self-start px-2 py-1 text-xs" type="submit">Agregar</button>
+                  </form>
+                )}
               </div>
             );
           })}

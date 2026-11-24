@@ -2,7 +2,7 @@ import { Aviso } from "@/components/Aviso";
 import { Chip, Kpi, Seccion } from "@/components/ui";
 import { supa } from "@/lib/supabase/server";
 import { ESTADOS_HITO, TIPOS_HITO, fechaCorta, hoyCaracas, proyectoPorCodigo, rolEnProyecto } from "@/lib/datos";
-import { actualizarFase, actualizarHito, crearHito, guardarSemana } from "./actions";
+import { actualizarFase, actualizarHito, agregarFase, crearHito, eliminarFase, eliminarHito, guardarSemana, regenerarSemanas } from "./actions";
 
 type Fase = { id: string; orden: number; nombre: string; inicio: string; fin: string; nota: string | null };
 type Semana = { id: string; fase_id: string | null; numero: number | null; tipo: string; inicio: string; fin: string; agenda: string | null; acuerdos: string | null };
@@ -28,11 +28,26 @@ export default async function Calendario({ params, searchParams }: PageProps<"/p
   const ruta = `/p/${p.codigo}/calendario`;
   const hoy = hoyCaracas();
 
+  const formFase = (
+    <form action={agregarFase} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_150px_150px_auto]">
+      <input type="hidden" name="ruta" value={ruta} />
+      <input type="hidden" name="proyecto_id" value={p.id} />
+      <input name="nombre" required className="input" placeholder={`Fase ${F.length + 1} · nombre`} aria-label="Nombre de la fase" />
+      <input type="date" name="inicio" required defaultValue={F.length ? "" : p.inicio ?? ""} className="input" aria-label="Inicio" />
+      <input type="date" name="fin" required defaultValue={F.length ? "" : p.fin ?? ""} className="input" aria-label="Fin" />
+      <button className="btn" type="submit">Agregar fase</button>
+    </form>
+  );
+
   if (!S.length) {
     return (
-      <div className="card p-6 text-sm text-muted">
-        Este proyecto todavía no tiene calendario. La PM lo carga con sus fases y semanas.
-      </div>
+      <>
+        <Aviso ok={sp.ok} error={sp.error} />
+        <div className="card flex flex-col gap-4 p-6">
+          <p className="text-sm text-muted">Este proyecto todavía no tiene calendario. {esPm ? "Crea la primera fase: las semanas numeradas se generan solas, descontando las pausas definidas en la ficha." : "La PM lo carga con sus fases."}</p>
+          {esPm && formFase}
+        </div>
+      </>
     );
   }
 
@@ -146,6 +161,7 @@ export default async function Calendario({ params, searchParams }: PageProps<"/p
                       </td>
                       <td className="px-4 py-3">
                         {esPm ? (
+                          <>
                           <form action={actualizarHito} className="flex flex-col gap-1.5">
                             <input type="hidden" name="ruta" value={ruta} />
                             <input type="hidden" name="id" value={h.id} />
@@ -156,6 +172,12 @@ export default async function Calendario({ params, searchParams }: PageProps<"/p
                             <label className="flex items-center gap-1.5 text-xs"><input type="checkbox" name="publicable" defaultChecked={h.publicable} /> Visible al cliente</label>
                             <button className="btn-ghost justify-center py-1 text-xs" type="submit">Guardar</button>
                           </form>
+                          <form action={eliminarHito} className="mt-1 text-right">
+                            <input type="hidden" name="ruta" value={ruta} />
+                            <input type="hidden" name="id" value={h.id} />
+                            <button className="text-xs text-bad" type="submit">Eliminar</button>
+                          </form>
+                          </>
                         ) : (
                           <Chip tono={ESTADOS_HITO[h.estado]?.tono}>{ESTADOS_HITO[h.estado]?.label}</Chip>
                         )}
@@ -235,6 +257,13 @@ export default async function Calendario({ params, searchParams }: PageProps<"/p
                     <input name="nota" defaultValue={f.nota ?? ""} placeholder="Nota" className="input" aria-label="Nota" />
                     <button className="btn-ghost self-start" type="submit">Guardar fase</button>
                   </form>
+                ) : null}
+                {esPm ? (
+                  <form action={eliminarFase}>
+                    <input type="hidden" name="ruta" value={ruta} />
+                    <input type="hidden" name="id" value={f.id} />
+                    <button className="text-xs text-bad" type="submit">Eliminar fase</button>
+                  </form>
                 ) : (
                   <p className="text-sm text-muted">{fechaCorta(f.inicio)} – {fechaCorta(f.fin)}{f.nota ? ` · ${f.nota}` : ""}</p>
                 )}
@@ -242,7 +271,17 @@ export default async function Calendario({ params, searchParams }: PageProps<"/p
             );
           })}
         </div>
-        <p className="text-xs text-muted">Cambiar las fechas de una fase no mueve las semanas: el calendario semanal se ajusta aparte si la PM reprograma.</p>
+        {esPm && (
+          <div className="card flex flex-col gap-3 p-4">
+            {formFase}
+            <form action={regenerarSemanas} className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
+              <input type="hidden" name="ruta" value={ruta} />
+              <input type="hidden" name="proyecto_id" value={p.id} />
+              <span className="text-xs text-muted">Tras cambiar fechas de fases o pausas (en la ficha), regenera las semanas. Se conservan agendas y acuerdos y se renumera.</span>
+              <button className="btn-ghost" type="submit">Regenerar semanas</button>
+            </form>
+          </div>
+        )}
       </Seccion>
     </>
   );

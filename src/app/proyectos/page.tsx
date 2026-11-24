@@ -5,7 +5,7 @@ import { supa } from "@/lib/supabase/server";
 import { requerirEquipo } from "@/lib/sesion";
 
 export default async function Proyectos() {
-  await requerirEquipo();
+  const yo = await requerirEquipo();
   const s = await supa();
   const { data: proyectos } = await s
     .schema("core")
@@ -17,9 +17,12 @@ export default async function Proyectos() {
     <>
       <Encabezado />
       <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-8">
-        <div>
-          <h1 className="font-display text-2xl font-semibold">Proyectos</h1>
-          <p className="text-sm text-muted">Los proyectos donde participas.</p>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="font-display text-2xl font-semibold">Proyectos</h1>
+            <p className="text-sm text-muted">{yo.rolFirma === "socio_admin" ? "Todos los proyectos de la firma." : "Los proyectos donde participas."}</p>
+          </div>
+          {yo.rolFirma === "socio_admin" && <Link href="/proyectos/nuevo" className="btn">Nuevo proyecto</Link>}
         </div>
         {!proyectos?.length ? (
           <div className="card p-6 text-sm text-muted">Todavía no estás asignado a ningún proyecto. Pide a la PM o al socio que te agregue.</div>

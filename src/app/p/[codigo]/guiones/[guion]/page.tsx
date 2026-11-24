@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Aviso } from "@/components/Aviso";
 import { Chip, Seccion } from "@/components/ui";
 import { supa } from "@/lib/supabase/server";
-import { DIMENSIONES, NIVELES, etiquetaDimension, proyectoPorCodigo, rolEnProyecto } from "@/lib/datos";
+import { NIVELES, dimensionesDe, etiquetaDimension, proyectoPorCodigo, rolEnProyecto } from "@/lib/datos";
 import { agregarPreguntas, cambiarEstadoGuion, crearSeccion, editarPregunta, eliminarSeccion } from "../actions";
 
 type Cob = { pregunta_id: string; estado: string };
@@ -78,7 +78,7 @@ export default async function Guion({ params, searchParams }: PageProps<"/p/[cod
         const qs = Q.filter((q) => q.seccion_id === sec.id);
         return (
           <Seccion key={sec.id} titulo={`${sec.orden}. ${sec.titulo}`}
-            accion={<div className="flex items-center gap-2">{sec.dimension && <Chip tono="acc">{etiquetaDimension(sec.dimension)}</Chip>}
+            accion={<div className="flex items-center gap-2">{sec.dimension && <Chip tono="acc">{etiquetaDimension(sec.dimension, p)}</Chip>}
               {puedeEditar && (
                 <form action={eliminarSeccion}>
                   <input type="hidden" name="ruta" value={ruta} />
@@ -141,7 +141,7 @@ export default async function Guion({ params, searchParams }: PageProps<"/p/[cod
             <input name="titulo" required className="input" placeholder="p. ej. Estructura y capacidad" aria-label="Título del bloque" />
             <select name="dimension" className="input" defaultValue="" aria-label="Dimensión">
               <option value="">Sin dimensión</option>
-              {Object.entries(DIMENSIONES).filter(([k]) => (p.config.dimensiones ?? []).includes(k) || !p.config.dimensiones).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              {dimensionesDe(p).map((k) => <option key={k} value={k}>{etiquetaDimension(k, p)}</option>)}
             </select>
             <button className="btn" type="submit">Agregar bloque</button>
           </form>

@@ -362,7 +362,7 @@ export default async function Entrevista({ params, searchParams }: PageProps<"/p
               <div key={sec.id} className="flex flex-col gap-2 p-4">
                 <div className="flex items-center gap-2">
                   <h3 className="text-sm font-semibold">{sec.orden}. {sec.titulo}</h3>
-                  {sec.dimension && <Chip tono="acc">{etiquetaDimension(sec.dimension)}</Chip>}
+                  {sec.dimension && <Chip tono="acc">{etiquetaDimension(sec.dimension, p)}</Chip>}
                 </div>
                 {preguntasGuion.filter((q) => q.seccion_id === sec.id).map((q) => {
                   const v = cobDe.get(q.id) ?? "";

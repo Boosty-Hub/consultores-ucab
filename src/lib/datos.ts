@@ -10,8 +10,13 @@ export type Proyecto = {
   fuera_alcance: string[];
   reglas_discurso: string[];
   vocabulario_vetado: string[];
-  config: { ia_habilitada?: boolean; atribucion_citas?: string; dimensiones?: string[]; pausas?: { desde: string; hasta: string }[]; entregable_1?: string };
+  config: {
+    ia_habilitada?: boolean; atribucion_citas?: string; dimensiones?: string[]; etiquetas_dimension?: Record<string, string>;
+    pausas?: { desde: string; hasta: string }[]; entregable_1?: string; bloques?: Record<string, string>;
+  };
+  tipo: string[];
   inicio: string | null;
+  fin: string | null;
   estado: string;
   cliente: { nombre: string } | null;
 };
@@ -21,7 +26,7 @@ export async function proyectoPorCodigo(codigo: string) {
   const { data } = await s
     .schema("core")
     .from("proyecto")
-    .select("id, codigo, nombre, objetivo, alcance, fuera_alcance, reglas_discurso, vocabulario_vetado, config, inicio, estado, cliente:cliente_id(nombre)")
+    .select("id, codigo, nombre, objetivo, alcance, fuera_alcance, reglas_discurso, vocabulario_vetado, config, tipo, inicio, fin, estado, cliente:cliente_id(nombre)")
     .eq("codigo", codigo.toUpperCase())
     .maybeSingle();
   if (!data) notFound();
@@ -82,7 +87,11 @@ export const DIMENSIONES: Record<string, string> = {
   sistemas: "Sistemas",
   talento: "Talento",
 };
-export const etiquetaDimension = (d: string | null | undefined) => (d ? DIMENSIONES[d] ?? d : "—");
+/** Etiqueta de una dimensión: la del proyecto si la definió, la del catálogo base o la clave capitalizada. */
+export function etiquetaDimension(d: string | null | undefined, p?: { config: { etiquetas_dimension?: Record<string, string> } }) {
+  if (!d) return "—";
+  return p?.config.etiquetas_dimension?.[d] ?? DIMENSIONES[d] ?? d.charAt(0).toUpperCase() + d.slice(1).replace(/_/g, " ");
+}
 
 export const TIPOS_HALLAZGO: Record<string, { label: string; tono: string }> = {
   brecha: { label: "Brecha", tono: "warn" },
@@ -141,4 +150,42 @@ export function fechaCorta(iso: string | null | undefined) {
 
 export function dimensionesDe(p: { config: { dimensiones?: string[] } }) {
   return p.config.dimensiones?.length ? p.config.dimensiones : Object.keys(DIMENSIONES);
+}
+
+export const TIPOS_PROYECTO: Record<string, string> = {
+  T1: "Diagnóstico organizacional",
+  T2: "Rediseño de estructura",
+  T3: "Mapa y manual de procesos",
+  T4: "Cargos y estructura patrón",
+  T5: "Mixto",
+};
+
+/** Cómo se atribuyen las citas en lo que sale del equipo (configurable por proyecto). */
+export const ATRIBUCION_CITAS: Record<string, { label: string; ejemplo: string }> = {
+  codigo: { label: "Por código de entrevista", ejemplo: "«…» (CCC-E03)" },
+  nivel: { label: "Por nivel del cargo", ejemplo: "«…» (VP de área)" },
+  area: { label: "Por área", ejemplo: "«…» (Área de Tecnología)" },
+  anonima: { label: "Anónima", ejemplo: "«…» (persona entrevistada)" },
+};
+
+/** Nombres de los bloques del checklist documental: los del proyecto o los de la plantilla base. */
+export function bloquesDe(p: { config: { bloques?: Record<string, string> } }) {
+  return { ...BLOQUES, ...(p.config.bloques ?? {}) };
+}
+
+export const ESTADOS_PROYECTO: Record<string, { label: string; tono: string }> = {
+  activo: { label: "Activo", tono: "ok" },
+  pausado: { label: "Pausado", tono: "warn" },
+  cerrado: { label: "Cerrado", tono: "muted" },
+  archivado: { label: "Archivado", tono: "muted" },
+};
+
+/** Convierte texto a clave: «Cultura y clima» → cultura_y_clima. */
+export function aClave(t: string) {
+  return t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 40);
+}
+
+/** Líneas no vacías de un textarea. */
+export function lineas(t: string) {
+  return t.split(/\r?\n/).map((x) => x.trim().replace(/^[-•*]\s*/, "")).filter(Boolean);
 }
