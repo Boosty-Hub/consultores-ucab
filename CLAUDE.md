@@ -1,0 +1,34 @@
+@AGENTS.md
+
+# Consultores UCAB · plataforma de proyectos
+
+Antes de trabajar, lee `docs/ESTADO.md` (dónde quedamos, decisiones D1–D14, bloqueos, datos de prueba) y el plan `docs/plan-plataforma.html` con las especificaciones `docs/spec-*.md`.
+
+## Reglas del proyecto
+
+- **Genérico**: nada de lógica específica de un cliente en el código. Lo propio de cada proyecto vive en `core.proyecto.config` (dimensiones, atribución de citas, pausas, bloques) o en sus tablas.
+- **La RLS manda**: toda lectura y escritura va con la sesión del usuario (`supa()`). `supaAdmin()` (service role) solo tras `requerirSocio()` o para Auth. El cliente nunca toca tablas de `evidencia`: solo funciones del esquema `portal` (`security definer`, con verificación de rol).
+- **Sin nombres de entrevistados** en ninguna capa. Las entrevistas se identifican por código (`CCC-E03`); los hablantes de Fireflies se descartan.
+- **«Sin cita no hay hallazgo»**: crear hallazgos con `evidencia.crear_hallazgo()` (hallazgo y fuentes en una transacción).
+- **Auditoría**: cada acción relevante llama `auditoria.registrar` con el actor real.
+- Español en la interfaz y la documentación; inglés solo en nombres técnicos.
+
+## Migraciones
+
+Archivos en `supabase/migrations/` con prefijo de fecha. Se aplican con la Management API (`POST https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/database/query`, token en `.env.local`), una vez probadas. Cada tabla nueva nace con RLS y sus políticas en el mismo archivo. Si se crea un esquema nuevo, agregarlo a los esquemas expuestos de PostgREST.
+
+Después de cambiar funciones PL/pgSQL, probar con un usuario real de cada rol (scripts en `.prueba/`): evitar nombres de variables iguales a columnas (`fin`, `inicio`) y no leer campos de `old`/`new` que no existen en la tabla del disparador.
+
+## Gotchas del entorno
+
+- Next.js 16: `proxy.ts` (no middleware), `params`/`searchParams` asíncronos, tipos `PageProps`/`LayoutProps` generados con `npx next typegen`. Un layout no puede exportar constantes arbitrarias.
+- El dev server usa `--max-http-header-size=65536` (las cookies de Supabase superan el límite por defecto).
+- La carpeta está en OneDrive: tras editar archivos desde la terminal, Turbopack puede servir módulos viejos. Reiniciar el servidor (matar el proceso del puerto 3000).
+- Fechas: comparar siempre en hora de Caracas (`hoyCaracas()`, `diaCaracas(iso)`), nunca cortar un ISO UTC.
+- Formularios con `defaultValue` que cambian tras una acción necesitan `key` dependiente del estado.
+- Edge Function: `npx supabase@2 functions deploy minuta --project-ref jicshpyzkotlvmowsqft --use-api`.
+- El Netlify CLI de este equipo está logueado con otra cuenta: no desplegar desde la terminal.
+
+## Verificación antes de publicar
+
+`npx tsc --noEmit -p .` · `npx eslint src --max-warnings=0` · `npx next build`. Nunca subir `.env.local` ni `.prueba/`.

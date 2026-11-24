@@ -1,0 +1,87 @@
+# Estado del proyecto · Plataforma Consultores UCAB
+
+Corte: **24 de noviembre de 2026** (madrugada, hora de Caracas). Rama publicada: `main`.
+
+## Resumen
+
+La plataforma gestiona proyectos de consultoría organizacional de Consultores UCAB: levantamiento (entrevistas y documentos), diagnóstico (hallazgos con cita) y, en fases siguientes, estructura, procesos, cargos y entregables. Tiene un admin para el equipo y un portal para el cliente. Es genérica: cualquier proyecto se crea y se configura desde la interfaz. El primer cliente es Consorcio Credicard (código `CCC`).
+
+| Fase | Estado | Qué incluye |
+|---|---|---|
+| **F0 · Arranque** | Hecha | Supabase con RLS, acceso, proyectos, entrevistas con ingesta de Fireflies validada y anonimizada, minuta con Claude (Edge Function) con citas verificadas, documentos con auditoría |
+| **Usuarios** | Hecha | Admin con correo y contraseña; portal del cliente con enlace al correo; módulo de usuarios para el socio; roles del cliente por proyecto (enlace, comité, lector, colaborador) |
+| **F1 · Evidencia** | Hecha (falta lo bloqueado abajo) | Calendario (fases, semanas, pausas, hitos, sesión semanal), áreas, guiones por nivel con cobertura de preguntas, banco de hallazgos («sin cita no hay hallazgo», cita verificada en la base), preguntas guía con matriz de cobertura |
+| **Plataforma genérica** | Hecha | Nuevo proyecto (tipo T1–T5, dimensiones propias, atribución de citas, fases, pausas, PM), ficha editable, copia de plantillas entre proyectos, checklist documental editable, calendario regenerable |
+| **Rediseño (R1–R4)** | Hecho | Menú lateral por etapas con contadores, búsqueda Ctrl/⌘ K, filtros globales de área y dimensión, Panorama con datos y drill-down, paneles laterales, Áreas 360°, Mi semana. Propuesta: `docs/diseno-interfaz.html` |
+| **P0 · Portal: puerta y documentos** | Hecha | Aviso de confidencialidad, inicio del cliente, solicitudes de documentos con subida a cuarentena, «no existe» y entrega física, colaboradores por bloque, revisión y aceptación por UCAB, bitácora |
+| **F2 · Organizativo actual** | **Siguiente** | Escenario actual, importador de estructura y conteo de personal, unidades, cargos patrón, plazas, mapa de procesos actual |
+| P1 · Publicar y descargar | Pendiente | Publicación con guardia y snapshot, visor de entregables, PDF con marca de agua, nota de avance semanal |
+| F3 · Informe | Pendiente | Constructor del informe (D7: núcleo antes del 11-ene, Word de respaldo) |
+| P2 · Validar | Pendiente | Rondas del comité, veredictos por sección, acta |
+
+## Entornos
+
+| Qué | Dónde |
+|---|---|
+| Repositorio | `github.com/Boosty-Hub/consultores-ucab` (privado, rama `main`) |
+| Sitio | `https://consultoresucab.netlify.app` (Netlify, variables de entorno cargadas por Gabriel) |
+| Base de datos | Supabase «Consultores UCAB Project», ref `jicshpyzkotlvmowsqft`, us-east-1, Postgres 17 |
+| Auth | `site_url` = Netlify; lista de redirección: Netlify y `localhost:3000`. Registro abierto desactivado. Contraseñas: 10+ con minúscula, mayúscula y número |
+| Edge Function | `minuta` (Claude, modelo `claude-opus-5-5`, esquema con las dimensiones de cada proyecto) |
+| Buckets | `evidencia` (transcripciones), `documentos`, `cuarentena` (entregas del cliente) — todos privados |
+
+## Migraciones aplicadas (en orden)
+
+| Archivo | Contenido |
+|---|---|
+| `20261124010000_s0_base.sql` | Esquemas core, evidencia, ia, auditoría; RLS; storage |
+| `20261124010100_s0_semillas_ccc.sql` | Firma, cliente y proyecto CCC, checklist A–F, plantilla de minuta v0.1 |
+| `20261124020000_s0_ajustes.sql` | Políticas de segmentos, nombres del equipo para anonimizar |
+| `20261124030000_s1_usuarios.sql` | Usuarios del cliente, roles por proyecto, esquema portal, `portal.mis_proyectos()` |
+| `20261124040000_s1_evidencia.sql` | Áreas, calendario, guiones, cobertura, hallazgos y fuentes, preguntas guía; calendario de CCC |
+| `20261124040100_s1_hallazgo_ia.sql` | Un hallazgo de la IA no se valida con citas sin verificar |
+| `20261124050000_s1_generico.sql` | `core.generar_semanas()`, `core.copiar_plantillas()`, baja de requerimientos |
+| `20261124060000_p0_portal.sql` | Entregas en cuarentena, funciones del portal, aviso de confidencialidad |
+
+Se aplican por la Management API (`POST /v1/projects/{ref}/database/query`) con el token de `.env.local`. PostgREST expone: `core, evidencia, ia, auditoria, portal, entregables`.
+
+## Decisiones del dueño (D1–D14)
+
+| # | Tema | Decisión |
+|---|---|---|
+| D1 | Propiedad de la plataforma | De UCAB |
+| D2 | Atribución de citas | Configurable por proyecto (código, nivel, área, anónima) |
+| D3 | Granularidad de la dotación proyectada | B: rangos por VP con su criterio hacia el comité; plazas exactas como cálculo interno |
+| D4 | Formato de las mesas de la fase 2 | Se decide después |
+| D5 | Dónde valida el comité | C: híbrido (se registra en la mesa y se confirma en el portal) |
+| D6 | ¿El veredicto del comité es oficial? | Sí |
+| D7 | Constructor del informe | Núcleo antes del 11-ene, con Word de respaldo |
+| D8 | Acceso al portal | Solo enlace al correo, solo para correos registrados, envío por Resend |
+| D9 | Descarga en Word | B: solo enlace y comité, solo validados, activable por publicación |
+| D10 | Presidencia | B: lectora de lo validado y sus actas |
+| D11 | Agenda de entrevistas en el portal | B: la enlace ve fecha, área y estado, sin contenido (**pendiente de implementar**; hoy el portal muestra solo el conteo) |
+| D12 | Dominio | B: dominio propio; se publica en Netlify |
+| D13 | Archivos crudos | No borrar: se almacenan |
+| D14 | Embeddings del asistente | OpenAI, más adelante (Gabriel pasará la API key) |
+
+## Bloqueado por insumos de Gabriel
+
+1. **Resend** (API key y dominio de envío). Sin esto los enlaces del portal y los correos no salen: el correo por defecto de Supabase solo entrega a miembros de la organización de Supabase y no deja cambiar la plantilla. La plantilla en español está lista en `supabase/plantillas/magic-link.html`.
+2. **ANTHROPIC_API_KEY** como secreto de la Edge Function: `npx supabase@2 secrets set ANTHROPIC_API_KEY=... --project-ref jicshpyzkotlvmowsqft`. Sin esto la minuta con IA falla con un mensaje claro.
+3. **Correos del equipo** (Clemencia, Vanessa, Betty, Adriana) para crear sus cuentas desde Usuarios.
+4. **Insumos de CCC**: guía final de entrevistas, lista oficial de preguntas guía, prompt real de síntesis del equipo, un JSON de Fireflies bien transcrito en español, áreas (VPs) del cliente y el **Excel del conteo de personal** (para el importador de F2).
+5. **Por confirmar con la PM**: fin de la fase 2 de CCC (cargado 26-mar; el plan v0.1 llegaba al 15-mar).
+
+## Datos de prueba (borrar antes de producción)
+
+- Proyectos **PRB** (`...0aa0a1`, cliente `...0aa001`) y **TST** (cliente «Cliente Demo (borrar)»), con sus entrevistas, minutas, hallazgos, guiones, preguntas guía, áreas TEC/OPE de prueba, requerimientos y entregas.
+- Usuarios `prueba.socio`, `prueba.consultor` y `prueba.enlace` `@consultores-ucab.test`. Sus contraseñas de prueba están en `.prueba/credenciales.txt` (fuera del repositorio).
+- Scripts de prueba de reglas en `.prueba/test-hallazgos.js` y `.prueba/test-portal.js`.
+
+## Pendientes conocidos
+
+- D11 (agenda de entrevistas visible para la enlace) no está en el portal.
+- Notificaciones (correo y en la app) esperan a Resend.
+- Cobertura de preguntas y extracción de hallazgos con IA esperan la API key de Anthropic.
+- La vista en teléfono del admin no se probó en un dispositivo real.
+- Rotar el token de Supabase usado en la configuración inicial y la contraseña de Gabriel enviada por Telegram.
