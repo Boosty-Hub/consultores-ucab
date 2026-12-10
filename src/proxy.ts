@@ -9,6 +9,10 @@ const PUBLICAS = ["/entrar", "/portal/entrar", "/auth"];
  * La separación equipo/cliente la hacen requerirEquipo/requerirCliente y, por debajo, la RLS.
  */
 export async function proxy(request: NextRequest) {
+  const ruta = request.nextUrl.pathname;
+  if (ruta === "/guion-entrevistas" || ruta === "/guion-entrevistas.html") {
+    return NextResponse.next({ request });
+  }
   let response = NextResponse.next({ request });
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -25,7 +29,6 @@ export async function proxy(request: NextRequest) {
     },
   );
   const { data } = await supabase.auth.getUser();
-  const ruta = request.nextUrl.pathname;
   if (!data.user && !PUBLICAS.some((p) => ruta.startsWith(p))) {
     const url = request.nextUrl.clone();
     url.pathname = ruta.startsWith("/portal") ? "/portal/entrar" : "/entrar";
@@ -36,5 +39,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|guion-entrevistas(?:\\.html)?/?$|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
 };

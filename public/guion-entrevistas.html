@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Guion de entrevistas en profundidad</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:wght@500;600&display=swap">
+<style>
+*,*::before,*::after{box-sizing:border-box}body{margin:0}[hidden]{display:none!important}
+
+/* Layout: instrumento de trabajo a una columna (máx. 1080 px). Arriba, cómo está armado y el reloj de 90 min; luego el selector de unidad, que arma la ficha previa y el guion completo; al final, registro, trazabilidad y anexo. */
+:root{
+  --bg:#F4F6F9; --surface:#FFFFFF; --tint:#E8EDF4; --line:#D3DAE4;
+  --ink:#1B2433; --muted:#556072; --head:#1F3864;
+  --blue:#2E75B6; --amber:#9A5B0B; --amber-tint:#F3E6D3; --green:#2E7D32; --green-tint:#E3F0E4;
+  --fill:#1F3864; --on-fill:#FFFFFF; --cover:#1F3864;
+  --s1:#1F3864; --s2:#2E75B6; --s3:#5B8FC7; --s4:#9A5B0B; --s5:#8AA4C2;
+  --serif:"IBM Plex Serif",Georgia,"Times New Roman",serif;
+  --sans:"IBM Plex Sans","Segoe UI",Calibri,system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0F151E; --surface:#16202D; --tint:#1C2939; --line:#2B394B;
+  --ink:#E4E9F0; --muted:#9BA8B9; --head:#C4D6EE;
+  --blue:#72A9DC; --amber:#E2A65E; --amber-tint:#3A2C19; --green:#7CC383; --green-tint:#1B3020;
+  --fill:#3B5C94; --on-fill:#FFFFFF; --cover:#172848;
+  --s1:#4F72AE; --s2:#3E86C6; --s3:#6E9DD0; --s4:#B97A2A; --s5:#5F7896; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0F151E; --surface:#16202D; --tint:#1C2939; --line:#2B394B;
+  --ink:#E4E9F0; --muted:#9BA8B9; --head:#C4D6EE;
+  --blue:#72A9DC; --amber:#E2A65E; --amber-tint:#3A2C19; --green:#7CC383; --green-tint:#1B3020;
+  --fill:#3B5C94; --on-fill:#FFFFFF; --cover:#172848;
+  --s1:#4F72AE; --s2:#3E86C6; --s3:#6E9DD0; --s4:#B97A2A; --s5:#5F7896; color-scheme:dark}
+
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.55}
+.wrap{max-width:1080px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 60px;display:grid;gap:48px}
+h1,h2,h3{font-family:var(--serif);color:var(--head);text-wrap:balance;line-height:1.2;margin:0}
+h1{font-size:clamp(28px,4.6vw,40px);font-weight:600}
+h2{font-size:clamp(21px,3vw,27px);font-weight:600}
+h3{font-size:18px;font-weight:600}
+p{margin:0;max-width:74ch}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--blue)}
+.muted{color:var(--muted)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+section{display:grid;gap:16px;scroll-margin-top:12px}
+.sechead{display:grid;gap:6px}
+
+.cover{background:var(--cover);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 48px);padding-bottom:40px;margin-bottom:-16px}
+.cover .inner{max-width:1080px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:12px}
+.cover .eyebrow{color:#A9C6EA}
+.cover h1{color:#FFFFFF}
+.cover p{color:#DCE6F3;font-size:17px}
+.cover .meta{font-size:13.5px;color:#A9C6EA;border-top:1px solid rgba(255,255,255,.22);padding-top:12px;margin-top:6px;display:flex;flex-wrap:wrap;gap:6px 22px}
+
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:16px 18px;display:grid;gap:6px;align-content:start;min-width:0}
+.card h3{font-size:16.5px}
+.card p,.card li{font-size:14px}
+.card ul,.card ol{margin:0;padding-left:18px;display:grid;gap:4px}
+.tag{font-size:11.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+
+/* Reloj de 90 minutos */
+.clock{display:flex;border-radius:6px;overflow:hidden;border:1px solid var(--line);min-height:58px}
+.clock div{display:grid;align-content:center;padding:6px 8px;color:var(--on-fill);font-size:12px;line-height:1.25;min-width:0;border-right:1px solid var(--surface)}
+.clock div:last-child{border-right:0}
+.clock b{font-size:13px;font-variant-numeric:tabular-nums}
+.clock span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.clocklegend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted)}
+.clocklegend span{display:inline-flex;align-items:center;gap:6px}
+.clocklegend i{width:14px;height:10px;border-radius:2px;display:inline-block}
+
+/* Selector y ficha previa */
+.picker{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--blue);border-radius:6px;padding:18px 20px;display:grid;gap:14px}
+.picker label{font-weight:600;color:var(--head)}
+.picker select{font:inherit;font-size:15px;padding:9px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);max-width:100%;width:520px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px 18px}
+.facts div{display:grid;gap:1px;min-width:0}
+.facts dt{font-size:11.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.facts dd{margin:0;font-weight:500}
+.pill{display:inline-block;font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;vertical-align:1px;white-space:nowrap}
+.pill.vpe{background:var(--fill);color:var(--on-fill)}
+.pill.vp{background:var(--tint);color:var(--head);border:1px solid var(--line)}
+.pill.pe{background:var(--amber-tint);color:var(--ink)}
+.pill.prio{background:var(--amber-tint);color:var(--ink)}
+.pill.sec{background:var(--tint);color:var(--head)}
+.pill.nom{background:transparent;color:var(--muted);border:1px solid var(--line)}
+.adscritas{display:flex;flex-wrap:wrap;gap:6px}
+.adscritas span{font-size:13px;background:var(--tint);border-radius:4px;padding:2px 8px}
+.adscritas span.p{background:var(--amber-tint)}
+
+/* Mapa de macroprocesos */
+.map{display:grid;gap:8px}
+.band{display:grid;grid-template-columns:150px 1fr;gap:10px;align-items:stretch}
+.band > b{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);align-self:center}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12.5px;padding:5px 9px;border-radius:4px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.chip.on{background:var(--fill);color:var(--on-fill);border-color:var(--fill);font-weight:600}
+.chip.none{border-style:dashed;color:var(--muted)}
+.band.trans .chip{flex:1;text-align:center}
+@media (max-width:640px){.band{grid-template-columns:1fr}}
+
+/* Guion */
+.guion{display:grid;gap:14px}
+.blk{background:var(--surface);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.blk > header{display:grid;grid-template-columns:auto 1fr auto;gap:4px 14px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--line);background:var(--tint)}
+.blk > header .no{font-family:var(--serif);font-weight:600;font-size:22px;color:var(--blue);font-variant-numeric:tabular-nums;grid-row:span 2}
+.blk > header h3{font-size:17px}
+.blk > header .min{font-weight:600;font-variant-numeric:tabular-nums;color:var(--head);grid-row:span 2;white-space:nowrap}
+.blk > header .why{font-size:13px;color:var(--muted)}
+.blk.diff{border-color:var(--blue);border-width:2px}
+.blk.diff > header{background:color-mix(in srgb,var(--blue) 14%,var(--surface))}
+.feeds{display:flex;flex-wrap:wrap;gap:6px;padding:10px 18px 0}
+.feeds span{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:4px}
+.feeds .d{background:var(--tint);color:var(--head)}
+.feeds .p{background:var(--green-tint);color:var(--green)}
+.qs{list-style:none;margin:0;padding:6px 0 10px}
+.q{display:grid;grid-template-columns:52px 1fr;gap:2px 10px;padding:10px 18px;border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
+.qs .q:first-child{border-top:0}
+.q .id{font-variant-numeric:tabular-nums;font-weight:600;color:var(--blue);font-size:13.5px;padding-top:1px}
+.q .id .star{color:var(--amber)}
+.q .t{font-weight:500;line-height:1.45}
+.q .s{grid-column:2;font-size:13.5px;color:var(--muted)}
+.q .s b{font-weight:600;color:var(--ink)}
+.q .m{grid-column:2;font-size:12.5px;color:var(--amber);font-weight:500}
+.cond{margin:4px 18px 10px;border:1px dashed var(--line);border-radius:6px}
+.cond > p{font-size:12.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--amber);padding:8px 14px 0}
+.cond .q{padding-inline:14px}
+.script{margin:8px 18px 14px;padding:12px 16px;border-left:3px solid var(--blue);background:var(--bg);font-family:var(--serif);font-size:15.5px;line-height:1.6;max-width:80ch}
+.check{margin:0 18px 14px;padding-left:20px;font-size:14px;display:grid;gap:3px}
+.cards{display:flex;flex-wrap:wrap;gap:8px;margin:0 18px 12px}
+.cards span{border:1px solid var(--blue);color:var(--head);border-radius:6px;padding:6px 12px;font-size:13.5px;font-weight:600;background:var(--surface)}
+
+/* Tablas */
+.tablebox{overflow-x:auto;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{background:var(--fill);color:var(--on-fill);text-align:left;font-weight:600;padding:9px 12px;white-space:nowrap}
+td{padding:9px 12px;border-top:1px solid var(--line);vertical-align:top}
+td.f{color:var(--muted);font-style:italic}
+
+/* Anexo */
+.annex{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+.annex .card ol{padding-left:22px}
+.annex .card li .st{color:var(--amber);font-weight:600}
+
+footer{border-top:1px solid var(--line);padding-top:14px;font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
+@media (max-width:560px){.q{grid-template-columns:44px 1fr;padding-inline:12px}.blk > header{padding-inline:12px}.clock span{display:none}}
+</style>
+</head>
+<body>
+
+
+<header class="cover">
+  <div class="inner">
+    <span class="eyebrow">Consultores UCAB · Optimización del modelo organizativo · Fase 1 · Fuentes vivas</span>
+    <h1>Guion de entrevistas en profundidad</h1>
+    <p>Instrumento semiestructurado para las catorce entrevistas a vicepresidencias ejecutivas y vicepresidencias. Un tronco común y una sección diferenciada por área, en 90 minutos como máximo.</p>
+    <div class="meta"><span>Uso interno del equipo consultor</span><span>Versión para validar · noviembre de 2026</span><span>Documento confidencial</span></div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section aria-labelledby="arm-t">
+    <div class="sechead"><span class="eyebrow">Cómo está armado</span><h2 id="arm-t">Un instrumento, tres variantes y catorce secciones de área</h2></div>
+    <p>Cada pregunta tiene que servir dos veces: para describir cómo funciona hoy la organización (diagnóstico, Fase 1) y para decidir cómo debería organizarse (propuesta, Fase 2). Por eso el guion va de lo que el área hace hoy a cómo la diseñaría la persona entrevistada. Contrasta el área con las normas, las buenas prácticas y los referentes del benchmark, y cierra con la visión de la persona sobre el modelo de toda la organización, no solo de su área, y con los criterios de diseño que el Comité Directivo validará en la Fase 2.</p>
+    <p>El guion no indaga en el diseño de la estrategia, que está fuera del alcance del proyecto. Toma como dados el plan estratégico vigente y los retos que declara la persona, y pregunta qué exigen a la estructura, a la gobernanza y a los procesos.</p>
+    <div class="grid3">
+      <div class="card"><span class="tag">Tronco común · 73 min</span><h3>Igual para las catorce</h3><p>Rol del área, lo que la estrategia le exige, estructura, gobernanza, procesos y proyectos, marco normativo y referentes, y el modelo que viene para el área y para toda la organización. Permite comparar las respuestas entre áreas.</p></div>
+      <div class="card"><span class="tag">Sección diferenciada · 17 min</span><h3>Una por área</h3><p>Cinco preguntas sobre los macroprocesos de los que el área es dueña o en los que participa, según el mapa de procesos vigente. La sección 7 suma una pregunta de contraste con los referentes propios de esa área.</p></div>
+      <div class="card"><span class="tag">Variantes A · B · C</span><h3>Un bloque según el nivel</h3><p><b>A</b> dirección ejecutiva y estrategia. <b>B</b> producto y arquitectura. <b>C</b> control, cumplimiento y soporte. Las vicepresidencias ejecutivas suman un bloque sobre sus vicepresidencias, y las unidades con línea a la Junta, uno sobre independencia.</p></div>
+    </div>
+    <div class="clock" id="clock" role="img" aria-label="Distribución de los 90 minutos por sección"></div>
+    <div class="clocklegend"><span><i style="background:var(--s1)"></i>Tronco común</span><span><i style="background:var(--s4)"></i>Sección diferenciada por área</span><span><i style="background:var(--s5)"></i>Apertura y cierre</span><span><i style="background:var(--s2)"></i>Marco normativo y referentes</span><span>★ pregunta imprescindible</span></div>
+  </section>
+
+  <section aria-labelledby="reg-t">
+    <div class="sechead"><span class="eyebrow">Antes de entrar</span><h2 id="reg-t">Reglas para quien entrevista</h2></div>
+    <div class="grid2">
+      <div class="card">
+        <h3>En la sala</h3>
+        <ul>
+          <li>Dos personas del equipo: una conduce y la otra toma notas y controla el tiempo.</li>
+          <li>Preguntas abiertas y un ejemplo concreto por respuesta: «¿me cuenta la última vez que pasó?».</li>
+          <li>No opinar, no corregir y no anticipar cómo será la estructura propuesta.</li>
+          <li>No nombrar a otras personas entrevistadas ni repetir lo que dijeron.</li>
+          <li>Si el tiempo apremia, hacer solo las ★ de las secciones 1 a 5 y proteger las secciones 6, 7 y 8.</li>
+          <li>La estrategia se toma como dada: se pregunta qué exige al área y a la estructura, no se discute ni se rediseña. Si aparecen vacíos o tensiones, se anotan como hallazgo.</li>
+          <li>En la sección 7, presentar los referentes como preguntas abiertas y no como recomendaciones: lo que existe en otra organización no se plantea como lo que debe existir aquí.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>El lenguaje</h3>
+        <ul>
+          <li>Hablar de capacidades, roles y forma de trabajo. Evitar «reducción», «recorte», «aplanar» o «nómina».</li>
+          <li>Si surge la pregunta por el empleo, responder que el proyecto diseña el modelo organizativo y no evalúa personas.</li>
+          <li>No preguntar por salarios ni montos de compensación: están fuera del alcance.</li>
+          <li>Respetar el marco estatutario: no proponer en la sala cambios de denominación de unidades.</li>
+          <li>Recordar que la grabación se identifica con un código y que nada se atribuye a la persona.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="preparar" aria-labelledby="prep-t">
+    <div class="sechead"><span class="eyebrow">Preparar la entrevista</span><h2 id="prep-t">Ficha previa de la unidad</h2></div>
+    <div class="picker">
+      <div style="display:grid;gap:6px">
+        <label for="unidad">Unidad que se entrevista</label>
+        <select id="unidad"></select>
+        <span class="muted" style="font-size:13px">Al elegir una unidad se arman la ficha, el mapa y el guion completo de más abajo.</span>
+      </div>
+      <dl class="facts" id="facts"></dl>
+      <div id="adscritasBox" style="display:grid;gap:6px"></div>
+    </div>
+    <div class="card">
+      <span class="tag">Mapa de macroprocesos vigente · se muestra en la pregunta 1.2</span>
+      <div class="map" id="map"></div>
+      <p class="muted" style="font-size:13px">En azul, los macroprocesos que probablemente tiene a cargo la unidad elegida. Es una asignación tentativa que se confirma en la revisión del mapa (actividad 1.2). Con borde punteado, los que no tienen dueño entre las catorce unidades entrevistadas.</p>
+    </div>
+  </section>
+
+  <section id="guion" aria-labelledby="g-t">
+    <div class="sechead"><span class="eyebrow">El guion</span><h2 id="g-t">Guion para <span id="gUnidad"></span></h2></div>
+    <div class="guion" id="guionBox"></div>
+  </section>
+
+  <section aria-labelledby="fr-t">
+    <div class="sechead"><span class="eyebrow">Después de la entrevista</span><h2 id="fr-t">Ficha de registro</h2></div>
+    <p>Se completa el mismo día, bajo el código de la grabación y sin el nombre de la persona. Alimenta la matriz de hallazgos y la triangulación con la documentación.</p>
+    <div class="tablebox">
+      <table>
+        <thead><tr><th>Campo</th><th>Qué se registra</th></tr></thead>
+        <tbody>
+          <tr><td><b>Código y datos de la sesión</b></td><td>Código de la grabación, unidad, fecha, duración real, variante del guion y quién condujo.</td></tr>
+          <tr><td><b>Hallazgos por dimensión</b></td><td>Estrategia, estructura, gobernanza, procesos y proyectos, sección del área. Uno a tres por dimensión, cada uno con su ejemplo concreto.</td></tr>
+          <tr><td><b>Contraste con lo documentado</b></td><td>Lo que coincide y lo que contradice al organigrama, al mapa de procesos y a los documentos del área.</td></tr>
+          <tr><td><b>Marco normativo y referentes</b></td><td>Normas, certificaciones y buenas prácticas que la persona señala como condicionantes del diseño de su área, y su reacción a los referentes del benchmark. Lo que haya que verificar pasa a la lista de pendientes del benchmark.</td></tr>
+          <tr><td><b>Ideas para el modelo</b></td><td>Lo que la persona propone cambiar en su área y en la organización en su conjunto, lo que pide conservar y el orden que dio a los cinco criterios de diseño.</td></tr>
+          <tr><td><b>Seguimiento</b></td><td>Documentos comprometidos, preguntas pendientes y vicepresidencias o gerencias sugeridas para una entrevista complementaria.</td></tr>
+          <tr><td><b>Lectura del equipo</b></td><td class="f">Uso interno, no se reporta: tensiones con otras áreas y disposición observada frente al cambio, para preparar las mesas de trabajo de la Fase 2.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="tr-t">
+    <div class="sechead"><span class="eyebrow">Trazabilidad</span><h2 id="tr-t">Qué alimenta cada sección del guion</h2></div>
+    <div class="tablebox">
+      <table>
+        <thead><tr><th>Sección</th><th>Min</th><th>Diagnóstico (Fase 1)</th><th>Propuesta (Fase 2)</th></tr></thead>
+        <tbody id="trz"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="ax-t">
+    <div class="sechead"><span class="eyebrow">Anexo</span><h2 id="ax-t">Las catorce secciones diferenciadas</h2></div>
+    <p class="muted">Referencia completa para revisar el instrumento en conjunto. Las ★ son las imprescindibles de cada área.</p>
+    <div class="annex" id="annex"></div>
+  </section>
+
+  <footer><span>Consultores UCAB · Optimización del modelo organizativo</span><span>Documento confidencial · noviembre de 2026</span></footer>
+</main>
+
+<script>
+(function(){
+  var MAP={
+    "Estratégicos":["Planificación Estratégica","Planificación Financiera","Planificación Tecnológica","Innovación de Productos"],
+    "Medulares":["Emisión","Adquirencia","Transacciones","Soluciones Tecnológicas","Gestión Comercial"],
+    "Apoyo":["Apoyo Ejecutivo","Legal y Jurídica","Seguridad","Gestión Humana","Acompañamiento Empresarial","Financiera y Administrativa","Imagen y Comunicación","Continuidad del Negocio","Soporte Técnico"],
+    "Prevención, control y evaluación":["Seguridad de la Información","Riesgos","Auditoría","Prevención LC/FT/FPADM"],
+    "Transversal":["Mejoramiento Continuo y Gestión del Conocimiento"]
+  };
+  var SIN_DUENO=["Apoyo Ejecutivo","Seguridad","Acompañamiento Empresarial"];
+  var NIV={vpe:"VPE · vicepresidencia ejecutiva",vp:"VP · vicepresidencia",pe:"Oficialía con rango de VP"};
+  var PRIO={p:["prio","Prioritaria"],s:["sec","Secundaria"],n:["nom","Sin marcar"]};
+  var GUION={A:"A · dirección ejecutiva y estrategia",B:"B · producto y arquitectura",C:"C · control, cumplimiento y soporte"};
+
+  // q: [texto, imprescindible, sondeos]
+  var U=[
+   {id:"u01",bm:["En algunas redes de pago comparables, la estrategia se une al mercadeo en una sola división cercana a la dirección general, y la cartera de transformación se sigue desde ahí. ¿Qué funciones de ese tipo existen aquí, dónde están y qué ganaría o perdería la organización si se concentraran? Y los negocios digitales nuevos: la investigación sobre empresas que lanzan negocios de ruptura sugiere darles una unidad propia y sentar a sus líderes en el equipo directivo. ¿Deberían crecer aquí en unidades propias o dentro de las vicepresidencias actuales?", "Seguimiento de la cartera, inteligencia de mercado, relación con el plan de cada vicepresidencia; quién protegería al negocio nuevo de las prioridades de la operación.", "Transbank, Chile (división de Marketing y Estrategia); O'Reilly y Tushman (2004), organización ambidiestra"],n:"Vicepresidencia de Estrategia y Eficiencia Digital",nv:"vp",g:"A",rep:"Presidencia Ejecutiva",pl:17,pr:"s",mac:["Planificación Estratégica"],bl:null,q:[
+    ["¿Cómo se construye y se actualiza el plan estratégico, quién participa y cómo baja a cada vicepresidencia?",1,"Frecuencia de revisión; quién aprueba; cómo se mide el avance."],
+    ["¿Cómo se alinean hoy los indicadores estratégicos, tácticos y operativos con los indicadores de cada proceso?",1,"Qué indicadores ya están en la documentación de procesos; dónde no cuadran."],
+    ["¿Cómo se decide qué iniciativas de eficiencia o transformación se ejecutan y en qué orden?",0,"Criterios, instancia que decide, seguimiento."],
+    ["¿Qué se definió en el modelo de adopción de inteligencia artificial y qué rol tiene su área frente a las demás?",1,"Quién propone, quién gobierna, quién ejecuta; cómo llega a cada área."],
+    ["¿Qué funciones de gobierno corporativo ejerce hoy su área aunque su denominación no lo diga, y cuáles debería ejercer?",0,"Seguimiento de acuerdos, control de gestión, secretaría de comités."]]},
+   {id:"u02",bm:["Hay referentes que organizan lo comercial por tipo de cliente (grandes comercios, pymes, segmento masivo, ecosistemas de pago, bancos) y otros por línea de negocio con resultados propios. Una tercera opción, estudiada en la literatura de diseño organizativo, combina un frente comercial por tipo de cliente con una trastienda organizada por producto. ¿Qué lógica le parece más adecuada aquí y por qué no se organiza así hoy?", "Quién respondería por cada segmento; cómo se evitaría que dos equipos atiendan al mismo cliente; quién atiende al banco y quién al comercio.", "Credibanco, Colombia (seis unidades por segmento, 2019); Nexi, Europa (tres segmentos por tipo de cliente); Galbraith (2005), modelo de frente y trastienda"],n:"Vicepresidencia Ejecutiva Comercial",nv:"vpe",g:"A",rep:"Presidencia Ejecutiva",pl:43,pr:"p",mac:["Gestión Comercial"],bl:"vpe",ads:[["Desarrollo de Negocios","p"],["Ventas","p"],["Atención Agregados y Agentes","p"]],q:[
+    ["¿Cómo está segmentada hoy la cartera de clientes y cuánto pesa cada segmento: bancos socios, otras instituciones, comercios, agregados y agentes?",1,"Ingresos, crecimiento, esfuerzo de atención por segmento."],
+    ["En los nuevos mercados, ¿quién es dueño del cliente: Comercial, Productos u otra área? ¿Dónde se cruzan?",1,"Un caso reciente en que no estuvo claro quién respondía."],
+    ["¿Cómo es el ciclo de venta de una solución tecnológica, desde la oportunidad hasta la puesta en marcha? ¿Dónde se demora?",1,"Áreas que intervienen, aprobaciones, tiempos."],
+    ["¿Qué capacidades comerciales nuevas exige vender tecnología y no solo procesamiento?",0,"Venta consultiva, preventa técnica, posventa, gestión de canales y aliados."],
+    ["¿Cómo se reparten el trabajo sus tres vicepresidencias y qué cambiaría en esa división?",0,"Fronteras entre desarrollo de negocios, ventas y atención."]]},
+   {id:"u03",bm:["En un referente comparable, producto e innovación se fusionaron con inteligencia de negocios en una sola división; en otros, cada línea de negocio tiene su responsable de producto con resultados. En banca, los principios de Basilea sobre datos piden que cada dato tenga un dueño claro, y la literatura distingue un director de datos que presta un servicio de uno que fija la estrategia. ¿Quién debería ser dueño aquí del producto y quién de los datos, y conviene que estén en la misma unidad?", "Relación con datos y con Comercial; quién decide el portafolio; quién responde por la calidad del dato.", "Transbank, Chile (división de Producto e Inteligencia de Negocios, 2024); Comité de Basilea (2013), BCBS 239; Lee y otros (2014), rol del director de datos"],n:"Vicepresidencia de Productos",nv:"vp",g:"B",rep:"Presidencia Ejecutiva",pl:11,pr:"n",mac:["Innovación de Productos"],bl:null,q:[
+    ["¿Cómo nace un producto aquí, de la idea al lanzamiento? ¿Quién decide qué entra al portafolio?",1,"Etapas, comités, criterios de aprobación."],
+    ["¿Quién responde por el producto después del lanzamiento: su rentabilidad, su evolución y su retiro?",1,"Indicadores de producto; quién los mira."],
+    ["¿Cómo se reparten el trabajo Productos, Comercial y Tecnología? ¿Dónde se pierde tiempo?",1,"Traspasos, reprocesos, decisiones que se devuelven."],
+    ["¿Cuánto tarda hoy en salir un producto nuevo y qué lo retrasa?",0,"Un lanzamiento reciente como ejemplo."],
+    ["¿Qué líneas del portafolio actual tienen más potencial en los nuevos mercados: procesamiento, emisión, puntos de venta, red interbancaria o soluciones digitales?",0,"Qué habría que reforzar para que crezcan."]]},
+   {id:"u04",bm:["Los estándares de seguridad de la industria de tarjetas piden asignar formalmente la seguridad de la información a un ejecutivo, y a los proveedores de servicio que la alta dirección responda por el programa de cumplimiento. ¿Cómo está asignada aquí esa responsabilidad y qué tan separada está de quien opera la tecnología?", "Quién firma ante las marcas; qué cambiaría si la función reportara a otra instancia.", "PCI DSS v4.0.1, requisitos 12.1.4 y 12.4.1"],n:"Vicepresidencia Ejecutiva de Gobernanza Digital",nv:"vpe",g:"A",rep:"Presidencia Ejecutiva",pl:98,pr:"s",mac:["Seguridad de la Información"],bl:"vpe",ads:[["Seguridad de la Información","s"],["Aseguramiento Integral TI","p"]],q:[
+    ["¿Qué gobierna hoy su vicepresidencia ejecutiva y dónde termina su responsabilidad frente a Tecnología de la Información?",1,"Políticas, estándares, aprobaciones, vetos."],
+    ["¿Cómo se separan quien opera la tecnología y quien la controla o asegura?",1,"Segregación de funciones; casos en que se mezclan."],
+    ["¿Qué exigen las certificaciones de seguridad de la industria de tarjetas y los reguladores sobre la estructura y la segregación de funciones?",1,"Requisitos que condicionan dónde se ubica cada función."],
+    ["¿Quién gobierna los datos y la inteligencia artificial: políticas, inventario de usos y riesgos?",0,"Relación con la vicepresidencia de estrategia y con TI."],
+    ["¿Qué cambia en seguridad y aseguramiento cuando la organización atiende clientes que no son bancos?",0,"Nuevos riesgos, nuevos controles, capacidad del equipo."]]},
+   {id:"u05",bm:["Varios referentes venden su capacidad tecnológica a bancos y empresas como una línea de negocio propia: procesamiento central, servicios administrados y seguridad gestionada. La literatura sobre transformación digital distingue además la base operativa estable, que sostiene los procesos, de la plataforma digital, que sostiene las ofertas nuevas, y recomienda asegurar primero la base. ¿Debería la tecnología de aquí ser solo soporte interno o también un producto? ¿Qué implicaría para la estructura y para la relación con la fábrica de software?", "Riesgo de competir con la operación por la misma capacidad; quién es dueño de la base y quién de la plataforma.", "Evertec, Puerto Rico y Latinoamérica (segmento Business Solutions); Nexi (Digital Banking Solutions); SIBS, Portugal (externalización de procesos); Sebastian y otros (2017)"],n:"Vicepresidencia Ejecutiva de Tecnología de la Información",nv:"vpe",g:"A",rep:"Presidencia Ejecutiva",pl:154,pr:"p",mac:["Soluciones Tecnológicas","Planificación Tecnológica","Soporte Técnico"],bl:"vpe",ads:[["Arquitectura TI","p"],["Plataforma y Servicios Tecnológicos","p"],["Sistemas","p"]],q:[
+    ["¿Cómo se reparte la capacidad de TI entre mantener la plataforma transaccional y construir soluciones nuevas?",1,"Proporción aproximada; quién decide el reparto."],
+    ["¿Qué se desarrolla dentro y qué se encarga a la fábrica de software? ¿Quién gestiona esa relación y cómo se mide?",1,"Criterios para decidir; acuerdos de servicio; propiedad del código."],
+    ["¿Cómo llega y se prioriza la demanda de desarrollo de las demás áreas?",1,"Canal único o varios; instancia que prioriza; tiempos de espera."],
+    ["¿Dónde se superponen Arquitectura TI y Arquitectura Empresarial, o TI y Gobernanza Digital?",0,"Decisiones que pasan por dos áreas."],
+    ["¿Qué perfiles técnicos son hoy más difíciles de conseguir y retener, y cómo afecta eso al plan?",0,"Roles críticos con una sola persona."]]},
+   {id:"u06",bm:["Algunos referentes separaron la emisión, el procesamiento y la adquirencia en unidades, y hasta en empresas, distintas, a veces por exigencia del regulador o de la competencia. ¿Qué ventajas o riesgos ve en separar la operación por línea de negocio frente a mantener una operación común?", "Niveles de servicio, costos compartidos, continuidad.", "Prisma, Argentina (dividida en tres sociedades, 2023); Interswitch, Nigeria (reestructuración por mandato de su banco central)"],n:"Vicepresidencia Ejecutiva de Operaciones",nv:"vpe",g:"A",rep:"Presidencia Ejecutiva",pl:176,pr:"p",mac:["Emisión","Adquirencia","Transacciones","Continuidad del Negocio"],bl:"vpe",ads:[["Operaciones de Emisión","p"],["Operaciones de Adquirencia","p"],["Gestión y Servicios Operativos","p"],["Servicio Eficiente al Cliente","p"]],q:[
+    ["¿Cuáles son los procesos críticos declarados para la continuidad del negocio y qué niveles de servicio se comprometen con los bancos?",1,"Análisis de impacto al negocio; actualización en revisión."],
+    ["¿Qué operaciones crecen con el volumen y cuáles ya están automatizadas?",1,"Turnos, picos, tareas manuales."],
+    ["¿Qué tendría que cambiar en la operación para atender comercios, agregadores u otros clientes no bancarios?",1,"Procesos, horarios, canales, capacidades."],
+    ["¿Cómo se organiza la atención al cliente entre las distintas líneas de negocio? ¿Es una sola puerta o varias?",0,"Quién resuelve un reclamo que cruza líneas."],
+    ["Ante un incidente, ¿cómo se coordinan Operaciones y Tecnología y quién decide?",0,"Un incidente reciente de punta a punta."]]},
+   {id:"u07",bm:["Los referentes que cotizan reportan resultados por segmento de negocio, por ejemplo tres en Nexi y cuatro en Evertec. ¿Qué haría falta aquí para gestionar cada línea de negocio con su propio estado de resultados?", "Asignación de costos compartidos, sistemas, quién sería dueño de cada resultado.", "Nexi (tres segmentos); Evertec (cuatro segmentos)"],n:"Vicepresidencia Ejecutiva de Administración y Finanzas",nv:"vpe",g:"A",rep:"Presidencia Ejecutiva",pl:96,pr:"s",mac:["Planificación Financiera","Financiera y Administrativa"],bl:"vpe",ads:[["Planificación Financiera","s"],["Administración","s"],["Contabilidad","s"],["Tesorería","s"]],q:[
+    ["¿Puede la organización medir hoy la rentabilidad por línea de negocio, por producto y por cliente?",1,"Qué se mide, con qué sistema, con qué frecuencia."],
+    ["¿Cómo se asigna y controla el presupuesto entre la operación y los proyectos?",1,"Presupuesto por vicepresidencia o por proyecto; quién aprueba desviaciones."],
+    ["¿Cómo se evalúan y financian las inversiones del negocio nuevo?",1,"Criterios, horizonte, instancia que decide."],
+    ["¿Cómo funcionan la compra de tecnología y la gestión de proveedores críticos? ¿Dónde se traba?",0,"Tiempos de contratación; quién administra el contrato."],
+    ["¿Qué información financiera necesita la alta dirección y hoy no recibe a tiempo?",0,"Reportes, cierres, tableros."]]},
+   {id:"u08",bm:["En la reestructuración de 2024 de un referente comparable, el área de personas se separó de asuntos corporativos y sostenibilidad para concentrarse en el talento. ¿Qué rol debería tener Talento Humano en el diseño y la conducción del cambio organizativo, y qué capacidades le harían falta?", "Diseño organizacional, gestión del cambio, perfiles tecnológicos.", "Transbank, Chile (reestructuración de julio de 2024)"],n:"Vicepresidencia Ejecutiva de Talento Humano",nv:"vpe",g:"A",rep:"Presidencia Ejecutiva",pl:28,pr:"n",mac:["Gestión Humana"],bl:"vpe",ads:[],q:[
+    ["¿Cómo está organizada hoy la estructura de cargos (escalera, familias, descripciones) y qué tan actualizada está?",1,"Cargos genéricos, descripciones pendientes, el borrador de manual de organización."],
+    ["¿Qué estudios de cargas de trabajo o de dimensionamiento se han hecho y qué mostraron?",1,"Áreas sobrecargadas o subutilizadas; método usado."],
+    ["¿Qué perfiles necesita el negocio que viene y cuáles no existen hoy en la estructura?",1,"Perfiles tecnológicos, comerciales, de producto, de datos."],
+    ["¿Qué aprendizajes del trabajo de clima organizacional debemos tener en cuenta para el diseño y su comunicación?",0,"Temas sensibles; áreas a cuidar."],
+    ["¿Cómo se aprueba hoy un cambio de estructura o de cargo, de la propuesta al nombramiento?",0,"Presidencia, comité de nombramientos, Junta; tiempos."]]},
+   {id:"u09",bm:["En organizaciones comparables, la arquitectura empresarial, los procesos y la cartera de proyectos se ubican a veces junto a la estrategia, como una oficina de transformación, y otras dentro de tecnología. ¿Dónde aporta más aquí y por qué?", "Qué se pierde en cada ubicación; relación con la gestión de la demanda.", "patrón a verificar en las memorias de los referentes"],n:"Vicepresidencia de Arquitectura Empresarial",nv:"vp",g:"B",rep:"Presidencia Ejecutiva",pl:19,pr:"p",mac:["Mejoramiento Continuo y Gestión del Conocimiento"],bl:null,q:[
+    ["¿Cómo se mantiene el mapa de procesos y quién valida un cambio? ¿Qué tan documentados están los procesos medulares?",1,"Niveles del mapa; manuales y procedimientos priorizados."],
+    ["¿Cómo se asigna un dueño a cada proceso y cómo se corresponde con la estructura?",1,"Procesos con varios dueños o sin dueño claro."],
+    ["¿Cómo se gestionan la cartera de proyectos y la demanda? ¿Qué proyectos activos tienen más impacto en la estructura?",1,"Proyectos hasta 2027 y 2028; equipos compartidos con la operación."],
+    ["¿Qué indicadores de proceso existen y cómo se usan para decidir?",0,"Dueño, frecuencia, quién los revisa."],
+    ["¿Qué lecciones dejaron los cambios organizativos anteriores?",0,"Qué funcionó al implantarlos y qué no."]]},
+   {id:"u10",bm:["Los principios internacionales para infraestructuras del mercado financiero piden que las funciones de riesgo y de control interno tengan autoridad, independencia, recursos y acceso directo a la junta. Para la banca, el Comité de Basilea agrega que quien dirige riesgos no ocupe a la vez otro cargo ejecutivo, como operaciones o finanzas. ¿Cómo se cumple eso aquí y qué le faltaría?", "Comité de riesgos, recursos propios, quién evalúa su gestión, cargos que se acumulan.", "Principios CPMI-IOSCO para infraestructuras del mercado financiero, principio 2; Comité de Basilea (2015), principio 6"],n:"Vicepresidencia de Riesgo Integral",nv:"vp",g:"C",rep:"Junta Directiva",pl:17,pr:"n",mac:["Riesgos"],bl:"indep",q:[
+    ["¿Cómo está organizado el modelo de gestión de riesgos y cómo se reparten los roles entre las áreas que operan, su vicepresidencia y Auditoría?",1,"Líneas de defensa; dónde se confunden."],
+    ["¿Cuáles son los principales riesgos del cambio de modelo de negocio?",1,"Operativos, tecnológicos, de mercado, reputacionales."],
+    ["¿Qué apetito de riesgo se definió para los nuevos mercados y quién lo aprueba?",1,"Límites, comités, frecuencia de revisión."],
+    ["¿Qué exigencias regulatorias condicionan la estructura: independencia, segregación de funciones, comités?",0,"Requisitos que el diseño debe respetar."],
+    ["¿Qué tan oportuna es la información de riesgo que recibe la dirección?",0,"Reportes, alertas, tiempos."]]},
+   {id:"u11",bm:["En algunos referentes, legal y cumplimiento forman una sola división; en otros van separados. Con la normativa de prevención que aplica aquí, ¿qué arreglo protege mejor la independencia de la función y por qué?", "Requisitos de ubicación y reporte del oficial de cumplimiento.", "Transbank, Chile (división de Legal y Compliance)"],n:"Oficialía de Cumplimiento",nv:"pe",g:"C",rep:"Presidencia Ejecutiva, con línea a la Junta Directiva",pl:6,pr:"n",mac:["Prevención LC/FT/FPADM"],bl:"indep",q:[
+    ["¿Qué exige la normativa de prevención sobre la estructura, la independencia y los recursos de su unidad?",1,"Requisitos de ubicación, reporte y dotación."],
+    ["¿Cómo cambia la debida diligencia cuando los clientes ya no son solo bancos: comercios, agregadores, agentes?",1,"Volumen esperado; nuevos controles."],
+    ["¿Cómo se integra la prevención en los procesos comerciales y operativos?",1,"En qué punto entra Cumplimiento; quién ejecuta los controles."],
+    ["¿Qué capacidad tiene la unidad frente al volumen esperado?",0,"Herramientas, personas, apoyo de otras áreas."],
+    ["¿Qué puntos de la estructura actual le generan riesgo de cumplimiento?",0,"Funciones mezcladas, vacíos, dependencias."]]},
+   {id:"u12",bm:["Algunos referentes reúnen jurídica y cumplimiento en una misma división. ¿Le ve sentido aquí o la normativa local y los estatutos lo impiden? ¿Qué otras funciones de gobierno corporativo podría asumir su área?", "Secretaría de órganos de gobierno, gestión de contratos, protección de datos.", "Transbank, Chile (división de Legal y Compliance)"],n:"Vicepresidencia de Consultoría Jurídica",nv:"vp",g:"C",rep:"Presidencia Ejecutiva",pl:11,pr:"n",mac:["Legal y Jurídica"],bl:null,q:[
+    ["¿Qué limitaciones de los estatutos y de las licencias debemos conocer antes de proponer cambios de estructura o de denominaciones?",1,"Objeto social, denominaciones reservadas, órganos estatutarios."],
+    ["¿Qué cambios organizativos exigirían autorizaciones de reguladores, franquicias internacionales o bancos socios?",1,"Plazos y requisitos de esas autorizaciones."],
+    ["¿Qué demanda jurídica trae el negocio nuevo: contratos tecnológicos, protección de datos, propiedad intelectual?",1,"Capacidad actual del equipo para atenderla."],
+    ["¿Cómo se gestionan los contratos con clientes, aliados y proveedores de tecnología?",0,"Quién redacta, quién negocia, quién administra."],
+    ["¿Cómo participa Jurídica en las decisiones: antes de tomarlas o después?",0,"Un caso reciente."],
+    ["Si entre los accionistas hubiera bancos que también son clientes o competidores de la organización, ¿qué reglas de los estatutos o de los acuerdos de accionistas ordenarían esa relación, y dónde debería vivir en la estructura la gestión de esos conflictos de interés?",0,"Política de conflictos de interés, directores independientes, acuerdos de accionistas. Si no aplica, pasar a la siguiente."]]},
+   {id:"u13",bm:["El modelo de las tres líneas sostiene la independencia de la auditoría en su rendición de cuentas al órgano de gobierno y en el acceso sin restricciones a personas e información. Frente a ese referente, ¿qué tan cerca está su unidad y qué cambiaría?", "Comité de auditoría, plan anual, seguimiento de planes de acción.", "Modelo de las tres líneas del Instituto de Auditores Internos (2020)"],n:"Vicepresidencia de Auditoría Interna",nv:"vp",g:"C",rep:"Junta Directiva",pl:12,pr:"n",mac:["Auditoría"],bl:"indep",q:[
+    ["¿Qué hallazgos recientes de auditoría tienen que ver con la estructura, los roles o la segregación de funciones?",1,"Resumen de hallazgos que pueda compartir."],
+    ["¿Dónde ve hoy zonas sin dueño o controles duplicados?",1,"Entre vicepresidencias y entre líneas de negocio."],
+    ["¿Qué riesgos de control ve en los procesos ligados al negocio nuevo?",1,"Desarrollo de software, nuevos clientes, aliados."],
+    ["¿Cómo se asegura la independencia de su unidad y qué cambiaría?",0,"Acceso a información, recursos, comité de auditoría."],
+    ["¿Cómo se da seguimiento a los planes de acción y quién responde por ellos?",0,"Tasa de cierre; dónde se estancan."]]},
+   {id:"u14",bm:["Hay referentes que lanzaron marcas propias de producto dirigidas al público, como una billetera o una aplicación de pagos, además de la marca corporativa. ¿Dónde debería vivir aquí la gestión de las marcas de producto: en su área, en Comercial o en Productos?", "Quién decide el lanzamiento de una marca; presupuesto y medición.", "SIBS, Portugal (MB WAY); Credibanco, Colombia (marca Chebre, 2025)"],n:"Vicepresidencia de Imagen y Comunicación",nv:"vp",g:"C",rep:"Presidencia Ejecutiva",pl:18,pr:"n",mac:["Imagen y Comunicación"],bl:null,q:[
+    ["¿Cómo está organizada hoy la arquitectura de marcas y quién decide sobre ella?",1,"Marca corporativa y marcas de producto; aprobaciones."],
+    ["¿Quién hace el mercadeo de los productos: su área, Comercial o Productos?",1,"Presupuesto, campañas, medición."],
+    ["¿Cómo convendría comunicar este proyecto dentro de la organización para que se entienda bien?",1,"Mensajes, voceros, momentos; temas a evitar."],
+    ["¿Cómo funciona la comunicación interna y qué canales llegan de verdad a la gente?",0,"Alcance real por nivel y por sede."],
+    ["¿Cómo cambia la comunicación cuando el público ya no es solo la banca?",0,"Nuevas audiencias, nuevos canales, capacidades."]]}
+  ];
+
+  // Tronco común. s: sección; q: [id, texto, imprescindible, sondeos, material]
+  var S=[
+   {no:"0",t:"Apertura",min:3,c:"s5",why:"Encuadre, confianza y consentimiento de grabación.",d:[],p:[],kind:"open"},
+   {no:"1",t:"Su área hoy",min:7,c:"s1",why:"Qué hace la unidad, para quién y con qué macroprocesos.",d:["1.3 Diseño organizativo actual"],p:["2.3 Objetivos y responsabilidades"],q:[
+     ["1.1","¿Cuál es la razón de ser de su vicepresidencia? Si mañana dejara de existir, ¿qué dejaría de pasar en la organización?",1,"Principales servicios que entrega; a quién, dentro y fuera de la organización."],
+     ["1.2","Le mostramos el mapa de macroprocesos. ¿De cuáles es dueña su área y en cuáles participa como apoyo?",1,"Lo que hace el área y no aparece en el mapa; procesos del mapa que nadie siente como propios.","Material: mapa de macroprocesos impreso, como el de la ficha previa."],
+     ["1.3","¿Cómo está organizada hoy su vicepresidencia: qué unidades tiene y qué hace cada una?",0,"Cambios de los últimos dos años y por qué se hicieron."]]},
+   {no:"2",t:"Lo que la estrategia exige al área",min:10,c:"s1",why:"Retos del negocio y su efecto en el área. La estrategia vigente se toma como dada: no se discute su diseño.",d:["1.1 Retos estratégicos"],p:["2.1 Criterios de diseño"],q:[
+     ["2.1","La estrategia vigente lleva a la organización de servir sobre todo a la banca a ofrecer soluciones de pago y productos tecnológicos a nuevos mercados. ¿Qué le exige ese cambio a su área?",1,"Qué ya cambió, qué no, a qué ritmo. Si la persona cuestiona la estrategia, anotarlo y volver a sus efectos."],
+     ["2.2","¿Cuáles son los tres retos más importantes de su área en los próximos dos o tres años?",1,"Cuáles dependen de su área y cuáles de otras."],
+     ["2.3","¿Qué capacidades le faltan hoy a la organización para competir en esos nuevos mercados?",0,"Personas, procesos, tecnología, alianzas; qué se construye dentro y qué se contrata."],
+     ["2.4","¿Cómo se entera su área de las prioridades estratégicas y cómo las convierte en metas?",0,"Plan estratégico, indicadores, revisiones."]]},
+   {no:"3",t:"Estructura y capacidad",min:12,c:"s1",why:"Unidades, niveles, cargas y cargos.",d:["1.3 Diseño organizativo actual"],p:["2.2 Modelo organizativo","2.4 Estructura patrón y dotación"],q:[
+     ["3.1","¿Dónde siente que la estructura actual ayuda, y dónde estorba, para lograr esos retos?",1,"Un ejemplo concreto reciente de cada caso."],
+     ["3.2","¿Hay funciones que se hacen en más de un lugar, o que nadie hace del todo?",1,"Duplicidades, vacíos y zonas grises entre vicepresidencias."],
+     ["3.3","¿Cómo se compara la carga de trabajo de su área con la capacidad que tiene? ¿Dónde se forman cuellos de botella?",1,"Picos, horas extra, personal externo estable, perfiles difíciles de conseguir."],
+     ["3.4","¿Cuántos niveles hay entre usted y quien ejecuta, y cuántas personas le reportan directamente? ¿Le parece adecuado?",0,"Niveles que solo trasladan información; amplitud de supervisión."],
+     ["3.5","¿Los cargos y sus denominaciones reflejan lo que la gente hace realmente?",0,"Escalera de cargos, cargos genéricos, descripciones desactualizadas."]],
+    cond:{
+     vpe:{t:"Bloque A · solo vicepresidencias ejecutivas",q:[
+       ["3.6","¿Cómo se reparten las decisiones entre usted y sus vicepresidencias? ¿Qué decide cada una sin consultarle?",1,"Delegación real frente a la formal."],
+       ["3.7","¿Cuál de sus vicepresidencias concentra los temas más críticos para el cambio de negocio? ¿Convendría conversar con ella?",1,"Define si hace falta una entrevista complementaria."]]},
+     indep:{t:"Bloque C · unidades con línea de reporte a la Junta Directiva",q:[
+       ["3.6","¿Cómo funciona en la práctica su relación con la Junta Directiva y con la Presidencia Ejecutiva?",1,"Independencia, acceso a la información, recursos, quién evalúa su gestión."],
+       ["3.7","Si entre los accionistas hubiera bancos que también son clientes o competidores de la organización, ¿cómo se manejarían los conflictos de prioridad o de información que eso genera, y en qué parte de la estructura viviría esa responsabilidad?",0,"Política de conflictos de interés, directores independientes, quién lo vigila. Si no aplica, pasar a la sección 4."]]}
+    }},
+   {no:"4",t:"Gobernanza y toma de decisiones",min:9,c:"s1",why:"Cómo se decide, dónde se escala y cómo se coordina.",d:["1.1 Gobernanza","1.3 Control y decisión"],p:["2.2 Roles y relaciones entre unidades"],q:[
+     ["4.1","Piense en una decisión importante reciente que involucró a varias áreas. ¿Cómo se tomó, quién participó y cuánto tardó?",1,"Dónde se detuvo; qué información faltó."],
+     ["4.2","¿Qué decisiones de su área tiene que escalar, y a quién? ¿Cuáles debería poder tomar y hoy no puede?",1,"Límites de aprobación; decisiones que vuelven atrás."],
+     ["4.3","¿En qué comités participa? ¿Cuáles ayudan a decidir y cuáles solo informan?",0,"Frecuencia, composición, utilidad."],
+     ["4.4","¿Con qué vicepresidencias se coordina más? ¿Dónde se traba esa coordinación?",0,"Acuerdos de servicio, conflictos de prioridad."]]},
+   {no:"5",t:"Procesos, proyectos y sistemas",min:7,c:"s1",why:"La operación del día a día, los proyectos y su soporte.",d:["1.2 Mapa de procesos y sistemas"],p:["2.3 Procesos a cargo de cada instancia"],q:[
+     ["5.1","De los procesos de su área, ¿cuáles son críticos para mantener la operación y cuáles generan más fricción hoy?",1,"Los declarados en el análisis de impacto al negocio; los ligados al nuevo modelo."],
+     ["5.2","¿Qué parte del tiempo de su gente se va en la operación del día a día y qué parte en proyectos?",1,"Los mismos equipos en ambas; cómo se priorizan; proyectos hasta 2027 y 2028."],
+     ["5.3","¿Qué sistemas soportan sus procesos, y dónde el trabajo depende de hojas de cálculo, correos o tareas manuales?",0,"Integraciones que faltan; datos que se rehacen."],
+     ["5.4","¿Cómo usa o piensa usar su área la inteligencia artificial?",0,"Casos en curso; quién los propone y quién los gobierna."]]},
+   {no:"6",t:"Sección diferenciada del área",min:17,c:"s4",why:"Los macroprocesos y temas propios de la unidad.",d:["1.1 a 1.3 según el área"],p:["2.2 a 2.4 según el área"],kind:"diff"},
+   {no:"7",t:"Marco normativo y referentes",min:10,c:"s2",why:"Normas y buenas prácticas que condicionan el diseño del área, y contraste con organizaciones homólogas.",d:["1.4 Benchmark y marco normativo"],p:["2.1 Criterios de diseño","2.2 Modelo organizativo"],kind:"ref",q:[
+     ["7.1","¿Qué normas, regulaciones, certificaciones o compromisos con terceros condicionan cómo debe organizarse su área: dónde se ubica, a quién reporta, qué funciones deben estar separadas?",1,"Regulador bancario y Banco Central; marcas internacionales y estándares de seguridad de la industria de tarjetas; protección de datos; prevención LC/FT/FPADM; contratos con bancos socios. Pedir la norma o el documento concreto."],
+     ["7.2","¿Qué buenas prácticas o marcos de referencia sigue su área, o debería seguir, y qué implican para cómo se organiza?",1,"Marcos de la profesión, certificaciones, una organización del sector que admire y por qué."]],
+    q2:[
+     ["7.4","En organizaciones comparables de otros países aparecen unidades que aquí no existen como tales. ¿Cuál cree que haría falta aquí, cuál no tendría sentido y por qué?",0,"Que elija una o dos. No defender ni descartar los referentes: registrar el argumento.","Material: tarjeta de patrones del benchmark."]]},
+   {no:"8",t:"El modelo que viene",min:13,c:"s1",why:"Lo que la persona cambiaría en su área y en la organización completa, lo que conservaría y con qué criterios.",d:["1.5 Retos priorizados"],p:["2.1 Criterios de diseño","2.2 Modelo organizativo"],q:[
+     ["8.1","Si pudiera rediseñar su área sin restricciones para el negocio que viene, ¿cómo la organizaría?",1,"Unidades que sumaría, juntaría o llevaría a otra vicepresidencia."],
+     ["8.2","Ahora piense en la organización completa, más allá de su área. Si le tocara diseñar el modelo organizativo de toda la organización, ¿cómo lo organizaría?",1,"Por línea de negocio, por tipo de cliente, por producto o por función; qué juntaría y qué separaría; dónde ubicaría tecnología, datos e inteligencia artificial; qué haría el centro corporativo."],
+     ["8.3","¿Qué funciones de otras áreas cree que están mal ubicadas, duplicadas, o deberían existir y no existen?",0,"Pedir el porqué. La pregunta vale igual para cualquier unidad, no solo para las afines a la suya."],
+     ["8.4","Ordene estos cinco criterios según su importancia para el nuevo modelo.",1,"Por qué el primero y por qué el último.","Material: cinco tarjetas con los criterios."],
+     ["8.5","¿Qué no debería cambiar? ¿Qué funciona bien hoy y hay que proteger?",1,"Prácticas, equipos, formas de trabajo."],
+     ["8.6","¿Qué condiciones tendrían que darse para que un cambio de estructura funcione?",0,"Liderazgo, comunicación, tiempos, acompañamiento."]]},
+   {no:"9",t:"Cierre",min:2,c:"s5",why:"Lo que faltó y documentos de apoyo.",d:[],p:[],kind:"close"}
+  ];
+  var CRIT=["Rendición de cuentas","Eficiencia","Innovación","Agilidad","Capacidad para proyectos"];
+  var PATRONES=["Líneas de negocio con resultados propios","Organización por tipo de cliente","Producto unido a datos e inteligencia de negocios","Servicios tecnológicos a terceros como negocio","Pagos inmediatos y productos digitales como vertical","Negocios separados por función: emisión, procesamiento, adquirencia","Riesgo, control y auditoría con autoridad e independencia"];
+
+  function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+  function qli(id,t,st,sond,mat){
+    return '<li class="q"><span class="id">'+id+(st?' <span class="star" title="Imprescindible">★</span>':'')+'</span><span class="t">'+esc(t)+'</span>'+(sond?'<span class="s"><b>Sondeos:</b> '+esc(sond)+'</span>':'')+(mat?'<span class="m">'+esc(mat)+'</span>':'')+'</li>';
+  }
+
+  // Reloj
+  var clock=document.getElementById('clock');
+  S.forEach(function(s){var d=document.createElement('div');d.style.flex=s.min;d.style.background='var(--'+s.c+')';d.title=s.no+' · '+s.t+' · '+s.min+' min';d.innerHTML='<b>'+s.min+'′</b><span>'+s.no+' · '+s.t+'</span>';clock.appendChild(d);});
+
+  // Trazabilidad
+  var trz=document.getElementById('trz');
+  S.forEach(function(s){if(!s.d.length)return;var tr=document.createElement('tr');tr.innerHTML='<td><b>'+s.no+'</b> · '+s.t+'</td><td>'+s.min+'</td><td>'+s.d.join('<br>')+'</td><td>'+s.p.join('<br>')+'</td>';trz.appendChild(tr);});
+
+  // Selector
+  var sel=document.getElementById('unidad');
+  U.forEach(function(u,i){var o=document.createElement('option');o.value=u.id;o.textContent=String(i+1).padStart(2,'0')+' · '+u.n;sel.appendChild(o);});
+
+  function render(id){
+    var u=U.filter(function(x){return x.id===id;})[0]||U[0];
+    sel.value=u.id;
+    var pr=PRIO[u.pr];
+    document.getElementById('facts').innerHTML=
+      '<div><dt>Nivel</dt><dd><span class="pill '+u.nv+'">'+NIV[u.nv]+'</span></dd></div>'+
+      '<div><dt>Reporta a</dt><dd>'+u.rep+'</dd></div>'+
+      '<div><dt>Variante del guion</dt><dd>'+GUION[u.g]+'</dd></div>'+
+      '<div><dt>Plantilla autorizada</dt><dd>'+u.pl+' cargos</dd></div>'+
+      '<div><dt>Prioridad en el estudio</dt><dd><span class="pill '+pr[0]+'">'+pr[1]+'</span></dd></div>'+
+      '<div><dt>Macroprocesos a cargo</dt><dd>'+u.mac.join(', ')+'</dd></div>';
+    var ab=document.getElementById('adscritasBox');
+    if(u.ads&&u.ads.length){ab.innerHTML='<span class="tag">Vicepresidencias adscritas · en ámbar, prioritarias para el estudio (candidatas a entrevista complementaria)</span><div class="adscritas">'+u.ads.map(function(a){return '<span class="'+(a[1]==='p'?'p':'')+'">'+a[0]+'</span>';}).join('')+'</div>';}
+    else if(u.ads){ab.innerHTML='<span class="tag">Vicepresidencias adscritas</span><span class="muted" style="font-size:14px">No tiene vicepresidencias adscritas.</span>';}
+    else ab.innerHTML='';
+    // Mapa
+    var mh='';
+    Object.keys(MAP).forEach(function(k){
+      mh+='<div class="band'+(k==='Transversal'?' trans':'')+'"><b>'+k+'</b><div class="chips">'+MAP[k].map(function(m){var c=u.mac.indexOf(m)>-1?' on':(SIN_DUENO.indexOf(m)>-1?' none':'');return '<span class="chip'+c+'">'+m+'</span>';}).join('')+'</div></div>';
+    });
+    document.getElementById('map').innerHTML=mh;
+    document.getElementById('gUnidad').textContent=u.n;
+    // Guion
+    var gh='';
+    S.forEach(function(s){
+      var feeds='';
+      if(s.d.length||s.p.length) feeds='<div class="feeds">'+s.d.map(function(x){return '<span class="d">Diagnóstico · '+x+'</span>';}).join('')+s.p.map(function(x){return '<span class="p">Propuesta · '+x+'</span>';}).join('')+'</div>';
+      var body='';
+      if(s.kind==='open'){
+        body='<div class="script">«Gracias por su tiempo. Somos el equipo consultor que acompaña la revisión del modelo organizativo. Queremos entender cómo funciona hoy su área y qué necesita la organización para el negocio que viene. No evaluamos personas ni desempeño. Si está de acuerdo, grabamos la conversación para no perder detalles: el archivo se identifica con un código, sin su nombre, y nada de lo que diga se le atribuirá. Tenemos un máximo de noventa minutos.»</div>'+
+             '<ul class="check"><li>Confirmar el consentimiento de grabación antes de encender el grabador.</li><li>Anotar el código de la sesión, no el nombre.</li><li>Tener a mano el mapa de macroprocesos y las tarjetas de criterios.</li></ul>';
+      } else if(s.kind==='close'){
+        body='<ul class="qs">'+qli("9.1","¿Hay algo que no le preguntamos y que deberíamos saber?",1,"")+qli("9.2","¿Qué documento de su área nos ayudaría a entender mejor lo que conversamos?",0,"Se canaliza por la Vicepresidencia de Arquitectura Empresarial.")+'</ul>'+
+             '<div class="script">«Gracias por su tiempo y por la apertura. Lo que conversamos hoy se suma a las demás entrevistas y a la documentación para construir el diagnóstico.»</div>';
+      } else if(s.kind==='diff'){
+        body='<p style="padding:12px 18px 0;font-size:14px" class="muted">Macroprocesos de referencia: <b style="color:var(--ink)">'+u.mac.join(', ')+'</b>. Variante '+GUION[u.g]+'.</p><ul class="qs">'+u.q.map(function(q,i){return qli("6."+(i+1),q[0],q[1],q[2]);}).join('')+'</ul>';
+      } else if(s.kind==='ref'){
+        body='<ul class="qs">'+s.q.map(function(q){return qli(q[0],q[1],q[2],q[3],q[4]);}).join('')+qli("7.3",u.bm[0],1,u.bm[1],"Referente: "+u.bm[2])+s.q2.map(function(q){return qli(q[0],q[1],q[2],q[3],q[4]);}).join('')+'</ul>'+
+             '<div class="cards" aria-label="Tarjeta de patrones del benchmark">'+PATRONES.map(function(c){return '<span>'+c+'</span>';}).join('')+'</div>';
+      } else {
+        body='<ul class="qs">'+s.q.map(function(q){return qli(q[0],q[1],q[2],q[3],q[4]);}).join('')+'</ul>';
+        if(s.no==="8") body+='<div class="cards" aria-label="Tarjetas de criterios">'+CRIT.map(function(c){return '<span>'+c+'</span>';}).join('')+'</div>';
+        if(s.cond&&u.bl&&s.cond[u.bl]){var c=s.cond[u.bl];body+='<div class="cond"><p>'+c.t+'</p><ul class="qs">'+c.q.map(function(q){return qli(q[0],q[1],q[2],q[3]);}).join('')+'</ul></div>';}
+      }
+      gh+='<article class="blk'+(s.kind==='diff'?' diff':'')+'"><header><span class="no">'+s.no+'</span><h3>'+s.t+'</h3><span class="min">'+s.min+' min</span><span class="why">'+s.why+'</span></header>'+feeds+body+'</article>';
+    });
+    document.getElementById('guionBox').innerHTML=gh;
+  }
+
+  // Anexo
+  var ax=document.getElementById('annex');
+  U.forEach(function(u,i){
+    var c=document.createElement('div');c.className='card';
+    c.innerHTML='<span class="tag">'+String(i+1).padStart(2,'0')+' · Guion '+u.g+' · '+u.mac.join(', ')+'</span><h3>'+u.n+'</h3><ol>'+u.q.map(function(q){return '<li>'+esc(q[0])+(q[1]?' <span class="st">★</span>':'')+'</li>';}).join('')+'</ol><p style="font-size:13.5px"><b>7.3 · Contraste con referentes:</b> '+esc(u.bm[0])+'</p>';
+    ax.appendChild(c);
+  });
+
+  function fromHash(){var h=(location.hash||'').replace('#','');return /^u\d\d$/.test(h)?h:'u01';}
+  sel.addEventListener('change',function(){try{history.replaceState(null,'','#'+sel.value);}catch(e){} render(sel.value);});
+  window.addEventListener('hashchange',function(){render(fromHash());});
+  render(fromHash());
+})();
+</script>
+
+</body>
+</html>
