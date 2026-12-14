@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { llaveUnidad, normalizar, type Unidad } from "@/lib/unidades";
+import { MEDIDA, formatoValor } from "@/lib/dotacion";
 
 /**
  * Motor de cruces: reglas genéricas que comparan fuentes y producen alertas con su referencia.
@@ -7,7 +8,7 @@ import { llaveUnidad, normalizar, type Unidad } from "@/lib/unidades";
  * (core.proyecto.config.reglas_cruce = { clave: { activa, umbral } }).
  * Agregar una regla = agregar una entrada aquí; el resto (bandeja, configuración) la toma sola.
  */
-export type Referencia = { tipo: "unidad" | "entrevista" | "pendiente" | "cargo"; id: string; etiqueta: string };
+export type Referencia = { tipo: "unidad" | "entrevista" | "pendiente" | "cargo" | "tabla"; id: string; etiqueta: string };
 export type Caso = { clave: string; titulo: string; detalle?: string; referencias: Referencia[] };
 type Ctx = { s: SupabaseClient; proyectoId: string; umbral: number; cache: Map<string, unknown> };
 
@@ -72,6 +73,30 @@ export function parecido(a: string, b: string) {
 }
 
 const ref = (u: { id: string; nombre: string }): Referencia => ({ tipo: "unidad", id: u.id, etiqueta: u.nombre });
+type Lectura = { id: string; documento_id: string; hojas: string[]; totales_control: Record<string, number>; titulo: string };
+type DatoR = { importacion_id: string; hoja: string; fila: number; periodo: string | null; unidad_id: string | null; unidad_exacta: boolean; cargo_texto: string | null; cargo_id: string | null; medida: string; valor: number };
+async function dotacion(c: Ctx) {
+  if (!c.cache.has("dotacion")) {
+    const org = c.s.schema("org");
+    const [{ data: imps }, { data: docs }] = await Promise.all([
+      org.from("importacion_tabla").select("id, documento_id, hojas, totales_control").eq("proyecto_id", c.proyectoId),
+      c.s.schema("evidencia").from("documento").select("id, titulo").eq("proyecto_id", c.proyectoId),
+    ]);
+    const titulo = new Map((docs ?? []).map((d) => [d.id, d.titulo as string]));
+    const datos: DatoR[] = [];
+    if (imps?.length) for (let desde = 0; ; desde += 1000) {
+      const { data } = await org.from("dato_dotacion").select("importacion_id, hoja, fila, periodo, unidad_id, unidad_exacta, cargo_texto, cargo_id, medida, valor").eq("proyecto_id", c.proyectoId).order("id").range(desde, desde + 999);
+      datos.push(...((data ?? []) as DatoR[]).map((d) => ({ ...d, valor: Number(d.valor) })));
+      if ((data ?? []).length < 1000) break;
+    }
+    const lecturas = (imps ?? []).map((i) => ({ ...i, titulo: titulo.get(i.documento_id) ?? "Tabla" })) as Lectura[];
+    c.cache.set("dotacion", { lecturas, datos });
+  }
+  return c.cache.get("dotacion") as { lecturas: Lectura[]; datos: DatoR[] };
+}
+const refTabla = (l: Lectura): Referencia => ({ tipo: "tabla", id: l.id, etiqueta: l.hojas.length > 1 ? `${l.titulo} (${l.hojas.length} hojas)` : l.titulo });
+const nombreLectura = (l: Lectura) => `«${l.titulo}»${l.hojas.length === 1 ? ` (hoja ${l.hojas[0]})` : ""}`;
+
 
 export const REGLAS: Regla[] = [
   {
@@ -210,6 +235,135 @@ export const REGLAS: Regla[] = [
       if (!sin.length) return [];
       const textos = [...new Set(sin.map((x) => x.reporta_a_texto!.trim()))];
       return [{ clave: "total", titulo: `${sin.length} cargo(s) reportan a ${textos.length} cargo(s) sin descripción`, detalle: `Por ejemplo: ${textos.slice(0, 6).join("; ")}.`, referencias: sin.slice(0, 40).map(refCargo) }];
+    },
+  },
+  {
+    clave: "dotacion_total_control",
+    modulo: "Dotación",
+    nombre: "Total de la tabla que no cuadra",
+    descripcion: "La fila «Total» del archivo no coincide con la suma de sus filas: falta o sobra alguna fila, o el total está escrito a mano.",
+    umbral: { etiqueta: "Diferencia admitida", defecto: 0, min: 0, max: 100, paso: 1 },
+    async evaluar(c) {
+      const { lecturas, datos } = await dotacion(c);
+      const casos: Caso[] = [];
+      for (const l of lecturas) for (const [medida, total] of Object.entries(l.totales_control ?? {})) {
+        const propios = datos.filter((d) => d.importacion_id === l.id && d.medida === medida);
+        const suma = propios.reduce((a, d) => a + d.valor, 0);
+        if (Math.abs(suma - Number(total)) > c.umbral + 1e-6) casos.push({
+          clave: `${l.id}:${medida}`,
+          titulo: `${nombreLectura(l)}: el total dice ${formatoValor(medida, Number(total))} ${MEDIDA.get(medida)?.nombre.toLowerCase() ?? medida} y las filas suman ${formatoValor(medida, suma)}`,
+          detalle: "Revisa si el total incluye filas que no se leyeron (otra hoja, filas ocultas) o si se escribió a mano.",
+          referencias: [refTabla(l)],
+        });
+      }
+      return casos;
+    },
+  },
+  {
+    clave: "dotacion_fuentes_no_cuadran",
+    modulo: "Dotación",
+    nombre: "Dos tablas que no cuadran",
+    descripcion: "Dos documentos distintos traen la misma medida de movimiento (egresos, ingresos) y no dan lo mismo en una misma unidad, comparada al nivel más general que traen las dos. Compara el total de todos sus períodos.",
+    umbral: { etiqueta: "Diferencia admitida", defecto: 0, min: 0, max: 100, paso: 1 },
+    async evaluar(c) {
+      const { lecturas, datos } = await dotacion(c);
+      if (lecturas.length < 2) return [];
+      const us = await unidades(c);
+      const porId = new Map(us.map((u) => [u.id, u]));
+      // Se compara al nivel más general que traen las dos tablas: cada dato cuenta en el ancestro más alto
+      // (o en su propia unidad) que aparece con datos en alguna de ellas. Así una tabla por vicepresidencia
+      // y otra por gerencia se comparan por vicepresidencia, y no se inventan diferencias donde una no detalla.
+      const grupoEn = (presentes: Set<string>) => (id: string) => {
+        let g = id, cur = porId.get(id), n = 0;
+        while (cur && n++ < 30) { if (presentes.has(cur.id)) g = cur.id; cur = cur.padre_id ? porId.get(cur.padre_id) : undefined; }
+        return g;
+      };
+      const casos: Caso[] = [];
+      const medidas = [...new Set(datos.map((d) => d.medida))].filter((m) => MEDIDA.get(m)?.tipo === "flujo");
+      for (const medida of medidas) {
+        const deMedida = datos.filter((d) => d.medida === medida && d.unidad_id);
+        const periodos = new Map<string, Set<string>>();
+        for (const d of deMedida) periodos.set(d.importacion_id, (periodos.get(d.importacion_id) ?? new Set()).add(d.periodo ?? "sin período"));
+        const ls = lecturas.filter((l) => periodos.has(l.id));
+        for (let i = 0; i < ls.length; i++) for (let j = i + 1; j < ls.length; j++) {
+          const a = ls[i], b = ls[j];
+          if (a.documento_id === b.documento_id) continue;
+          const par = deMedida.filter((d) => d.importacion_id === a.id || d.importacion_id === b.id);
+          const grupo = grupoEn(new Set(par.map((d) => d.unidad_id!)));
+          const A = new Map<string, number>(), B = new Map<string, number>();
+          for (const d of par) { const m = d.importacion_id === a.id ? A : B; const g = grupo(d.unidad_id!); m.set(g, (m.get(g) ?? 0) + d.valor); }
+          const difs = [...new Set([...A.keys(), ...B.keys()])].map((g) => ({ g, x: A.get(g) ?? 0, y: B.get(g) ?? 0 })).filter((d) => Math.abs(d.x - d.y) > c.umbral);
+          if (!difs.length) continue;
+          const sa = [...A.values()].reduce((s, v) => s + v, 0), sb = [...B.values()].reduce((s, v) => s + v, 0);
+          const nom = (g: string) => porId.get(g)?.nombre ?? "unidad";
+          const per = (id: string) => { const p = [...(periodos.get(id) ?? [])]; return p.length > 3 ? `${p.length} períodos` : p.join(", "); };
+          casos.push({
+            clave: `${medida}:${[a.id, b.id].sort().join(":")}`,
+            titulo: `${MEDIDA.get(medida)!.nombre}: ${nombreLectura(a)} suma ${formatoValor(medida, sa)} y ${nombreLectura(b)} ${formatoValor(medida, sb)}; no cuadran en ${difs.length} unidad(es)`,
+            detalle: `${difs.slice(0, 12).map((d) => `${nom(d.g)}: ${formatoValor(medida, d.x)} frente a ${formatoValor(medida, d.y)}`).join("; ")}${difs.length > 12 ? "…" : ""}. Períodos: ${per(a.id)} frente a ${per(b.id)}; si no cubren lo mismo, la diferencia puede ser de calendario.`,
+            referencias: [refTabla(a), refTabla(b), ...difs.slice(0, 20).flatMap((d) => (porId.get(d.g) ? [ref(porId.get(d.g)!)] : []))],
+          });
+        }
+      }
+      return casos;
+    },
+  },
+  {
+    clave: "dotacion_fila_no_cuadra",
+    modulo: "Dotación",
+    nombre: "Cifras de una fila que no cuadran entre sí",
+    descripcion: "En una misma fila, la tasa de rotación declarada no es egresos entre personas, o las plazas autorizadas no son ocupadas más vacantes.",
+    umbral: { etiqueta: "Tolerancia de la tasa (décimas de punto %)", defecto: 1, min: 0, max: 50, paso: 1 },
+    async evaluar(c) {
+      const { lecturas, datos } = await dotacion(c);
+      const filas = new Map<string, Record<string, number>>();
+      for (const d of datos) { const k = `${d.importacion_id}|${d.hoja}|${d.fila}`; filas.set(k, { ...(filas.get(k) ?? {}), [d.medida]: d.valor }); }
+      const malas = new Map<string, string[]>();
+      for (const [k, f] of filas) {
+        const [imp, hoja, fila] = k.split("|");
+        let problema: string | null = null;
+        if (f.rotacion !== undefined && f.egresos !== undefined && f.dotacion) {
+          const calc = f.egresos / f.dotacion;
+          if (Math.abs(calc - f.rotacion) * 1000 > c.umbral + 1e-9) problema = `hoja ${hoja}, fila ${fila}: declara ${formatoValor("rotacion", f.rotacion)} y ${f.egresos} entre ${f.dotacion} da ${formatoValor("rotacion", calc)}`;
+        }
+        if (!problema && f.plazas_autorizadas !== undefined && f.plazas_ocupadas !== undefined && f.vacantes !== undefined && Math.abs(f.plazas_autorizadas - f.plazas_ocupadas - f.vacantes) > 1e-6)
+          problema = `hoja ${hoja}, fila ${fila}: ${f.plazas_autorizadas} autorizadas frente a ${f.plazas_ocupadas} ocupadas + ${f.vacantes} vacantes`;
+        if (problema) malas.set(imp, [...(malas.get(imp) ?? []), problema]);
+      }
+      return lecturas.filter((l) => malas.has(l.id)).map((l) => {
+        const m = malas.get(l.id)!;
+        return { clave: l.id, titulo: `${nombreLectura(l)}: ${m.length} fila(s) cuyas cifras no cuadran entre sí`, detalle: `${m.slice(0, 10).join("; ")}${m.length > 10 ? "…" : ""}.`, referencias: [refTabla(l)] };
+      });
+    },
+  },
+  {
+    clave: "dotacion_cargo_sin_descripcion",
+    modulo: "Dotación",
+    nombre: "Cargo de una tabla sin descripción en su unidad",
+    descripcion: "La tabla nombra un cargo en una unidad donde no hay ninguna descripción de cargo que empiece así. Solo se evalúa si el proyecto ya tiene descripciones importadas.",
+    async evaluar(c) {
+      const cs = await cargos(c);
+      if (!cs.length) return [];
+      const { datos } = await dotacion(c);
+      const llaves = new Map<string, string[]>();
+      for (const x of cs) if (x.unidad_id) llaves.set(x.unidad_id, [...(llaves.get(x.unidad_id) ?? []), llaveUnidad(x.titulo)]);
+      const us = new Map((await unidades(c)).map((u) => [u.id, u]));
+      const faltan = new Map<string, { u: string; cargo: string }>();
+      for (const d of datos) {
+        if (!d.cargo_texto || !d.unidad_id || !d.unidad_exacta || d.cargo_id) continue;
+        const k = llaveUnidad(d.cargo_texto);
+        if ((llaves.get(d.unidad_id) ?? []).some((t) => t === k || t.startsWith(`${k} `))) continue;
+        faltan.set(`${d.unidad_id}|${k}`, { u: d.unidad_id, cargo: d.cargo_texto });
+      }
+      if (!faltan.size) return [];
+      const lista = [...faltan.values()];
+      const unidadesCon = [...new Set(lista.map((x) => x.u))];
+      return [{
+        clave: "total",
+        titulo: `${lista.length} cargo(s) de las tablas sin descripción en su unidad`,
+        detalle: `Por ejemplo: ${lista.slice(0, 8).map((x) => `${x.cargo} en ${us.get(x.u)?.nombre ?? "su unidad"}`).join("; ")}. Puede faltar la descripción o la tabla ubica el cargo en otra unidad.`,
+        referencias: unidadesCon.slice(0, 30).flatMap((id) => (us.get(id) ? [ref(us.get(id)!)] : [])),
+      }];
     },
   },
 ];

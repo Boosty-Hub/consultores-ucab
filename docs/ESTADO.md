@@ -64,6 +64,7 @@ La plataforma gestiona proyectos de consultoría organizacional de Consultores U
 | `20261214020000_ocultar_nombres.sql` | Borrado en el diccionario de nombres (lista editable en la ficha) |
 | `20261214030000_b1_catalogos_unidades_alertas.sql` | Catálogos del proyecto, esquema `org` (unidades, alias, bandeja), alertas del motor de cruces, documento del guion, copiar catálogos y configuración |
 | `20261214040000_b2_cargos.sql` | `org.plantilla_importacion`, `org.cargo` (con fijados), sugerencia en la bandeja, `org.aplicar_cruce()`, copiar plantillas de lectura con los catálogos |
+| `20261214050000_b2_dotacion_tablas.sql` | Plantillas tipo `tabla_dotacion`, `org.importacion_tabla`, `org.dato_dotacion` (con `unidad_exacta`), `org.aplicar_cruce_dotacion()` |
 
 Se aplican por la Management API (`POST /v1/projects/{ref}/database/query`) con el token de `.env.local`. PostgREST expone: `core, evidencia, ia, auditoria, portal, entregables`.
 
@@ -103,6 +104,16 @@ Se aplican por la Management API (`POST /v1/projects/{ref}/database/query`) con 
 - **Reglas nuevas:** cargos sin unidad, descripciones idénticas, propósito que nombra otra unidad, reporta a un cargo sin descripción.
 - **CCC:** 306 descripciones de 14 zip leídas sin errores (unos 3 min); 302 con unidad (99 %), 260 con superior (85 %); 13 nombres en la bandeja, la mayoría con sugerencia (los decide el equipo); alertas: 2 pares de descripciones idénticas y 43 cargos que reportan a 26 cargos sin descripción.
 
+## Bloque 2 (cont.): dotación con importador de tablas (14-dic-2026)
+
+- **Lector de tablas sin dependencias** (`src/lib/tabla.ts`): .xlsx (ZIP + XML, fórmulas con su último resultado, fechas como «aaaa-mm-dd», hojas ocultas marcadas) y .csv (separador y codificación detectados). Un .xls antiguo pide guardarlo como .xlsx.
+- **Importador con mapeo** (`/p/[codigo]/dotacion/importar`): elige el archivo, detecta la fila de encabezado de cada hoja (se puede fijar), sugiere qué es cada columna (unidad por niveles, cargo, período y las medidas; una columna de texto cuyos valores son unidades del catálogo se sugiere como unidad), permite elegir varias hojas con la misma forma (una por mes) con el período tomado del nombre de la hoja, salta filas «total/promedio» y guarda las de «total» como total de control. Vista previa con errores antes de confirmar. El mapeo se guarda como plantilla (`org.plantilla_importacion`, tipo `tabla_dotacion`) y viaja con «Copiar catálogos».
+- **Datos** (`org.importacion_tabla` + `org.dato_dotacion`, formato largo: unidad, cargo, período, medida, valor; sin nombres ni montos). Medidas genéricas en `src/lib/dotacion-medidas.ts`: plazas autorizadas/ocupadas, vacantes, personas (existencias: con varios períodos se promedian), egresos e ingresos (flujos: se suman), rotación (tasa). Volver a leer las mismas hojas reemplaza sus datos.
+- **Cruce** (`cruzarDotacion()` en `src/lib/importar-tablas.ts`, aplicado con `org.aplicar_cruce_dotacion()`): la parte más específica de la ruta que el catálogo reconozca (`unidad_exacta` dice si fue la última); el cargo se liga a la descripción de su unidad exacta cuyo título empieza igual, si es una sola. Lo no reconocido va a la bandeja (fuente «Tablas de dotación»).
+- **Pantallas:** Dotación (por unidad, al nivel más general que traen las tablas, con bajada por dependientes y filtro de período; cada tabla en su columna, nunca sumadas entre sí), sección Dotación en la ficha de unidad y «En las tablas de dotación» en la ficha de cargo.
+- **Reglas nuevas:** total de la tabla que no cuadra con sus filas; dos tablas con la misma medida de movimiento que no cuadran por unidad; cifras de una fila que no cuadran (rotación ≠ egresos/personas, autorizadas ≠ ocupadas + vacantes); cargo de una tabla sin descripción en su unidad.
+- **CCC:** leídos los dos B-9. Vacantes 2026: 38 filas, 50 egresos, cuadra con su total. Rotación: 10 hojas mensuales (29 filas: egresos, personas, rotación) y el resumen mensual (10 tasas). Alertas: los egresos de enero a octubre según rotación (44) no cuadran con los 50 del archivo de vacantes en 5 unidades (TI 9 frente a 11, Operaciones 12 frente a 13, Gobernanza 7 frente a 8, Seguridad 1 frente a 3, Comercial 1 frente a 2; parte puede ser noviembre-diciembre); Asistente y Vicepresidente Ejecutivo de la VPE Comercial sin descripción de cargo. El catálogo llega hasta gerencias: las 27 coordinaciones del archivo de vacantes y «Oficial de Cumplimiento» quedaron en la bandeja (las filas se ubican en la gerencia o VP superior mientras tanto).
+
 ## Datos de prueba
 
 Borrados el 14-dic-2026 (proyectos PRB y TST, sus clientes y los usuarios `prueba.*`). Para volver a probar reglas con `.prueba/` hay que crear usuarios temporales y borrarlos al terminar.
@@ -114,6 +125,7 @@ Borrados el 14-dic-2026 (proyectos PRB y TST, sus clientes y los usuarios `prueb
 - Cobertura de preguntas y extracción de hallazgos con IA esperan la API key de Anthropic.
 - La vista en teléfono del admin no se probó en un dispositivo real.
 - Rotar el token de Supabase usado en la configuración inicial y la contraseña de Gabriel enviada por Telegram.
-- Cargos: los PDF escaneados (sin texto) no se leen; falta OCR. Plazas (autorizadas/ocupadas/vacantes) llegan con el importador de tablas (conteo de personal), aún no hecho.
-- Bandeja de CCC: 13 nombres de unidad por decidir (algunas gerencias de las descripciones no están en el organigrama cargado).
+- Cargos: los PDF escaneados (sin texto) no se leen; falta OCR.
+- Dotación: falta el Excel del conteo de personal (plazas autorizadas/ocupadas por unidad y cargo); el importador ya lo admite. La rotación declarada en indicadores (2,5 %) frente a la calculada se compara cuando se carguen los indicadores (bloque 4).
+- Bandeja de CCC: 13 nombres de las descripciones (algunas gerencias no están en el organigrama cargado) y 29 de las tablas (coordinaciones, que el catálogo no tiene) por decidir.
 - Las minutas manuales de CCC mencionan por nombre a los entrevistados (se ocultan en pantalla) y el resumen de CCC-E03 es copia del de CCC-E02: hay que reescribirlo.

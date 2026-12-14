@@ -7,6 +7,7 @@ import { proyectoPorCodigo, rolEnProyecto } from "@/lib/datos";
 import { catalogosDe } from "@/lib/catalogos";
 import { mascaraDe } from "@/lib/nombres";
 import { arbol, rutaDe, unidadesDe } from "@/lib/unidades";
+import { formatoValor, MEDIDA } from "@/lib/dotacion";
 import { editarCargo, eliminarCargo } from "../actions";
 
 const PERFIL: Record<string, string> = { educacion: "Educación", experiencia: "Experiencia", conocimientos: "Conocimientos", idiomas: "Idiomas", competencias: "Competencias" };
@@ -19,12 +20,13 @@ export default async function Cargo({ params, searchParams }: PageProps<"/p/[cod
   const s = await supa();
   const { data: c } = await s.schema("org").from("cargo").select("*").eq("id", id).eq("proyecto_id", p.id).maybeSingle();
   if (!c) notFound();
-  const [unidades, cats, { data: otros }, { data: doc }, m] = await Promise.all([
+  const [unidades, cats, { data: otros }, { data: doc }, m, { data: dots }] = await Promise.all([
     unidadesDe(p.id),
     catalogosDe(p.id, ["nivel_cargo", "familia_cargo"]),
     s.schema("org").from("cargo").select("id, titulo, unidad_id, reporta_a_id").eq("proyecto_id", p.id).neq("estado", "descartado").order("titulo").limit(5000),
     c.documento_id ? s.schema("evidencia").from("documento").select("id, titulo").eq("id", c.documento_id).maybeSingle() : Promise.resolve({ data: null }),
     mascaraDe(p),
+    s.schema("org").from("dato_dotacion").select("id, hoja, fila, periodo, cargo_texto, medida, valor, importacion:importacion_id(documento:documento_id(titulo))").eq("cargo_id", id).order("hoja").order("fila").limit(200),
   ]);
   const porId = new Map(unidades.map((u) => [u.id, u]));
   const u = c.unidad_id ? porId.get(c.unidad_id) : undefined;
@@ -79,6 +81,21 @@ export default async function Cargo({ params, searchParams }: PageProps<"/p/[cod
             <Seccion titulo="Otras secciones del documento">
               <p className="-mt-2 mb-2 text-xs text-muted">No tienen campo en la <Link className="text-accent" href={`/p/${p.codigo}/cargos/plantilla`}>plantilla de lectura</Link>; si se repiten en muchos documentos, conviene agregarles una etiqueta.</p>
               <dl className="card grid gap-3 p-5 text-sm">{Object.entries(extra).map(([k, v]) => <div key={k}><dt className="text-xs text-muted">{k}</dt><dd className="whitespace-pre-line">{m(v)}</dd></div>)}</dl>
+            </Seccion>
+          )}
+          {!!dots?.length && (
+            <Seccion titulo={`En las tablas de dotación (${dots.length})`}>
+              <div className="card divide-y divide-line">
+                {dots.map((d) => {
+                  const doc = (d.importacion as unknown as { documento: { titulo: string } | null } | null)?.documento;
+                  return (
+                    <div key={d.id} className="flex flex-wrap justify-between gap-2 px-4 py-2 text-sm">
+                      <span><span className="text-muted">{doc?.titulo ?? "Tabla"} · {d.hoja}, fila {d.fila}{d.periodo ? ` · ${d.periodo}` : ""}</span>{d.cargo_texto !== c.titulo && <span className="block text-xs text-muted">como «{d.cargo_texto}»</span>}</span>
+                      <span>{MEDIDA.get(d.medida)?.nombre}: <b>{formatoValor(d.medida, Number(d.valor))}</b></span>
+                    </div>
+                  );
+                })}
+              </div>
             </Seccion>
           )}
           {!!subordinados.length && (

@@ -78,3 +78,8 @@ export async function leerEntrada(fuente: { leer: LeerRango }, e: EntradaZip): P
   if (e.metodo === 8) return inflateRawSync(datos);
   throw new Error(`Compresión no soportada (${e.metodo}) en ${e.nombre}`);
 }
+
+/** Fuente en memoria (un archivo ya descargado, como un .xlsx, que por dentro también es un ZIP). */
+export function fuenteBuffer(buf: Buffer): { leer: LeerRango; tamano: () => Promise<number> } {
+  return { leer: async (desde, hasta) => buf.subarray(desde, hasta + 1), tamano: async () => buf.length };
+}

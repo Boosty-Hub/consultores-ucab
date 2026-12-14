@@ -6,6 +6,7 @@ import { supa } from "@/lib/supabase/server";
 import { proyectoPorCodigo, rolEnProyecto } from "@/lib/datos";
 import { catalogosDe } from "@/lib/catalogos";
 import { arbol, rutaDe, unidadesDe } from "@/lib/unidades";
+import { agregar, formatoValor, MEDIDA } from "@/lib/dotacion";
 import { agregarAlias, editarUnidad, eliminarAlias, eliminarUnidad } from "../actions";
 
 export default async function UnidadDetalle({ params, searchParams }: PageProps<"/p/[codigo]/unidades/[unidad]">) {
@@ -19,11 +20,13 @@ export default async function UnidadDetalle({ params, searchParams }: PageProps<
   const u = unidades.find((x) => x.id === unidad);
   if (!u) notFound();
   const s = await supa();
-  const [cats, { data: alias }, { data: areas }, { data: cargos }] = await Promise.all([
+  const [cats, { data: alias }, { data: areas }, { data: cargos }, { data: dots }, { data: imps }] = await Promise.all([
     catalogosDe(p.id, ["tipo_unidad"]),
     s.schema("org").from("alias").select("id, texto, fuente, creado_en").eq("unidad_id", u.id).order("texto"),
     s.schema("core").from("area").select("id, codigo, nombre").eq("proyecto_id", p.id).order("orden"),
     s.schema("org").from("cargo").select("id, titulo, estado").eq("unidad_id", u.id).neq("estado", "descartado").order("titulo"),
+    s.schema("org").from("dato_dotacion").select("importacion_id, unidad_id, periodo, medida, valor").eq("proyecto_id", p.id).not("unidad_id", "is", null).limit(20000),
+    s.schema("org").from("importacion_tabla").select("id, hojas, documento:documento_id(titulo)").eq("proyecto_id", p.id),
   ]);
   const tipos = cats.tipo_unidad ?? [];
   const porId = new Map(unidades.map((x) => [x.id, x]));
@@ -32,6 +35,12 @@ export default async function UnidadDetalle({ params, searchParams }: PageProps<
   // No se puede elegir como superior a sí misma ni a sus dependientes (formaría un ciclo).
   const descendientes = new Set<string>([u.id]);
   for (const f of arbol(unidades)) if (f.u.padre_id && descendientes.has(f.u.padre_id)) descendientes.add(f.u.id);
+  // Dotación de la unidad y todo lo que cuelga de ella, por tabla leída.
+  const dotacion = (imps ?? []).map((i) => {
+    const ds = (dots ?? []).filter((d) => d.importacion_id === i.id && descendientes.has(d.unidad_id!)).map((d) => ({ ...d, valor: Number(d.valor) }));
+    const doc = i.documento as unknown as { titulo: string } | null;
+    return { id: i.id, nombre: `${doc?.titulo ?? "Tabla"}${i.hojas.length === 1 ? ` · ${i.hojas[0]}` : ""}`, ag: Object.entries(agregar(ds)) };
+  }).filter((x) => x.ag.length);
   const lista = `/p/${p.codigo}/unidades`;
   const ruta = `${lista}/${u.id}`;
   const ocultos = (
@@ -97,6 +106,18 @@ export default async function UnidadDetalle({ params, searchParams }: PageProps<
               </div>
             ) : <div className="card p-5 text-sm text-muted">Ninguna descripción de cargo ubicada directamente en esta unidad. <Link className="text-accent" href={`/p/${p.codigo}/cargos?unidad=${u.id}`}>Ver los cargos de sus dependientes</Link>.</div>}
           </Seccion>
+          {dotacion.length > 0 && (
+            <Seccion titulo="Dotación (con sus dependientes)" accion={<Link className="text-xs text-accent" href={`/p/${p.codigo}/dotacion?unidad=${u.id}`}>Ver el detalle</Link>}>
+              <div className="card divide-y divide-line">
+                {dotacion.map((x) => (
+                  <div key={x.id} className="px-4 py-2 text-sm">
+                    <span className="block text-xs text-muted">{x.nombre}</span>
+                    {x.ag.map(([m, a]) => <span key={m} className="mr-4">{MEDIDA.get(m)?.nombre}: <b>{formatoValor(m, a.valor)}</b>{a.periodos > 1 ? ` (prom. de ${a.periodos})` : ""}</span>)}
+                  </div>
+                ))}
+              </div>
+            </Seccion>
+          )}
         </div>
 
         {edita && (

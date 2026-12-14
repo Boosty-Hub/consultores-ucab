@@ -41,7 +41,7 @@ export default async function Alertas({ params, searchParams }: PageProps<"/p/[c
   const base = `/p/${p.codigo}`;
   const ruta = `${base}/alertas${estado !== "abierta" ? `?estado=${estado}` : ""}`;
   const enlace = (r: Referencia) =>
-    r.tipo === "unidad" ? `${base}/unidades/${r.id}` : r.tipo === "entrevista" ? `${base}/entrevistas/${r.id}` : r.tipo === "cargo" ? `${base}/cargos/${r.id}` : `${base}/unidades#pendientes`;
+    r.tipo === "unidad" ? `${base}/unidades/${r.id}` : r.tipo === "entrevista" ? `${base}/entrevistas/${r.id}` : r.tipo === "cargo" ? `${base}/cargos/${r.id}` : r.tipo === "tabla" ? `${base}/dotacion#t-${r.id}` : `${base}/unidades#pendientes`;
 
   return (
     <>
