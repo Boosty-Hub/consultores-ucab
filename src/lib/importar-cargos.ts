@@ -122,6 +122,7 @@ export async function importarItems(s: SupabaseClient, proyectoId: string, plant
 type CargoCruce = {
   id: string; titulo: string; unidad_id: string | null; reporta_a_id: string | null; ubicacion_texto: string | null;
   reporta_a_texto: string | null; archivo: string; documento_id: string | null; unidad_fijada: boolean; reporta_fijado: boolean;
+  coordinacion_texto: string | null;
 };
 
 /**
@@ -134,20 +135,22 @@ export async function cruzarCargos(s: SupabaseClient, proyectoId: string) {
   const [{ data: us }, { data: als }, { data: cs }, { data: docs }] = await Promise.all([
     org.from("unidad").select("id, nombre, padre_id, activa").eq("proyecto_id", proyectoId),
     org.from("alias").select("unidad_id, texto").eq("proyecto_id", proyectoId),
-    org.from("cargo").select("id, titulo, unidad_id, reporta_a_id, ubicacion_texto, reporta_a_texto, archivo, documento_id, unidad_fijada, reporta_fijado").eq("proyecto_id", proyectoId).neq("estado", "descartado").limit(5000),
+    org.from("cargo").select("id, titulo, unidad_id, reporta_a_id, ubicacion_texto, reporta_a_texto, archivo, documento_id, unidad_fijada, reporta_fijado, coordinacion_texto").eq("proyecto_id", proyectoId).neq("estado", "descartado").limit(5000),
     s.schema("evidencia").from("documento").select("id, titulo").eq("proyecto_id", proyectoId),
   ]);
   const unidades = us ?? [];
   const r = resolutorUnidades(unidades, als ?? []);
   const padre = new Map(unidades.map((u) => [u.id, u.padre_id as string | null]));
   const tituloDoc = new Map((docs ?? []).map((d) => [d.id, d.titulo as string]));
+  const ancestrosDe = (id: string) => { const out: string[] = []; let cur: string | null = padre.get(id) ?? null, n = 0; while (cur && n++ < 30) { out.push(cur); cur = padre.get(cur) ?? null; } return out; };
   const cargos = (cs ?? []) as CargoCruce[];
 
   const sinReconocer = new Map<string, { texto: string; veces: number }>();
   const unidadDe = new Map<string, string | null>();
   for (const c of cargos) {
     if (c.unidad_fijada) { unidadDe.set(c.id, c.unidad_id); continue; }
-    const ruta = (c.ubicacion_texto ?? "").split(/\s+\/\s*|\s*\/\s+|\s*[›>|]\s*/) // «LC/FT/FPADM» o «N/A» no se parten.map((x) => x.replace(/[.;,\s]+$/g, "").trim()).filter((x) => x.length > 2);
+    // Se parte por «/» con espacio a algún lado, «›», «>» o «|»: «LC/FT/FPADM» o «N/A» no se parten.
+    const ruta = (c.ubicacion_texto ?? "").split(/\s+\/\s*|\s*\/\s+|\s*[›>|]\s*/).map((x) => x.replace(/[.;,\s]+$/g, "").trim()).filter((x) => x.length > 2);
     const carpetas = c.archivo.split("/").slice(0, -1).filter(Boolean);
     const zip = c.documento_id ? tituloDoc.get(c.documento_id) : undefined;
     // De lo más específico a lo más general, alternando lo que dice el documento y dónde estaba guardado.
@@ -157,7 +160,29 @@ export async function cruzarCargos(s: SupabaseClient, proyectoId: string) {
       if (carpetas[carpetas.length - 1 - i]) orden.push(carpetas[carpetas.length - 1 - i]);
     }
     if (zip) orden.push(zip);
-    const id = orden.map((t) => r.exacta(t)).find(Boolean) ?? null;
+    let id = orden.map((t) => r.exacta(t)).find(Boolean) ?? null;
+    // El campo «Coordinación» afina la unidad: suele venir sin la palabra («Redes»), así que se prueba también con ella,
+    // y se prefiere una que cuelgue de la unidad de la ruta.
+    const coord = (c.coordinacion_texto ?? "").replace(/\s+(reporta a|reportes|directos|indirectos)\s*:.*$/i, "").replace(/[.;,\s]+$/g, "").trim();
+    if (coord.length > 2) {
+      const ki = llaveUnidad(coord), yaDice = ki.startsWith("coordinacion");
+      const conPalabra = yaDice ? coord : `Coordinación ${coord}`, kc = llaveUnidad(conPalabra);
+      const cands = [...new Set([r.exacta(coord), r.exacta(conPalabra)].filter((x): x is string => !!x))]
+        .filter((x) => x !== id && (!id || ancestrosDe(x).includes(id)));
+      let afin = cands.length === 1 ? cands[0] : null;
+      if (!afin && id) {
+        // Parecido, solo entre las dependientes directas de la unidad de la ruta.
+        const hijas = unidades.filter((u) => u.padre_id === id).map((u) => ({ id: u.id, p: Math.max(parecidoLlaves(ki, llaveUnidad(u.nombre)), parecidoLlaves(kc, llaveUnidad(u.nombre))) }))
+          .filter((x) => x.p >= 0.85).sort((a, b) => b.p - a.p);
+        if (hijas.length && (hijas.length === 1 || hijas[0].p > hijas[1].p)) afin = hijas[0].id;
+      }
+      if (afin) id = afin;
+      else if (id && unidades.some((u) => u.padre_id === id)) {
+        const k = normalizar(conPalabra);
+        const ya = sinReconocer.get(k);
+        sinReconocer.set(k, { texto: ya?.texto ?? conPalabra, veces: (ya?.veces ?? 0) + 1 });
+      }
+    }
     unidadDe.set(c.id, id);
     const especifica = ruta[ruta.length - 1];
     if (especifica && !r.exacta(especifica)) {

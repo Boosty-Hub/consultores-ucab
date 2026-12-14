@@ -55,6 +55,9 @@ export function rutaDe(u: Unidad, porId: Map<string, Unidad>) {
 const ABREVIATURAS: Record<string, string> = {
   vp: "vicepresidencia", vpe: "vicepresidencia ejecutiva", gcia: "gerencia", ger: "gerencia", gte: "gerencia",
   coord: "coordinacion", dir: "direccion", dpto: "departamento", depto: "departamento", dept: "departamento",
+  // Recortes habituales en hojas de cálculo de personal («COORD MONITOREO DE SERV. TEC.»).
+  serv: "servicios", ppal: "principal", agreg: "agregados", superv: "supervision", oper: "operaciones", proc: "procesos",
+  trad: "tradicionales", prev: "prevencion", adm: "administracion", admin: "administracion", tec: "tecnologicos", tecn: "tecnologicos",
 };
 const VACIAS = new Set(["de", "la", "del", "y", "el", "los", "las", "en", "para", "a", "e", "al"]);
 
