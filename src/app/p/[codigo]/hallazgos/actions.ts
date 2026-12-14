@@ -52,6 +52,12 @@ export async function crearHallazgo(form: FormData) {
   if (error) volver(ruta, "error", mensajeError(error));
   const h = (data as { id: string; codigo: string; citas_verificadas: number; citas: number }[])[0];
   await auditar(proyectoId, "crear_hallazgo", "hallazgo", h.id, { codigo: h.codigo });
+  const alertaId = texto(form, "alerta_id");
+  if (alertaId) {
+    const { data: u } = await s.auth.getUser();
+    await s.schema("evidencia").from("alerta").update({ estado: "convertida", hallazgo_id: h.id, revisada_por: u.user?.id, revisada_en: new Date().toISOString() }).eq("id", alertaId);
+    await auditar(proyectoId, "alerta_convertir", "alerta", alertaId, { hallazgo: h.codigo });
+  }
   revalidatePath(`/p/${codigoProyecto}/hallazgos`);
   const nota = f.tipo === "entrevista" ? ` (${resultadoCita(h.citas_verificadas, h.citas)})` : "";
   redirect(`/p/${codigoProyecto}/hallazgos/${h.id}?ok=${encodeURIComponent(`Hallazgo ${h.codigo} creado${nota}.`)}`);

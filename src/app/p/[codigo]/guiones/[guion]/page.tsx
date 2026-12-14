@@ -4,7 +4,7 @@ import { Aviso } from "@/components/Aviso";
 import { Chip, Seccion } from "@/components/ui";
 import { supa } from "@/lib/supabase/server";
 import { NIVELES, dimensionesDe, etiquetaDimension, proyectoPorCodigo, rolEnProyecto } from "@/lib/datos";
-import { agregarPreguntas, cambiarEstadoGuion, crearSeccion, editarPregunta, eliminarSeccion } from "../actions";
+import { adjuntarDocumento, agregarPreguntas, cambiarEstadoGuion, crearSeccion, editarPregunta, eliminarSeccion } from "../actions";
 
 type Cob = { pregunta_id: string; estado: string };
 
@@ -30,13 +30,15 @@ export default async function Guion({ params, searchParams }: PageProps<"/p/[cod
   const rol = await rolEnProyecto(p.id);
   const puedeEditar = rol !== "coordinacion";
   const s = await supa();
-  const { data: g } = await s.schema("evidencia").from("guion").select("id, codigo, nombre, nivel, version, estado, objetivo").eq("id", guionId).eq("proyecto_id", p.id).maybeSingle();
+  const { data: g } = await s.schema("evidencia").from("guion").select("id, codigo, nombre, nivel, version, estado, objetivo, documento_id").eq("id", guionId).eq("proyecto_id", p.id).maybeSingle();
   if (!g) notFound();
-  const [{ data: secciones }, { data: preguntas }, { data: ents }] = await Promise.all([
+  const [{ data: secciones }, { data: preguntas }, { data: ents }, { data: docs }] = await Promise.all([
     s.schema("evidencia").from("guion_seccion").select("id, orden, titulo, dimension").eq("guion_id", g.id).order("orden"),
     s.schema("evidencia").from("pregunta").select("id, seccion_id, orden, texto, critica, dimension").eq("proyecto_id", p.id).order("orden"),
     s.schema("evidencia").from("entrevista").select("id, codigo, estado").eq("guion_id", g.id),
+    s.schema("evidencia").from("documento").select("id, titulo, nombre_archivo, categoria").eq("proyecto_id", p.id).order("creado_en", { ascending: false }),
   ]);
+  const doc = (docs ?? []).find((d) => d.id === g.documento_id);
   const entIds = (ents ?? []).filter((e) => e.estado !== "cancelada").map((e) => e.id);
   const { data: cobertura } = entIds.length
     ? await s.schema("evidencia").from("entrevista_cobertura").select("pregunta_id, estado").in("entrevista_id", entIds)
@@ -73,6 +75,31 @@ export default async function Guion({ params, searchParams }: PageProps<"/p/[cod
         )}
       </div>
       <Aviso ok={sp.ok} error={sp.error} />
+
+      <Seccion titulo="Documento del guion">
+        <div className="card flex flex-col gap-3 p-5">
+          {doc ? (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-sm">{doc.titulo} <span className="text-xs text-muted">· {doc.nombre_archivo}</span></span>
+              <a href={`${ruta}/documento`} target="_blank" rel="noopener" className="btn-ghost py-1">Abrir en otra pestaña</a>
+            </div>
+          ) : (
+            <p className="text-sm text-muted">Si el guion se trabajó como documento (HTML, PDF), súbelo en Documentos y adjúntalo aquí: queda dentro del proyecto, visible solo para quien tiene acceso.</p>
+          )}
+          {doc && <iframe src={`${ruta}/documento`} title={`Documento del guion ${g.codigo}`} sandbox="allow-scripts allow-popups" className="h-[70vh] w-full rounded-md border border-line bg-white" />}
+          {puedeEditar && (
+            <form action={adjuntarDocumento} className="flex flex-wrap gap-2 border-t border-line pt-3">
+              <input type="hidden" name="ruta" value={ruta} />
+              <input type="hidden" name="id" value={g.id} />
+              <select name="documento_id" defaultValue={g.documento_id ?? ""} className="input min-w-0 flex-1" aria-label="Documento del proyecto">
+                <option value="">Sin documento</option>
+                {(docs ?? []).map((d) => <option key={d.id} value={d.id}>{d.titulo} ({d.categoria === "proyecto" ? "del proyecto" : "del cliente"})</option>)}
+              </select>
+              <button className="btn-ghost py-1">{doc ? "Cambiar" : "Adjuntar"}</button>
+            </form>
+          )}
+        </div>
+      </Seccion>
 
       {(secciones ?? []).map((sec) => {
         const qs = Q.filter((q) => q.seccion_id === sec.id);

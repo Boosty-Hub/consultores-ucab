@@ -10,9 +10,6 @@ const PUBLICAS = ["/entrar", "/portal/entrar", "/auth"];
  */
 export async function proxy(request: NextRequest) {
   const ruta = request.nextUrl.pathname;
-  if (ruta === "/guion-entrevistas" || ruta === "/guion-entrevistas.html") {
-    return NextResponse.next({ request });
-  }
   let response = NextResponse.next({ request });
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -39,5 +36,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|guion-entrevistas(?:\\.html)?/?$|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
 };

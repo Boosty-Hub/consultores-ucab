@@ -165,7 +165,7 @@ export default async function Ficha({ params, searchParams }: PageProps<"/p/[cod
                 {(otros ?? []).map((o) => <option key={o.id} value={o.id}>{o.codigo} · {o.nombre}</option>)}
               </select>
               <div className="grid gap-1.5 sm:grid-cols-2">
-                {[["checklist", "Checklist documental"], ["guiones", "Guiones (como borrador)"], ["preguntas_guia", "Preguntas guía"], ["reglas", "Reglas y vocabulario (si están vacíos)"]].map(([k, l]) => (
+                {[["checklist", "Checklist documental"], ["guiones", "Guiones (como borrador)"], ["preguntas_guia", "Preguntas guía"], ["reglas", "Reglas y vocabulario (si están vacíos)"], ["catalogos", "Catálogos (tipos de unidad, niveles, bandas, criterios…)"], ["configuracion", "Configuración: dimensiones, citas, nombres y reglas de cruce (si faltan)"]].map(([k, l]) => (
                   <label key={k} className="flex items-center gap-2 text-sm"><input type="checkbox" name="copiar" value={k} /> {l}</label>
                 ))}
               </div>

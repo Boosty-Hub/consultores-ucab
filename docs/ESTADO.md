@@ -11,6 +11,15 @@ Corte: **14 de diciembre de 2026** (hora de Caracas). Rama publicada: `main`.
 - **Móvil:** el botón del menú pasó a la esquina superior izquierda (antes flotaba abajo y tapaba contenido), la barra superior ya no monta el nombre del cliente sobre los filtros y ninguna página se desborda a lo ancho (probado en 390, 820 y 1440 px).
 - **Propuesta de módulos** a partir de los 355 documentos del cliente: `docs/propuesta-modulos-documentos.html`.
 
+## Bloque 1 de la propuesta (14-dic-2026, en producción)
+
+- **Catálogos del proyecto** (`/p/[codigo]/catalogos`, tabla `core.catalogo_proyecto`): tipos de unidad, niveles y familias de cargo, bandas y lentes de procesos, criterios de diseño, secciones del informe y tipos de documento. Los define la PM; nada fijo en el código (`src/lib/catalogos.ts` solo lista los tipos).
+- **Plantillas:** «Copiar de otro proyecto» (ficha y proyecto nuevo) trae también catálogos y configuración (dimensiones, citas, ocultar nombres, reglas de cruce; solo las claves que falten).
+- **Unidades** (`/p/[codigo]/unidades`, esquema `org`, expuesto en PostgREST): catálogo con superior, tipo y nombres alternativos; `org.resolver()` reconoce un nombre por el oficial o un alias y, si no, lo deja en `org.alias_pendiente` (bandeja). Carga pegando líneas `Nombre | Tipo | Superior | Código`. En CCC se cargaron 106 unidades (Junta, Presidencia, 6 VPE, 23 VP, 73 gerencias) del organigrama vigente, reconstruido por lectura: validar contra el original.
+- **Motor de cruces** (`/p/[codigo]/alertas`, tabla `evidencia.alerta`, reglas en `src/lib/reglas.ts`): 6 reglas genéricas (unidades sin tipo, sueltas, repetidas, nombres sin reconocer; resúmenes de entrevista casi iguales; entrevista sin resumen). Cada proyecto las activa y ajusta en `config.reglas_cruce`. Una alerta se descarta con motivo o se convierte en hallazgo (el formulario llega precargado y exige la cita). Agregar una regla = una entrada más en `REGLAS`.
+- **Guion:** `public/guion-entrevistas.html` salió del código y de la ruta pública. Ahora es un documento del proyecto CCC adjunto al guion G-PROF (`evidencia.guion.documento_id`), servido con sesión en `/p/[codigo]/guiones/[id]/documento` con CSP sandbox.
+- CCC tiene cargados sus catálogos (9 tipos de unidad, 6 niveles Job Group, 5 bandas, 2 lentes, 5 criterios, 4 secciones del informe, 13 tipos de documento) y las 4 preguntas guía oficiales.
+
 ## Resumen
 
 La plataforma gestiona proyectos de consultoría organizacional de Consultores UCAB: levantamiento (entrevistas y documentos), diagnóstico (hallazgos con cita) y, en fases siguientes, estructura, procesos, cargos y entregables. Tiene un admin para el equipo y un portal para el cliente. Es genérica: cualquier proyecto se crea y se configura desde la interfaz. El primer cliente es Consorcio Credicard (código `CCC`).
@@ -53,6 +62,7 @@ La plataforma gestiona proyectos de consultoría organizacional de Consultores U
 | `20261124060000_p0_portal.sql` | Entregas en cuarentena, funciones del portal, aviso de confidencialidad |
 | `20261214010000_f1_sintesis_entrevistas.sql` | `evidencia.sintesis` (resumen general de entrevistas) con RLS |
 | `20261214020000_ocultar_nombres.sql` | Borrado en el diccionario de nombres (lista editable en la ficha) |
+| `20261214030000_b1_catalogos_unidades_alertas.sql` | Catálogos del proyecto, esquema `org` (unidades, alias, bandeja), alertas del motor de cruces, documento del guion, copiar catálogos y configuración |
 
 Se aplican por la Management API (`POST /v1/projects/{ref}/database/query`) con el token de `.env.local`. PostgREST expone: `core, evidencia, ia, auditoria, portal, entregables`.
 
@@ -95,4 +105,3 @@ Borrados el 14-dic-2026 (proyectos PRB y TST, sus clientes y los usuarios `prueb
 - La vista en teléfono del admin no se probó en un dispositivo real.
 - Rotar el token de Supabase usado en la configuración inicial y la contraseña de Gabriel enviada por Telegram.
 - Las minutas manuales de CCC mencionan por nombre a los entrevistados (se ocultan en pantalla) y el resumen de CCC-E03 es copia del de CCC-E02: hay que reescribirlo.
-- El guion de entrevistas (`/guion-entrevistas`) es público sin sesión y está marcado como confidencial.

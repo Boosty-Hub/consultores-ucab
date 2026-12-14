@@ -30,6 +30,10 @@ export default async function Hallazgos({ params, searchParams }: PageProps<"/p/
     sel: typeof sp.sel === "string" ? sp.sel : "",
   };
   const s = await supa();
+  // «Convertir en hallazgo» desde la bandeja de alertas: el formulario llega precargado y la alerta queda enlazada.
+  const { data: alerta } = typeof sp.alerta === "string"
+    ? await s.schema("evidencia").from("alerta").select("id, titulo, detalle, referencias").eq("id", sp.alerta).eq("proyecto_id", p.id).eq("estado", "abierta").maybeSingle()
+    : { data: null };
   const [{ data: todos }, { data: fuentes }, { data: hpg }, cat] = await Promise.all([
     s.schema("evidencia").from("hallazgo")
       .select("id, codigo, titulo, enunciado, dimension, tipo, area_id, impacto, estado, sensible, origen, creado_en, validado_en, fusionado_en_id, motivo_descarte, minuta_id")
@@ -214,15 +218,17 @@ export default async function Hallazgos({ params, searchParams }: PageProps<"/p/
         )}
       </div>
 
-      <details id="nuevo" className="card" open={sp.nuevo === "1"}>
+      <details id="nuevo" className="card" open={sp.nuevo === "1" || !!alerta}>
         <summary className="cursor-pointer px-5 py-3 font-display font-semibold">+ Nuevo hallazgo</summary>
         <form action={crearHallazgo} className="grid gap-3 border-t border-line p-5 lg:grid-cols-2">
           <input type="hidden" name="ruta" value={ruta} />
           <input type="hidden" name="proyecto_id" value={p.id} />
           <input type="hidden" name="codigo_proyecto" value={p.codigo} />
+          {alerta && <input type="hidden" name="alerta_id" value={alerta.id} />}
           <div className="flex flex-col gap-3">
-            <input name="titulo" required minLength={5} maxLength={200} className="input" placeholder="Título corto del hallazgo" aria-label="Título" />
-            <textarea name="enunciado" rows={4} maxLength={2000} className="input" placeholder="Enunciado: qué se observa y por qué importa" aria-label="Enunciado" />
+            {alerta && <p className="rounded-md bg-warn-soft px-3 py-2 text-sm text-warn lg:col-span-2">Desde una alerta del motor de cruces. Completa la cita: sin cita no hay hallazgo.</p>}
+            <input name="titulo" required minLength={5} maxLength={200} className="input" placeholder="Título corto del hallazgo" aria-label="Título" defaultValue={alerta?.titulo.slice(0, 200)} />
+            <textarea name="enunciado" rows={4} maxLength={2000} className="input" placeholder="Enunciado: qué se observa y por qué importa" aria-label="Enunciado" defaultValue={alerta ? [alerta.detalle, ((alerta.referencias ?? []) as { etiqueta: string }[]).map((r) => r.etiqueta).join(", ")].filter(Boolean).join("\n").slice(0, 2000) : undefined} />
             <div className="grid grid-cols-2 gap-2">
               <select name="dimension" className="input" required aria-label="Dimensión" defaultValue={f.dimension || dims[0]}>{dims.map((d) => <option key={d} value={d}>{etiquetaDimension(d, p)}</option>)}</select>
               <select name="tipo" className="input" required aria-label="Tipo">{Object.entries(TIPOS_HALLAZGO).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select>

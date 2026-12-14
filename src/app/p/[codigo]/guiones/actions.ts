@@ -118,3 +118,16 @@ export async function editarPregunta(form: FormData) {
   revalidatePath(ruta);
   redirect(ruta);
 }
+
+/** Adjunta (o quita) un documento del proyecto como texto completo del guion. */
+export async function adjuntarDocumento(form: FormData) {
+  const ruta = texto(form, "ruta");
+  const id = texto(form, "id");
+  const documento = texto(form, "documento_id") || null;
+  const s = await supa();
+  const { data, error } = await s.schema("evidencia").from("guion").update({ documento_id: documento }).eq("id", id).select("proyecto_id").single();
+  if (error) volver(ruta, "error", mensajeError(error));
+  await auditar(data.proyecto_id, "guion_documento", "guion", id, { documento });
+  revalidatePath(ruta);
+  volver(ruta, "ok", documento ? "Documento adjuntado al guion." : "Documento quitado del guion.");
+}

@@ -134,7 +134,7 @@ export default async function NuevoProyecto({ searchParams }: PageProps<"/proyec
               </select>
             </Campo>
             <div className="grid gap-1.5 sm:grid-cols-2">
-              {[["checklist", "Checklist documental"], ["guiones", "Guiones de entrevista"], ["preguntas_guia", "Preguntas guía"], ["reglas", "Reglas de discurso y vocabulario vetado"]].map(([k, l]) => (
+              {[["checklist", "Checklist documental"], ["guiones", "Guiones de entrevista"], ["preguntas_guia", "Preguntas guía"], ["reglas", "Reglas de discurso y vocabulario vetado"], ["catalogos", "Catálogos (tipos de unidad, niveles, bandas, criterios…)"], ["configuracion", "Configuración: dimensiones, citas, nombres y reglas de cruce (si faltan)"]].map(([k, l]) => (
                 <label key={k} className="flex items-center gap-2 text-sm"><input type="checkbox" name="copiar" value={k} defaultChecked={k !== "reglas"} /> {l}</label>
               ))}
             </div>

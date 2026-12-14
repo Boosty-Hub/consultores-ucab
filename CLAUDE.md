@@ -11,6 +11,7 @@ Antes de trabajar, lee `docs/ESTADO.md` (dónde quedamos, decisiones D1–D14, b
 - **Nombres de personas**: las entrevistas se identifican por código (`CCC-E03`) y los hablantes de la transcripción se guardan como S1, S2… Desde el 14-dic-2026 el texto se guarda tal cual y la ocultación es de **presentación**: si `config.ocultar_nombres` no es `false`, la pantalla reemplaza los nombres del diccionario del proyecto (`evidencia.diccionario_nombre`, editable en la ficha) por [Persona] y los del equipo por [Consultor] (`mascaraDe()` / `enmascarar()` en `src/lib/nombres.ts`). Toda pantalla nueva que muestre texto de entrevistas, minutas, citas o síntesis debe pasar por la máscara.
 - **«Sin cita no hay hallazgo»**: crear hallazgos con `evidencia.crear_hallazgo()` (hallazgo y fuentes en una transacción).
 - **Auditoría**: cada acción relevante llama `auditoria.registrar` con el actor real.
+- **Configurable por proyecto**: listas metodológicas (tipos de unidad, niveles, bandas, criterios, secciones del informe…) van en `core.catalogo_proyecto`; reglas de cruce en `src/lib/reglas.ts` con su activación y umbral en `config.reglas_cruce`. Todo importador resuelve nombres de unidad con `org.resolver()` (deja lo desconocido en la bandeja).
 - Español en la interfaz y la documentación; inglés solo en nombres técnicos.
 
 ## Migraciones
