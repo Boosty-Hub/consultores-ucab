@@ -4,10 +4,11 @@ import { Aviso } from "@/components/Aviso";
 import { Chip, Seccion } from "@/components/ui";
 import { ESTADOS_ENTREVISTA, NIVELES, etiquetaDimension, proyectoPorCodigo, rolEnProyecto } from "@/lib/datos";
 import { mmss, type Hablante } from "@/lib/ingesta";
+import { enmascarar, mascaraDe, ocultaNombres } from "@/lib/nombres";
 import { supa } from "@/lib/supabase/server";
 import { asignarFicha, generarMinuta, guardarCobertura, guardarMapa, guardarResumenManual, marcarRealizada, marcarRevisada } from "../actions";
 import { promoverDesdeMinuta } from "../../hallazgos/actions";
-import { CargaJson, CopiarTexto, RefrescoAuto } from "./Cliente";
+import { CargaTranscripcion, CopiarTexto, RefrescoAuto } from "./Cliente";
 
 type ConCita = { cita: string; segmento: number; inicio?: string; verificada?: boolean };
 type MinutaC = {
@@ -25,6 +26,7 @@ type MinutaC = {
   preguntas_para_documentos?: string[];
 };
 
+const FORMATOS: Record<string, string> = { fireflies_json: "Fireflies (JSON)", texto: "Texto", docx: "Word", vtt: "Subtítulos VTT", srt: "Subtítulos SRT" };
 const SEMAFORO = { verde: "var(--ok)", ambar: "var(--warn)", rojo: "var(--bad)" };
 const TIPO_TONO: Record<string, string> = { brecha: "bad", duplicidad: "warn", vacio: "bad", cuello_botella: "warn", tension: "warn", fortaleza: "ok" };
 
@@ -63,13 +65,15 @@ export default async function Entrevista({ params, searchParams }: PageProps<"/p
   if (!e) notFound();
   const ruta = `/p/${p.codigo}/entrevistas/${e.codigo}`;
   const [{ data: ings }, { data: mins }, { count: nSeg }] = await Promise.all([
-    ev.from("ingesta").select("id, estado, validacion, hablantes, creado_en").eq("entrevista_id", e.id).order("creado_en", { ascending: false }),
+    ev.from("ingesta").select("id, estado, formato, validacion, hablantes, creado_en").eq("entrevista_id", e.id).order("creado_en", { ascending: false }),
     ev.from("minuta").select("*").eq("entrevista_id", e.id).order("version", { ascending: false }),
     ev.from("segmento").select("id", { count: "exact", head: true }).eq("entrevista_id", e.id),
   ]);
   const ingVigente = (ings ?? []).find((i) => i.estado === "valida" || i.estado === "mapeada");
   const minuta = (mins ?? []).find((m) => m.estado !== "reemplazada");
-  const contenido = (minuta?.contenido ?? {}) as MinutaC;
+  const crudo = (minuta?.contenido ?? {}) as MinutaC;
+  const oculta = ocultaNombres(p);
+  const contenido = enmascarar(crudo, await mascaraDe(p));
   const verif = (minuta?.verificacion ?? {}) as { citas?: Record<string, { total: number; verificadas: number }>; alertas?: string[] };
   const procesando = minuta?.estado === "procesando";
   const iaOn = p.config.ia_habilitada !== false;
@@ -165,24 +169,25 @@ export default async function Entrevista({ params, searchParams }: PageProps<"/p
       )}
 
       {!["por_agendar", "agendada", "cancelada"].includes(e.estado) && (
-        <Seccion titulo="2 · Transcripción de Fireflies">
+        <Seccion titulo="2 · Transcripción">
           <div className="card flex flex-col gap-4 p-5">
-            <p className="text-sm text-muted">Sube el JSON exportado de Fireflies (configurado en español). La plataforma lo valida antes de usar IA, descarta los nombres de hablante y anonimiza el texto.</p>
-            <CargaJson entrevistaId={e.id} proyectoId={p.id} ruta={ruta} />
+            <p className="text-sm text-muted">Sube la transcripción tal como sale de la plataforma de grabación: el JSON de Fireflies o un archivo de texto, Word o subtítulos (.txt, .docx, .vtt, .srt) de Teams, Meet, Zoom u Otter. La plataforma la valida antes de usar IA, descarta los nombres de los hablantes y anonimiza el texto.</p>
+            <CargaTranscripcion entrevistaId={e.id} proyectoId={p.id} ruta={ruta} />
             {(ings ?? []).length > 0 && (
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
-                  <thead><tr className="text-left text-muted"><th className="py-1 pr-3">Carga</th><th className="pr-3">Estado</th><th className="pr-3 text-right">Min</th><th className="pr-3 text-right">Palabras/min</th><th className="pr-3 text-right">Voz</th><th className="pr-3 text-right">Español</th><th>Motivos</th></tr></thead>
+                  <thead><tr className="text-left text-muted"><th className="py-1 pr-3">Carga</th><th className="pr-3">Formato</th><th className="pr-3">Estado</th><th className="pr-3 text-right">Min</th><th className="pr-3 text-right">Palabras/min</th><th className="pr-3 text-right">Voz</th><th className="pr-3 text-right">Español</th><th>Motivos</th></tr></thead>
                   <tbody>
                     {(ings ?? []).map((i) => {
                       const v = i.validacion as { metricas?: Record<string, number>; motivos?: string[] };
                       return (
                         <tr key={i.id} className="border-t border-line align-top">
                           <td className="py-1.5 pr-3 tabular">{new Date(i.creado_en).toLocaleString("es-VE", { dateStyle: "short", timeStyle: "short" })}</td>
+                          <td className="pr-3 text-muted">{FORMATOS[i.formato as string] ?? i.formato}</td>
                           <td className="pr-3"><Chip tono={i.estado === "rechazada" ? "bad" : "ok"}>{i.estado}</Chip></td>
-                          <td className="pr-3 text-right tabular">{v.metricas?.duracion_min}</td>
-                          <td className="pr-3 text-right tabular">{v.metricas?.palabras_por_min}</td>
-                          <td className="pr-3 text-right tabular">{v.metricas ? Math.round((v.metricas.cobertura_voz ?? 0) * 100) + " %" : ""}</td>
+                          <td className="pr-3 text-right tabular">{v.metricas?.duracion_min || "—"}</td>
+                          <td className="pr-3 text-right tabular">{v.metricas?.palabras_por_min || "—"}</td>
+                          <td className="pr-3 text-right tabular">{v.metricas?.cobertura_voz ? Math.round(v.metricas.cobertura_voz * 100) + " %" : "—"}</td>
                           <td className="pr-3 text-right tabular">{v.metricas?.r_es}</td>
                           <td className="text-muted">{(v.motivos ?? []).join(" · ") || "—"}</td>
                         </tr>
@@ -200,7 +205,7 @@ export default async function Entrevista({ params, searchParams }: PageProps<"/p
         <Seccion titulo="3 · ¿Quién es quién?">
           <form action={guardarMapa} className="card flex flex-col gap-4 p-5">
             <input type="hidden" name="ingesta_id" value={ingVigente.id} /><input type="hidden" name="entrevista_id" value={e.id} /><input type="hidden" name="ruta" value={ruta} />
-            <p className="text-sm text-muted">Fireflies separa hablantes como S1, S2… Asigna el rol de cada uno según lo que dice. {nSeg ?? 0} segmentos guardados.</p>
+            <p className="text-sm text-muted">La transcripción separa a los hablantes como S1, S2… (los nombres se descartan). Asigna el rol de cada uno según lo que dice. {nSeg ?? 0} segmentos guardados.</p>
             <div className="grid gap-3 md:grid-cols-2">
               {(ingVigente.hablantes as Hablante[]).map((h) => (
                 <div key={h.etiqueta} className="rounded-lg border border-line p-3 text-sm">
@@ -233,16 +238,16 @@ export default async function Entrevista({ params, searchParams }: PageProps<"/p
               {!procesando && (
                 <form action={generarMinuta} className="flex gap-2">
                   <input type="hidden" name="entrevista_id" value={e.id} /><input type="hidden" name="ruta" value={ruta} />
-                  {iaOn && <button className="btn" type="submit">{minuta ? "Regenerar con IA" : "Generar minuta con IA"}</button>}
+                  {iaOn && <button className="btn" type="submit">{minuta ? "Volver a procesar con IA" : "Procesar transcripción con IA"}</button>}
                   <button className="btn-ghost" type="submit" name="manual" value="1">Minuta manual</button>
                 </form>
               )}
             </div>
           }
         >
-          {!minuta && <div className="card p-5 text-sm text-muted">Todavía no hay minuta. Genérala con IA o escríbela a mano.</div>}
-          {procesando && <div className="card p-5 text-sm">Generando la minuta con Claude… puede tardar uno o dos minutos. La página se actualiza sola.</div>}
-          {minuta?.estado === "error" && <div className="rounded-lg bg-bad-soft p-4 text-sm text-bad"><b>No se pudo generar.</b> {minuta.error}. Puedes reintentar o hacer la minuta manual.</div>}
+          {!minuta && <div className="card p-5 text-sm text-muted">Todavía no hay minuta. Pulsa «Procesar transcripción con IA» para obtener el resumen automático, o escríbela a mano.</div>}
+          {procesando && <div className="card p-5 text-sm">Procesando la transcripción con IA… puede tardar uno o dos minutos. La página se actualiza sola.</div>}
+          {minuta?.estado === "error" && <div className="rounded-lg bg-bad-soft p-4 text-sm text-bad"><b>No se pudo procesar.</b> {minuta.error?.includes("ANTHROPIC_API_KEY") ? "La IA todavía no está activada en la plataforma (falta la clave de la API de Anthropic)" : minuta.error}. Puedes reintentar o hacer la minuta manual.</div>}
           {minuta && ["borrador", "revisada"].includes(minuta.estado) && (
             <div className="flex flex-col gap-4">
               <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -255,14 +260,32 @@ export default async function Entrevista({ params, searchParams }: PageProps<"/p
               <div className="grid gap-4 lg:grid-cols-3">
                 <div className="card flex flex-col gap-3 p-5 lg:col-span-2">
                   <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">Resumen</h3>
-                  {minuta.origen === "manual" || !contenido.resumen ? (
-                    <form action={guardarResumenManual} className="flex flex-col gap-2">
-                      <input type="hidden" name="minuta_id" value={minuta.id} /><input type="hidden" name="ruta" value={ruta} />
-                      <textarea name="resumen" defaultValue={contenido.resumen ?? ""} rows={6} className="input" aria-label="Resumen" />
-                      <label htmlFor="notas_equipo" className="text-xs text-muted">Lectura del equipo (interna)</label>
-                      <textarea id="notas_equipo" name="notas_equipo" defaultValue={contenido.notas_equipo ?? ""} rows={3} className="input" />
-                      <div><button className="btn-ghost" type="submit">Guardar</button></div>
-                    </form>
+                  {minuta.origen === "manual" || !crudo.resumen ? (
+                    <>
+                      {oculta && (crudo.resumen || crudo.notas_equipo) && (
+                        <>
+                          <p className="whitespace-pre-line text-sm leading-relaxed">{contenido.resumen}</p>
+                          {contenido.notas_equipo && <p className="rounded-lg bg-surface-2 p-3 text-xs"><b>Lectura del equipo:</b> {contenido.notas_equipo}</p>}
+                        </>
+                      )}
+                      {(() => {
+                        const formulario = (
+                          <form action={guardarResumenManual} className="flex flex-col gap-2" key={`${minuta.id}-${minuta.version}`}>
+                            <input type="hidden" name="minuta_id" value={minuta.id} /><input type="hidden" name="ruta" value={ruta} />
+                            <textarea name="resumen" defaultValue={crudo.resumen ?? ""} rows={6} className="input" aria-label="Resumen" />
+                            <label htmlFor="notas_equipo" className="text-xs text-muted">Lectura del equipo (interna)</label>
+                            <textarea id="notas_equipo" name="notas_equipo" defaultValue={crudo.notas_equipo ?? ""} rows={3} className="input" />
+                            <div><button className="btn-ghost" type="submit">Guardar</button></div>
+                          </form>
+                        );
+                        return oculta && (crudo.resumen || crudo.notas_equipo) ? (
+                          <details className="text-sm">
+                            <summary className="cursor-pointer text-xs text-accent">Editar el resumen (muestra el texto original, con nombres)</summary>
+                            <div className="mt-2">{formulario}</div>
+                          </details>
+                        ) : formulario;
+                      })()}
+                    </>
                   ) : (
                     <p className="whitespace-pre-line text-sm leading-relaxed">{contenido.resumen}</p>
                   )}

@@ -8,7 +8,7 @@ Antes de trabajar, lee `docs/ESTADO.md` (dónde quedamos, decisiones D1–D14, b
 
 - **Genérico**: nada de lógica específica de un cliente en el código. Lo propio de cada proyecto vive en `core.proyecto.config` (dimensiones, atribución de citas, pausas, bloques) o en sus tablas.
 - **La RLS manda**: toda lectura y escritura va con la sesión del usuario (`supa()`). `supaAdmin()` (service role) solo tras `requerirSocio()` o para Auth. El cliente nunca toca tablas de `evidencia`: solo funciones del esquema `portal` (`security definer`, con verificación de rol).
-- **Sin nombres de entrevistados** en ninguna capa. Las entrevistas se identifican por código (`CCC-E03`); los hablantes de Fireflies se descartan.
+- **Nombres de personas**: las entrevistas se identifican por código (`CCC-E03`) y los hablantes de la transcripción se guardan como S1, S2… Desde el 14-dic-2026 el texto se guarda tal cual y la ocultación es de **presentación**: si `config.ocultar_nombres` no es `false`, la pantalla reemplaza los nombres del diccionario del proyecto (`evidencia.diccionario_nombre`, editable en la ficha) por [Persona] y los del equipo por [Consultor] (`mascaraDe()` / `enmascarar()` en `src/lib/nombres.ts`). Toda pantalla nueva que muestre texto de entrevistas, minutas, citas o síntesis debe pasar por la máscara.
 - **«Sin cita no hay hallazgo»**: crear hallazgos con `evidencia.crear_hallazgo()` (hallazgo y fuentes en una transacción).
 - **Auditoría**: cada acción relevante llama `auditoria.registrar` con el actor real.
 - Español en la interfaz y la documentación; inglés solo en nombres técnicos.
@@ -26,7 +26,7 @@ Después de cambiar funciones PL/pgSQL, probar con un usuario real de cada rol (
 - La carpeta está en OneDrive: tras editar archivos desde la terminal, Turbopack puede servir módulos viejos. Reiniciar el servidor (matar el proceso del puerto 3000).
 - Fechas: comparar siempre en hora de Caracas (`hoyCaracas()`, `diaCaracas(iso)`), nunca cortar un ISO UTC.
 - Formularios con `defaultValue` que cambian tras una acción necesitan `key` dependiente del estado.
-- Edge Function: `npx supabase@2 functions deploy minuta --project-ref jicshpyzkotlvmowsqft --use-api`.
+- Edge Functions `minuta` y `sintesis`: `npx supabase@2 functions deploy <nombre> --project-ref jicshpyzkotlvmowsqft --use-api` (con `SUPABASE_ACCESS_TOKEN` del `.env.local`). Ambas aceptan `{ comprobar: true }` para saber si la IA tiene clave sin efectos.
 - El Netlify CLI de este equipo está logueado con otra cuenta: no desplegar desde la terminal.
 
 ## Verificación antes de publicar

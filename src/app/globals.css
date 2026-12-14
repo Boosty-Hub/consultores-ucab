@@ -133,17 +133,24 @@ body {
   .medidor i.f { background: var(--ok); } .medidor i.p { background: var(--warn); }
   .fuerza { display: inline-block; width: 64px; height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; vertical-align: middle; }
   .fuerza b { display: block; height: 100%; background: var(--accent); }
+  /* Las rejillas sin columnas explícitas (p. ej. «grid lg:grid-cols-3» en el teléfono) no deben crecer con el contenido. */
+  .app-contenido .grid > * { min-width: 0; }
   .panel-lateral { position: sticky; top: 72px; align-self: start; max-height: calc(100vh - 90px); overflow-y: auto; }
   .fila-sel { background: var(--accent-soft) !important; }
 }
 
 @media (max-width: 960px) {
   .app-shell { grid-template-columns: minmax(0, 1fr); }
-  .menu { position: fixed; inset: 0 auto 0 0; width: 260px; z-index: 40; transform: translateX(-105%); transition: transform .18s ease; padding-top: calc(12px + env(safe-area-inset-top, 0px)); }
+  .menu { position: fixed; inset: 0 auto 0 0; width: 260px; z-index: 40; transform: translateX(-105%); transition: transform .18s ease; padding-top: calc(54px + env(safe-area-inset-top, 0px)); }
   .menu.abierto { transform: none; }
   .menu-velo { display: block; position: fixed; inset: 0; z-index: 35; background: rgba(0,0,0,.35); border: 0; }
-  .menu-toggle { display: inline-flex; gap: 6px; align-items: center; position: fixed; z-index: 30; left: max(12px, env(safe-area-inset-left, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); padding: 8px 14px; border-radius: 999px; background: var(--accent); color: #fff; font-weight: 600; font-size: 14px; box-shadow: 0 6px 18px rgba(0,0,0,.2); }
-  .topbar { padding: 10px 16px; }
+  /* En el teléfono el botón del menú vive arriba a la izquierda, dentro de la barra superior, y no tapa el contenido. */
+  .menu-toggle { display: inline-flex; gap: 6px; align-items: center; justify-content: center; position: fixed; z-index: 30; left: max(10px, env(safe-area-inset-left, 0px)); top: calc(10px + env(safe-area-inset-top, 0px)); width: 38px; height: 34px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); font-size: 18px; line-height: 1; }
+  .menu-toggle[aria-expanded="true"] { z-index: 45; background: var(--accent-soft); color: var(--accent); }
+  /* La barra superior se va con el scroll en el teléfono (ocupa varias líneas); el botón del menú queda fijo. */
+  .topbar { position: relative; padding: 10px 16px 10px 58px; padding-top: calc(10px + env(safe-area-inset-top, 0px)); }
+  .menu-toggle { box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+  .topbar-estado { flex-basis: calc(100% - 64px); }
   .app-contenido { padding: 16px 16px 72px; }
   .panel-lateral { position: static; max-height: none; }
 }

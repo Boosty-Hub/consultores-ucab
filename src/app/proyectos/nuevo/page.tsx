@@ -87,6 +87,7 @@ export default async function NuevoProyecto({ searchParams }: PageProps<"/proyec
               ))}
             </fieldset>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="ia" defaultChecked /> IA habilitada (minutas con Claude). Se puede apagar si el cliente no lo autoriza.</label>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="ocultar_nombres" defaultChecked /> Ocultar en pantalla los nombres de personas (entrevistados y equipo). Solo afecta lo que se ve; se puede cambiar en la ficha.</label>
           </Bloque>
 
           <Bloque n={4} titulo="Calendario" nota="Con las fases y pausas se generan las semanas numeradas. Si no cargas fases, se crea una sola con las fechas del proyecto.">

@@ -15,7 +15,7 @@ export function Menu({ grupos, cabecera }: { grupos: GrupoMenu[]; cabecera?: Rea
   return (
     <>
       <button type="button" className="menu-toggle" aria-expanded={abierto} aria-controls="menu-lateral" onClick={() => setAbierto((v) => !v)}>
-        <span aria-hidden="true">☰</span> Menú
+        <span aria-hidden="true">{abierto ? "✕" : "☰"}</span><span className="sr-only">{abierto ? "Cerrar menú" : "Abrir menú"}</span>
       </button>
       <nav id="menu-lateral" className={`menu ${abierto ? "abierto" : ""}`} aria-label="Principal"
         onClick={(e) => { if ((e.target as HTMLElement).closest("a")) setAbierto(false); }}>

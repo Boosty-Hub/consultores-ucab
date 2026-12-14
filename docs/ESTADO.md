@@ -1,6 +1,15 @@
 # Estado del proyecto · Plataforma Consultores UCAB
 
-Corte: **24 de noviembre de 2026** (madrugada, hora de Caracas). Rama publicada: `main`.
+Corte: **14 de diciembre de 2026** (hora de Caracas). Rama publicada: `main`.
+
+## Cambios del 14-dic-2026
+
+- **Limpieza:** se borraron los proyectos de prueba PRB y TST, sus clientes, sus archivos de Storage y los usuarios `prueba.*`. Solo queda CCC. Los eventos de auditoría de las pruebas quedan (la bitácora es inmutable). Los scripts de `.prueba/` necesitan usuarios nuevos si se vuelven a usar.
+- **Entrevistas:** la transcripción se carga en JSON de Fireflies o en texto, Word o subtítulos (`.txt`, `.docx`, `.vtt`, `.srt`; parser en `src/lib/ingesta.ts`, lector de Word en `src/lib/docx.ts`). El botón «Procesar transcripción con IA» pregunta antes a la Edge Function si hay clave y, si no, avisa sin crear versiones ni cambiar el estado. Pulsar dos veces «Minuta manual» ya no crea versiones vacías y solo queda una minuta revisada por entrevista (se limpiaron las de CCC-E05).
+- **Resumen general** (`/p/[codigo]/entrevistas/resumen`): reúne los resúmenes de todas las entrevistas y genera una síntesis transversal con IA (tabla `evidencia.sintesis`, Edge Function `sintesis`; cada tema cita los códigos de entrevista y los que no existen se descartan).
+- **Nombres:** ocultación en pantalla configurable por proyecto (`config.ocultar_nombres`, por defecto sí) con la lista de nombres en la ficha. La base guarda el texto original desde hoy; las transcripciones anteriores de CCC ya estaban anonimizadas en la base.
+- **Móvil:** el botón del menú pasó a la esquina superior izquierda (antes flotaba abajo y tapaba contenido), la barra superior ya no monta el nombre del cliente sobre los filtros y ninguna página se desborda a lo ancho (probado en 390, 820 y 1440 px).
+- **Propuesta de módulos** a partir de los 355 documentos del cliente: `docs/propuesta-modulos-documentos.html`.
 
 ## Resumen
 
@@ -42,6 +51,8 @@ La plataforma gestiona proyectos de consultoría organizacional de Consultores U
 | `20261124040100_s1_hallazgo_ia.sql` | Un hallazgo de la IA no se valida con citas sin verificar |
 | `20261124050000_s1_generico.sql` | `core.generar_semanas()`, `core.copiar_plantillas()`, baja de requerimientos |
 | `20261124060000_p0_portal.sql` | Entregas en cuarentena, funciones del portal, aviso de confidencialidad |
+| `20261214010000_f1_sintesis_entrevistas.sql` | `evidencia.sintesis` (resumen general de entrevistas) con RLS |
+| `20261214020000_ocultar_nombres.sql` | Borrado en el diccionario de nombres (lista editable en la ficha) |
 
 Se aplican por la Management API (`POST /v1/projects/{ref}/database/query`) con el token de `.env.local`. PostgREST expone: `core, evidencia, ia, auditoria, portal, entregables`.
 
@@ -67,16 +78,14 @@ Se aplican por la Management API (`POST /v1/projects/{ref}/database/query`) con 
 ## Bloqueado por insumos de Gabriel
 
 1. **Resend** (API key y dominio de envío). Sin esto los enlaces del portal y los correos no salen: el correo por defecto de Supabase solo entrega a miembros de la organización de Supabase y no deja cambiar la plantilla. La plantilla en español está lista en `supabase/plantillas/magic-link.html`.
-2. **ANTHROPIC_API_KEY** como secreto de la Edge Function: `npx supabase@2 secrets set ANTHROPIC_API_KEY=... --project-ref jicshpyzkotlvmowsqft`. Sin esto la minuta con IA falla con un mensaje claro.
+2. **ANTHROPIC_API_KEY** como secreto de las Edge Functions `minuta` y `sintesis` (sigue sin cargar al 14-dic; la plataforma avisa): `npx supabase@2 secrets set ANTHROPIC_API_KEY=... --project-ref jicshpyzkotlvmowsqft`. Sin esto la minuta con IA falla con un mensaje claro.
 3. **Correos del equipo** (Clemencia, Vanessa, Betty, Adriana) para crear sus cuentas desde Usuarios.
 4. **Insumos de CCC**: guía final de entrevistas, lista oficial de preguntas guía, prompt real de síntesis del equipo, un JSON de Fireflies bien transcrito en español, áreas (VPs) del cliente y el **Excel del conteo de personal** (para el importador de F2).
 5. **Por confirmar con la PM**: fin de la fase 2 de CCC (cargado 26-mar; el plan v0.1 llegaba al 15-mar).
 
-## Datos de prueba (borrar antes de producción)
+## Datos de prueba
 
-- Proyectos **PRB** (`...0aa0a1`, cliente `...0aa001`) y **TST** (cliente «Cliente Demo (borrar)»), con sus entrevistas, minutas, hallazgos, guiones, preguntas guía, áreas TEC/OPE de prueba, requerimientos y entregas.
-- Usuarios `prueba.socio`, `prueba.consultor` y `prueba.enlace` `@consultores-ucab.test`. Sus contraseñas de prueba están en `.prueba/credenciales.txt` (fuera del repositorio).
-- Scripts de prueba de reglas en `.prueba/test-hallazgos.js` y `.prueba/test-portal.js`.
+Borrados el 14-dic-2026 (proyectos PRB y TST, sus clientes y los usuarios `prueba.*`). Para volver a probar reglas con `.prueba/` hay que crear usuarios temporales y borrarlos al terminar.
 
 ## Pendientes conocidos
 
@@ -85,3 +94,5 @@ Se aplican por la Management API (`POST /v1/projects/{ref}/database/query`) con 
 - Cobertura de preguntas y extracción de hallazgos con IA esperan la API key de Anthropic.
 - La vista en teléfono del admin no se probó en un dispositivo real.
 - Rotar el token de Supabase usado en la configuración inicial y la contraseña de Gabriel enviada por Telegram.
+- Las minutas manuales de CCC mencionan por nombre a los entrevistados (se ocultan en pantalla) y el resumen de CCC-E03 es copia del de CCC-E02: hay que reescribirlo.
+- El guion de entrevistas (`/guion-entrevistas`) es público sin sesión y está marcado como confidencial.

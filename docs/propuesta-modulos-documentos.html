@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Propuesta de módulos a partir de la documentación del cliente · Consultores UCAB</title>
+<style>
+:root{--bg:#F6F8FA;--surface:#fff;--surface-2:#EEF2F6;--line:#D9E0E8;--fg:#18222D;--muted:#5A6878;--accent:#1C5D8F;--accent-soft:#E3EEF7;--ok:#2F8F5B;--ok-soft:#E4F3EA;--warn:#A87410;--warn-soft:#FBF0D9;--bad:#C2473D;--bad-soft:#F8E3E1}
+@media (prefers-color-scheme:dark){:root{--bg:#0F161D;--surface:#16202A;--surface-2:#1C2834;--line:#2A3846;--fg:#E6EDF3;--muted:#9AA9B8;--accent:#6FAEE0;--accent-soft:#1B3347;--ok:#5BC48A;--ok-soft:#173326;--warn:#E6B04A;--warn-soft:#3A2F14;--bad:#EE7A70;--bad-soft:#3B1F1C;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 "Segoe UI",system-ui,sans-serif}
+main{max-width:980px;margin:0 auto;padding:28px 18px 64px}
+h1{font-size:26px;line-height:1.25;margin:0 0 6px}
+h2{font-size:19px;margin:36px 0 10px;padding-top:8px;border-top:1px solid var(--line)}
+h3{font-size:16px;margin:0 0 6px}
+p{margin:8px 0}
+.meta{color:var(--muted);font-size:13px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:12px 0}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.kpi b{display:block;font-size:24px}
+.kpi span{color:var(--muted);font-size:13px}
+.chip{display:inline-block;font-size:12px;padding:1px 9px;border-radius:999px;background:var(--surface-2);color:var(--muted);margin-right:4px;white-space:nowrap}
+.chip.f2{background:var(--accent-soft);color:var(--accent)}
+.chip.ok{background:var(--ok-soft);color:var(--ok)}
+.chip.warn{background:var(--warn-soft);color:var(--warn)}
+.chip.bad{background:var(--bad-soft);color:var(--bad)}
+.mod{border-left:4px solid var(--accent)}
+.mod dl{display:grid;grid-template-columns:130px minmax(0,1fr);gap:4px 12px;margin:10px 0 0;font-size:14px}
+.mod dt{color:var(--muted)}
+.mod dd{margin:0}
+ul{margin:6px 0;padding-left:20px}
+li{margin:3px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600}
+.tabla{overflow-x:auto}
+.alerta{border-left:4px solid var(--bad)}
+.aviso{border-left:4px solid var(--warn)}
+.nota{font-size:13px;color:var(--muted)}
+@media (max-width:640px){.mod dl{grid-template-columns:1fr}.mod dt{margin-top:6px}}
+</style>
+</head>
+<body>
+<main>
+<p class="meta">Documento interno del equipo · 14 de diciembre de 2026 · Proyecto CCC</p>
+<h1>Propuesta de módulos a partir de la documentación del cliente</h1>
+<p>Leímos todo lo cargado en Documentos: 39 archivos que, con los zip descomprimidos, suman 355 documentos. Esta propuesta dice cómo organizar la plataforma para que esa información se cargue, se cruce y alimente el diagnóstico. Los conteos son nuestros, hechos sobre los archivos; donde algo es inferencia, lo decimos.</p>
+
+<div class="grid">
+  <div class="card kpi"><b>306</b><span>descripciones de cargo legibles, de 14 unidades (más temporales de Word y 17 duplicados)</span></div>
+  <div class="card kpi"><b>8</b><span>documentos de estructura: organigramas, registro de cambios, manuales, comités, firmas</span></div>
+  <div class="card kpi"><b>13</b><span>documentos de procesos y gestión: mapa, inventario, capacity, rotación, indicadores, cartera</span></div>
+  <div class="card kpi"><b>4</b><span>documentos del proyecto: abordaje metodológico, benchmark (2) y guion</span></div>
+</div>
+
+<h2>1. Lo que dice la documentación</h2>
+<p><b>La información existe, pero no cuadra entre sí.</b> La misma unidad aparece con tres o cuatro nombres según el documento, las cuatro fuentes de estructura no coinciden y las descripciones de cargo tienen errores de copia repetidos. Para el diagnóstico, esas inconsistencias son evidencia: la plataforma tiene que detectarlas solas y convertirlas en hallazgos con su fuente.</p>
+<div class="card">
+<ul>
+  <li><b>Estructura vigente (organigrama B-1, septiembre 2026):</b> Presidencia, 6 VPE, 23 VP, 73 gerencias y 123 coordinaciones. Es la base más completa y proponemos que sea la que manda.</li>
+  <li><b>El manual de organización (B-3, borrador sin firmar)</b> solo llega a nivel de VP (33 fichas). Al menos 20 nombres de gerencia difieren del organigrama, una ficha es copia de otra y otra no tiene funciones.</li>
+  <li><b>El registro de cambios (B-2.2)</b> tiene 52 cambios sin fecha ni acta, y no recoge cambios visibles entre los organigramas de 2025 y 2026.</li>
+  <li><b>Descripciones de cargo:</b> la plantilla es la misma en todas y ninguna trae código, versión, fecha ni firmas. Unas 72 de gerentes y VP dicen gestionar riesgos «de la Vicepresidencia de Consultoría Jurídica» (bloque copiado). Hay decenas de discrepancias de jerarquía (el «reporta a» de un cargo no cuadra con lo que declara su jefe, o apunta a una unidad en vez de a un cargo), cargos nombrados que no tienen descripción y pares de descripciones casi idénticas con títulos distintos.</li>
+  <li><b>Procesos:</b> el inventario (C-2) trae 19 macroprocesos, 65 procesos y 227 subprocesos con 26 dueños, todos a nivel de VP: no dice qué gerencia ejecuta. El mapa (C-1) trae 23 macroprocesos, está fechado en julio de 2025 y tiene unos 15 procesos que no están en el inventario.</li>
+  <li><b>Personal y capacidad:</b> la rotación de enero a octubre suma 6,12 %, frente al 2,5 % que declara el indicador estratégico. Hay 50 vacantes frente a 44 egresos. El método de capacity (154 horas al mes por persona) existe, pero se aplica con redondeos distintos. La dotación implícita ronda las 730–745 personas (inferencia; falta el Excel del conteo).</li>
+  <li><b>Indicadores:</b> 19 estratégicos y unos 113 táctico-operativos, y ninguno trae fórmula, meta, responsable y proceso a la vez.</li>
+  <li><b>Gobierno:</b> 17 comités en la línea de tiempo, con miembros y presidentes que ya no existen en la estructura, y una matriz de firmas por monto ligada a cargos.</li>
+</ul>
+</div>
+
+<h2>2. Principio de diseño: un catálogo de unidades como columna vertebral</h2>
+<p>Ningún cruce funciona si «VP Aseguramiento Integral TI» tiene cuatro nombres. El primer módulo que proponemos construir es un <b>catálogo de unidades con nombres alternativos</b>: cada documento que se importa resuelve sus nombres contra el catálogo, y lo que no reconoce queda en una bandeja para que el consultor lo asigne una vez. De ese catálogo cuelgan cargos, procesos, personas, indicadores, comités y normativa. Así sigue la plataforma siendo genérica: el catálogo es de cada proyecto y nada de esto es propio de un cliente.</p>
+<p>El segundo principio es un <b>motor de cruces</b>: reglas que comparan fuentes y producen alertas con su cita (documento y página). Cada alerta se revisa y, si procede, se lleva al banco de hallazgos con un clic. Es la regla «sin cita no hay hallazgo» aplicada a los documentos.</p>
+
+<h2>3. Módulos propuestos</h2>
+
+<div class="card mod">
+<h3>A · Estructura <span class="chip f2">F2</span></h3>
+<p>Organigramas como cortes con fecha, fichas de unidad y comparación entre cortes.</p>
+<dl>
+  <dt>Importa</dt><dd>B-1 (vigente), B-2.1 (2024–2026), B-2.2 (registro de cambios), B-3 (fichas del manual de organización).</dd>
+  <dt>Datos</dt><dd>Unidad (tipo, nivel, padre, línea sólida, punteada o staff), corte con fecha y fuente, alias, ficha (objetivo, funciones, rango del titular), cambio registrado.</dd>
+  <dt>Cruces</dt><dd>Unidad en el organigrama sin ficha o ficha sin unidad · nombres distintos entre fuentes · cambio visible entre cortes que no está en el registro · fichas duplicadas o vacías · funciones que se repiten entre unidades.</dd>
+  <dt>IA</dt><dd>Lectura del organigrama en PDF para proponer el árbol (el consultor lo confirma) y detección de funciones solapadas entre fichas.</dd>
+</dl>
+</div>
+
+<div class="card mod">
+<h3>B · Cargos y plazas <span class="chip f2">F2</span> <span class="chip">F4</span></h3>
+<p>Niveles, cargo patrón, cargo (descripción concreta) y plaza (autorizada, ocupada o vacante).</p>
+<dl>
+  <dt>Importa</dt><dd>Las 306 descripciones de cargo (importador casi automático: las etiquetas de la plantilla son estables) y los 8 niveles del manual de cargos B-5. Descarta temporales de Word y duplicados comparando el contenido.</dd>
+  <dt>Datos</dt><dd>Cargo con unidad, «reporta a» resuelto contra otro cargo, propósito, funciones, perfil; bloques comunes guardados una vez, con versión, y referenciados (no copiados en cada cargo). Las plazas salen del conteo de personal, no de las descripciones.</dd>
+  <dt>Cruces</dt><dd>Jefe y subordinado que no se declaran mutuamente · cargo nombrado sin descripción · descripciones casi idénticas (90 % o más) · bloque común que menciona otra unidad · perfil que no cumple el mínimo de su nivel · jefe con perfil menos exigente que su subordinado.</dd>
+  <dt>IA</dt><dd>Propone cargos patrón (vemos unas 10 familias candidatas) y prepara una ficha de observaciones por descripción, con citas, para validar con cada área.</dd>
+</dl>
+<p class="nota">La Gerencia de Compensación del cliente es la dueña declarada de las descripciones y de la estructura de cargos: es el interlocutor natural para validar este módulo.</p>
+</div>
+
+<div class="card mod">
+<h3>C · Procesos <span class="chip f2">F2</span></h3>
+<p>Mapa e inventario de procesos con dueño y, sobre todo, ejecutor.</p>
+<dl>
+  <dt>Importa</dt><dd>C-1 (mapa) y C-2 (inventario). Las bandas del mapa son un catálogo por proyecto: el mapa vigente tiene 5 y el modelo planeado solo admitía 3.</dd>
+  <dt>Datos</dt><dd>Macroproceso → proceso → subproceso; dueño (VP) y unidades que ejecutan; marcas de las dos lentes de la metodología (crítico para la continuidad del negocio, con fricción).</dd>
+  <dt>Cruces</dt><dd>Mapa contra inventario (nombres, tipos, procesos que faltan en uno u otro) · proceso sin ejecutor · proceso con dos dueños · subproceso sin unidad en la estructura vigente.</dd>
+  <dt>IA</dt><dd>Asigna cada función de las descripciones de cargo a un subproceso para armar la matriz dueño/ejecutor. Ahí aparecen los dobles dueños; por ejemplo, la gestión de la demanda o la liquidación de comercios repartidas en varias gerencias.</dd>
+</dl>
+</div>
+
+<div class="card mod">
+<h3>D · Dotación y capacidad <span class="chip f2">F2</span> <span class="chip">F4</span></h3>
+<p>Personal por unidad y cargo (sin nombres ni montos), carga contra capacidad, rotación y vacantes.</p>
+<dl>
+  <dt>Importa</dt><dd>El Excel del conteo de personal (sigue pendiente), los estudios de capacity (B-8), rotación y vacantes (B-9).</dd>
+  <dt>Datos</dt><dd>Plaza autorizada, ocupada y vacante por cargo y unidad; estudio de capacity con parámetros explícitos (horas efectivas, regla de redondeo) y tareas con volumen y tiempo.</dd>
+  <dt>Cruces</dt><dd>Rotación calculada contra la declarada · vacantes contra egresos · personas requeridas según capacity contra las recomendadas · total contra el control de plantilla autorizada.</dd>
+  <dt>Sirve para</dt><dd>La estructura patrón con dotación aproximada por área y total (H2) y, junto con el módulo E, la pregunta guía 4: cuánto de la capacidad se consume en proyectos y cuánto en operación.</dd>
+</dl>
+</div>
+
+<div class="card mod">
+<h3>E · Cartera de proyectos y demanda <span class="chip f2">F2</span></h3>
+<dl>
+  <dt>Importa</dt><dd>Portafolio PMO (26 proyectos 2026 sin columna de estado; 56 previstos para 2027) y los 484 requerimientos de Gestión de la Demanda, el único documento que ya enlaza demanda con subproceso.</dd>
+  <dt>Datos</dt><dd>Proyecto, horizonte, unidad solicitante y unidades que aportan personal; requerimiento enlazado a subproceso.</dd>
+  <dt>Cruces</dt><dd>Proyectos vencidos sin cierre · unidades del portafolio 2027 que no existen en la estructura (posible reestructuración en curso) · concentración de demanda por VP.</dd>
+</dl>
+</div>
+
+<div class="card mod">
+<h3>F · Gobierno y decisiones <span class="chip f2">F2</span></h3>
+<dl>
+  <dt>Importa</dt><dd>Comités (A-3) y matriz de firmas autorizadas (A-4).</dd>
+  <dt>Datos</dt><dd>Comité (tipo, estado, presidente, secretario y miembros por cargo); nivel de aprobación por monto y cargo, acumulativo.</dd>
+  <dt>Cruces</dt><dd>Comités con miembros o presidentes que no existen en la estructura vigente · comités suprimidos que se siguen citando · cargos con firma que no están en el catálogo.</dd>
+  <dt>Sirve para</dt><dd>El bloque «control y toma de decisiones» del informe y la pregunta guía 2: dónde se toman hoy las decisiones.</dd>
+</dl>
+</div>
+
+<div class="card mod">
+<h3>G · Indicadores <span class="chip">F2</span></h3>
+<dl>
+  <dt>Importa</dt><dd>Indicadores estratégicos (19) y de gestión (unos 113, en 15 unidades).</dd>
+  <dt>Datos</dt><dd>Indicador con unidad, proceso, fórmula, meta, frecuencia y responsable. Los campos faltantes quedan marcados como pendientes.</dd>
+  <dt>Automático</dt><dd>Lo que falta se convierte en solicitudes al cliente con el módulo que ya existe (Documentos → solicitudes del portal).</dd>
+</dl>
+</div>
+
+<div class="card mod">
+<h3>H · Referentes y marco normativo <span class="chip">F2/F3</span></h3>
+<dl>
+  <dt>Por qué</dt><dd>La metodología usa el benchmark en las entrevistas, en el informe (bloque 4) y en las alternativas de la fase 2, con consolidado en la semana 6 (11 al 15 de enero), y hoy no tiene dónde vivir en la plataforma.</dd>
+  <dt>Datos</dt><dd>Referente, dato con su fuente y estado de verificación, patrón confirmado o descartado; condicionantes normativos (ubicación, reporte, separación de funciones) como reglas que luego se comprueban sobre cada escenario propuesto.</dd>
+  <dt>Regla</dt><dd>Un referente no cuenta como evidencia de un hallazgo: contextualiza, no prueba.</dd>
+</dl>
+</div>
+
+<div class="card mod">
+<h3>I · Normativa del cliente <span class="chip">F2</span></h3>
+<dl>
+  <dt>Importa</dt><dd>El listado de documentos C-3: 925 documentos, el 27 % con más de 5 años y 33 códigos duplicados. No hay ningún manual de organización registrado.</dd>
+  <dt>Por qué aparte</dt><dd>Es la biblioteca normativa del cliente, distinta de los documentos del proyecto. Permite citar la norma vigente que aplica a cada proceso o unidad y detectar normas vencidas.</dd>
+</dl>
+</div>
+
+<div class="card">
+<h3>Mejoras al módulo Documentos que ya existe</h3>
+<ul>
+  <li>Extracción automática del texto al subir, incluso dentro de los zip, con detección de temporales y duplicados por contenido.</li>
+  <li>Clasificación del documento hacia su módulo (estructura, cargos, procesos…) y estado «importado / por importar».</li>
+  <li>Citas documentales con página, para que los cruces y los hallazgos apunten al lugar exacto.</li>
+</ul>
+</div>
+
+<h2>4. Orden y calendario sugeridos</h2>
+<p>La ventana de F2 va del 14 de diciembre al 8 de enero, y el informe diagnóstico (H1) es el 29 de enero. Proponemos este orden:</p>
+<div class="card tabla">
+<table>
+<thead><tr><th>Bloque</th><th>Qué</th><th>Depende de</th></tr></thead>
+<tbody>
+<tr><td><b>1</b> · esta semana</td><td>Catálogo de unidades con alias · importador del organigrama vigente · fichas del manual de organización · motor de cruces básico con bandeja de alertas</td><td>Acordar que B-1 es la fuente que manda</td></tr>
+<tr><td><b>2</b></td><td>Importador de las 306 descripciones de cargo · niveles B-5 · cruces de cargos</td><td>Bloque 1</td></tr>
+<tr><td><b>3</b></td><td>Procesos (mapa e inventario) · matriz dueño/ejecutor · comités y firmas</td><td>Bloques 1 y 2; la matriz con IA necesita la API key</td></tr>
+<tr><td><b>4</b> · enero</td><td>Dotación y capacity · cartera y demanda · indicadores · referentes y marco normativo</td><td>Excel del conteo de personal</td></tr>
+<tr><td><b>5</b></td><td>Constructor del informe en los 4 bloques de la metodología, alimentado por los módulos anteriores</td><td>Mapeo acordado de secciones</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>5. Decisiones que necesitamos</h2>
+<div class="card">
+<ol>
+  <li><b>Fuente que manda en estructura:</b> proponemos el organigrama B-1 (septiembre 2026), con el resto como contraste.</li>
+  <li><b>Excel del conteo de personal:</b> sin él, el módulo de dotación no arranca.</li>
+  <li><b>H1: ¿el comité recibe o valida el diagnóstico?</b> El abordaje dice «recibe» y el plan lo trató como validación por secciones. Cambia la urgencia del portal de validación.</li>
+  <li><b>Preguntas guía:</b> cargar las 4 oficiales del abordaje en lugar de las 10 reconstruidas.</li>
+  <li><b>Los 5 criterios de diseño</b> de la fase 2 (rendición de cuentas, eficiencia, innovación, agilidad, capacidad para proyectos) como catálogo del proyecto, en lugar de los 7 principios heredados.</li>
+  <li><b>API key de Anthropic</b> para los procesos con IA (minutas, resumen general, lectura de organigramas, matriz dueño/ejecutor).</li>
+</ol>
+</div>
+
+<h2>6. Alertas para el equipo</h2>
+<div class="card alerta">
+<ul>
+  <li><b>El guion de entrevistas, marcado como confidencial, está publicado sin inicio de sesión</b> en <code>/guion-entrevistas</code>. Cualquiera con el enlace ve unidades, plantillas y prioridades.</li>
+  <li><b>Unas 72 descripciones de cargo de gerentes y VP</b> dicen gestionar riesgos «de la Vicepresidencia de Consultoría Jurídica». Es el primer comentario que haría el cliente si lo citamos sin advertirlo.</li>
+  <li><b>Adscripciones contradictorias:</b> Cuentas por Cobrar aparece bajo Contabilidad en el inventario de procesos y bajo Tesorería en vacantes y requerimientos; la gestión estratégica tiene dueños distintos según el documento.</li>
+  <li><b>Rotación:</b> 6,12 % calculado frente al 2,5 % declarado en los indicadores.</li>
+  <li><b>Temas sensibles en las descripciones:</b> una ubica al VP de Estrategia y Eficiencia Digital como suplente del Presidente con firma delegada; una función de comunicaciones nombra un programa asociado a una figura política. El traslado del Oficial de Cumplimiento de la Junta a la Presidencia también es sensible desde lo regulatorio.</li>
+  <li><b>El listado de documentos C-3</b> tiene hojas con nombres de personas y fórmulas rotas: no debe salir en ningún material.</li>
+  <li><b>Todo lo estructural del cliente está en borrador</b> (manual de organización y manual de cargos sin firma): los hallazgos deben citarlo como borrador.</li>
+</ul>
+</div>
+<div class="card aviso">
+<p><b>Sobre las minutas de entrevistas:</b> el resumen de CCC-E03 (Talento Humano) es copia exacta del de CCC-E02 (Comercial) y hay que reescribirlo. Las minutas manuales mencionan por nombre a los entrevistados; desde hoy la plataforma los oculta en pantalla según la configuración del proyecto.</p>
+</div>
+
+<p class="nota">Fuente: lectura completa de los 355 documentos cargados en el proyecto al 14-dic-2026, hecha por partes y consolidada. Las fichas por documento, los inventarios de cargos y las 24 alertas de procesos quedan como notas de trabajo del equipo.</p>
+</main>
+</body>
+</html>

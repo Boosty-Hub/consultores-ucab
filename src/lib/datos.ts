@@ -13,6 +13,8 @@ export type Proyecto = {
   config: {
     ia_habilitada?: boolean; atribucion_citas?: string; dimensiones?: string[]; etiquetas_dimension?: Record<string, string>;
     pausas?: { desde: string; hasta: string }[]; entregable_1?: string; bloques?: Record<string, string>;
+    /** Oculta en pantalla los nombres de personas (diccionario del proyecto y equipo). No altera la base. Por defecto, sí. */
+    ocultar_nombres?: boolean;
   };
   tipo: string[];
   inicio: string | null;

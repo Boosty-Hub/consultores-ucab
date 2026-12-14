@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Aviso } from "@/components/Aviso";
 import { Chip } from "@/components/ui";
 import { Medidor } from "@/components/datos";
+import { mascaraDe } from "@/lib/nombres";
 import { supa } from "@/lib/supabase/server";
 import { efectivo, filtrosDe } from "@/lib/filtros";
 import { ESTADOS_ENTREVISTA, NIVELES, diaCaracas, fechaCorta, proyectoPorCodigo, rolEnProyecto } from "@/lib/datos";
@@ -64,7 +65,7 @@ export default async function Entrevistas({ params, searchParams }: PageProps<"/
     ]);
     const c = cobDe(e.id, e.guion_id);
     const pendientes = c.qs.filter((qq) => c.cs.find((x) => x.pregunta_id === qq.id)?.estado !== "cubierta");
-    const resumen = (min?.contenido as { resumen?: string } | undefined)?.resumen;
+    const resumen = (await mascaraDe(p))((min?.contenido as { resumen?: string } | undefined)?.resumen);
     const guion = (guiones ?? []).find((x) => x.id === e.guion_id);
     panel = (
       <aside className="card panel-lateral flex flex-col gap-3 p-4" aria-label={`Detalle de ${e.codigo}`}>
@@ -116,7 +117,8 @@ export default async function Entrevistas({ params, searchParams }: PageProps<"/
           <Link href={q({ estado: "" })}><Chip tono={!estado ? "acc" : "muted"}>Todas · {todas.filter((x) => !area || (area === "sin" ? !x.area_id : x.area_id === area)).length}</Chip></Link>
           {Object.entries(ESTADOS_ENTREVISTA).map(([k, v]) => { const n = conteo(k); return n ? <Link key={k} href={q({ estado: estado === k ? "" : k })}><Chip tono={estado === k ? "acc" : v.tono}>{v.label} · {n}</Chip></Link> : null; })}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {veEvidencia && <Link href={`${base}/resumen`} className="btn-ghost py-1.5">Resumen general</Link>}
           <div className="inline-flex overflow-hidden rounded-lg border border-line text-sm">
             <Link href={q({ vista: "" })} className={`px-3 py-1.5 ${vista === "tabla" ? "bg-accent text-white" : ""}`}>Tabla</Link>
             <Link href={q({ vista: "tablero", sel: "" })} className={`px-3 py-1.5 ${vista === "tablero" ? "bg-accent text-white" : ""}`}>Tablero</Link>

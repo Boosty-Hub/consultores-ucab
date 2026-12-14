@@ -9,7 +9,17 @@ async function sha256(buf: ArrayBuffer) {
   return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-export function CargaJson({ entrevistaId, proyectoId, ruta }: { entrevistaId: string; proyectoId: string; ruta: string }) {
+const EXTENSIONES = ["json", "txt", "md", "docx", "vtt", "srt"];
+const TIPOS: Record<string, string> = {
+  json: "application/json",
+  txt: "text/plain",
+  md: "text/plain",
+  vtt: "text/vtt",
+  srt: "text/plain",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+};
+
+export function CargaTranscripcion({ entrevistaId, proyectoId, ruta }: { entrevistaId: string; proyectoId: string; ruta: string }) {
   const [archivo, setArchivo] = useState<File | null>(null);
   const [estado, setEstado] = useState<string | null>(null);
   const [res, setRes] = useState<ResultadoIngesta | null>(null);
@@ -22,10 +32,17 @@ export function CargaJson({ entrevistaId, proyectoId, ruta }: { entrevistaId: st
     setEstado("Leyendo el archivo…");
     const buf = await archivo.arrayBuffer();
     const hash = await sha256(buf);
-    const path = `${proyectoId}/${entrevistaId}/${hash}.json`;
+    const ext = (archivo.name.toLowerCase().split(".").pop() ?? "").replace(/[^a-z0-9]/g, "");
+    if (!EXTENSIONES.includes(ext)) {
+      setEstado(null);
+      setRes({ ok: false, error: "Formato no admitido. Usa el JSON de Fireflies o una transcripción en .txt, .docx, .vtt o .srt." });
+      return;
+    }
+    const tipo = TIPOS[ext] ?? "application/octet-stream";
+    const path = `${proyectoId}/${entrevistaId}/${hash}.${ext}`;
     setEstado("Subiendo al almacenamiento privado…");
     const s = supaNavegador();
-    const { error } = await s.storage.from("evidencia").upload(path, new Blob([buf], { type: "application/json" }), { upsert: true, contentType: "application/json" });
+    const { error } = await s.storage.from("evidencia").upload(path, new Blob([buf], { type: tipo }), { upsert: true, contentType: tipo });
     if (error) {
       setEstado(null);
       setRes({ ok: false, error: `No se pudo subir: ${error.message}` });
@@ -46,7 +63,7 @@ export function CargaJson({ entrevistaId, proyectoId, ruta }: { entrevistaId: st
         <input
           id="archivo"
           type="file"
-          accept="application/json,.json"
+          accept=".json,.txt,.docx,.vtt,.srt,application/json,text/plain"
           onChange={(e) => setArchivo(e.target.files?.[0] ?? null)}
           className="text-sm file:mr-3 file:rounded-lg file:border file:border-line file:bg-surface file:px-3 file:py-1.5 file:text-sm"
         />
@@ -63,7 +80,7 @@ export function CargaJson({ entrevistaId, proyectoId, ruta }: { entrevistaId: st
           <p className="mt-1 text-xs">No se gastó IA. Corrige y vuelve a subir.</p>
         </div>
       )}
-      {res?.ok && <div className="rounded-lg bg-ok-soft p-3 text-sm text-ok">Transcripción válida. Ahora indica quién es quién.</div>}
+      {res?.ok && <div className="rounded-lg bg-ok-soft p-3 text-sm text-ok">Transcripción válida. Ahora indica quién es quién y procésala.</div>}
     </div>
   );
 }

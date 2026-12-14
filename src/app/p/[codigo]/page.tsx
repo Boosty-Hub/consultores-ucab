@@ -10,7 +10,7 @@ type Alerta = { tono: "bad" | "warn" | "info"; titulo: string; detalle?: string;
 
 const ACCIONES: Record<string, string> = {
   crear: "creó una entrevista", subir_documento: "subió un documento", descargar_documento: "descargó un documento",
-  minuta_ia: "generó una minuta con IA", minuta_manual: "abrió una minuta manual", revisar_minuta: "revisó una minuta", mapa_hablantes: "mapeó hablantes",
+  minuta_ia: "procesó una transcripción con IA", minuta_ia_sin_clave: "intentó procesar con IA (falta la clave)", sintesis_ia: "generó el resumen general con IA", sintesis_ia_sin_clave: "intentó el resumen general con IA (falta la clave)", sintesis_revisada: "revisó el resumen general", minuta_manual: "abrió una minuta manual", revisar_minuta: "revisó una minuta", mapa_hablantes: "mapeó hablantes",
   crear_hallazgo: "registró un hallazgo", promover_hallazgo: "llevó un hallazgo al banco", hallazgo_validado: "validó un hallazgo", hallazgo_descartado: "descartó un hallazgo",
   hallazgo_fusionado: "fusionó hallazgos", editar_hallazgo: "editó un hallazgo", estado_requerimiento: "cambió un requerimiento", agregar_requerimientos: "agregó requerimientos",
   sesion_semanal: "actualizó la sesión semanal", crear_hito: "agregó un hito", editar_hito: "actualizó un hito", cobertura_entrevista: "marcó cobertura de preguntas",

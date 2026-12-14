@@ -94,7 +94,7 @@ export async function Shell({ children, proyecto }: Props) {
     );
 
     paleta.push(
-      ...[["Panorama", ""], ["Calendario", "/calendario"], ["Entrevistas", "/entrevistas"], ["Documentos", "/documentos"], ["Guiones", "/guiones"], ...(veEvidencia ? [["Hallazgos", "/hallazgos"]] : []), ["Preguntas guía", "/preguntas"], ["Áreas 360°", "/areas"], ["Ficha del proyecto", "/ficha"]]
+      ...[["Panorama", ""], ["Calendario", "/calendario"], ["Entrevistas", "/entrevistas"], ...(veEvidencia ? [["Resumen general de entrevistas", "/entrevistas/resumen"]] : []), ["Documentos", "/documentos"], ["Guiones", "/guiones"], ...(veEvidencia ? [["Hallazgos", "/hallazgos"]] : []), ["Preguntas guía", "/preguntas"], ["Áreas 360°", "/areas"], ["Ficha del proyecto", "/ficha"]]
         .map(([l, r]) => ({ grupo: "Ir a", label: `${l} · ${p.codigo}`, href: `${base}${r}` })),
       { grupo: "Acciones", label: "Nueva entrevista", href: `${base}/entrevistas?nuevo=1` },
       ...(veEvidencia ? [{ grupo: "Acciones", label: "Registrar hallazgo", href: `${base}/hallazgos?nuevo=1` }] : []),
@@ -152,7 +152,7 @@ export async function Shell({ children, proyecto }: Props) {
       <Menu grupos={grupos} cabecera={cabecera} />
       <div className="app-main">
         <header className="topbar">
-          <div className="min-w-0 flex-1">{estado}</div>
+          <div className="topbar-estado min-w-0 flex-1">{estado}</div>
           {filtros}
           <Link href="/cuenta" className="hidden text-right text-sm leading-tight hover:text-accent lg:block">
             <span className="block">{yo?.nombre}</span>

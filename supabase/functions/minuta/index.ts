@@ -91,11 +91,11 @@ function verificar(m: MinutaT, segs: Seg[], vetado: string[], nombres: string[])
     const re = new RegExp(escaparRegex(v), "gi");
     if (re.test(texto)) { alertas.push(`vocabulario vetado: «${v}»`); texto = texto.replace(re, "[revisar redacción]"); }
   }
+  // Los nombres no se reemplazan aquí: las citas deben coincidir con la transcripción guardada. La pantalla los oculta
+  // si el proyecto lo pide (config.ocultar_nombres). Solo se avisa.
   for (const n of nombres) {
-    for (const parte of [n, ...n.split(/\s+/).filter((p) => p.length >= 4)]) {
-      const re = new RegExp(`(?<![\\p{L}])${escaparRegex(parte)}(?![\\p{L}])`, "giu");
-      if (re.test(texto)) { alertas.push(`nombre detectado y reemplazado`); texto = texto.replace(re, "[Persona]"); }
-    }
+    const re = new RegExp(`(?<![\\p{L}])${escaparRegex(n)}(?![\\p{L}])`, "iu");
+    if (n.length >= 3 && re.test(texto)) alertas.push("la minuta menciona nombres de personas");
   }
   return { minuta: JSON.parse(texto) as MinutaT, verificacion: { citas: resultado, alertas: [...new Set(alertas)] } };
 }
@@ -166,7 +166,9 @@ async function procesar(minutaId: string) {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
-    const { minuta_id } = await req.json();
+    const { minuta_id, comprobar } = await req.json();
+    // Consulta sin efectos: ¿está configurada la IA? La plataforma pregunta antes de crear una versión de minuta.
+    if (comprobar) return new Response(JSON.stringify({ ia: !!Deno.env.get("ANTHROPIC_API_KEY") }), { status: 200, headers: { ...cors, "Content-Type": "application/json" } });
     if (!minuta_id) return new Response(JSON.stringify({ error: "minuta_id requerido" }), { status: 400, headers: cors });
     // Autorización: el usuario debe poder leer la minuta con su propia sesión (RLS).
     const usuario = createClient(URL, ANON, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } }, auth: { persistSession: false } });

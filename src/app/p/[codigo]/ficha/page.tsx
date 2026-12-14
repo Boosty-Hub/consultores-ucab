@@ -1,6 +1,7 @@
 import { Aviso } from "@/components/Aviso";
 import { Chip, Seccion } from "@/components/ui";
 import { ATRIBUCION_CITAS, BLOQUES, DIMENSIONES, ESTADOS_PROYECTO, TIPOS_PROYECTO, bloquesDe, dimensionesDe, etiquetaDimension, proyectoPorCodigo, rolEnProyecto } from "@/lib/datos";
+import { ocultaNombres } from "@/lib/nombres";
 import { supa } from "@/lib/supabase/server";
 import { agregarArea, copiarPlantillas, editarFicha, eliminarArea } from "./actions";
 
@@ -18,11 +19,13 @@ export default async function Ficha({ params, searchParams }: PageProps<"/p/[cod
   const rol = await rolEnProyecto(p.id);
   const esPm = rol === "socio_admin" || rol === "pm";
   const s = await supa();
-  const [{ data: areas }, { data: ents }, { data: otros }] = await Promise.all([
+  const [{ data: areas }, { data: ents }, { data: otros }, { data: dic }] = await Promise.all([
     s.schema("core").from("area").select("id, codigo, nombre, orden").eq("proyecto_id", p.id).order("orden").order("codigo"),
     s.schema("evidencia").from("entrevista").select("area_id").eq("proyecto_id", p.id),
     s.schema("core").from("proyecto").select("id, codigo, nombre").neq("id", p.id).order("codigo"),
+    s.schema("evidencia").from("diccionario_nombre").select("termino").eq("proyecto_id", p.id).order("termino"),
   ]);
+  const oculta = ocultaNombres(p);
   const ruta = `/p/${p.codigo}/ficha`;
   const dims = dimensionesDe(p);
   const propias = dims.filter((d) => !(d in DIMENSIONES));
@@ -73,6 +76,14 @@ export default async function Ficha({ params, searchParams }: PageProps<"/p/[cod
                   {Object.entries(ATRIBUCION_CITAS).map(([k, v]) => <label key={k} className="flex items-center gap-2 text-sm"><input type="radio" name="atribucion" value={k} defaultChecked={(p.config.atribucion_citas ?? "codigo") === k} /> {v.label} <span className="text-xs text-muted">{v.ejemplo}</span></label>)}
                 </fieldset>
                 <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="ia" defaultChecked={p.config.ia_habilitada !== false} /> IA habilitada en este proyecto</label>
+                <fieldset className="flex flex-col gap-1.5 rounded-lg border border-line p-3">
+                  <legend className="px-1 text-sm font-medium">Nombres de personas</legend>
+                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="ocultar_nombres" defaultChecked={oculta} /> Ocultar en pantalla los nombres de personas</label>
+                  <span className="text-xs text-muted">Solo cambia lo que se ve: la base guarda el texto original. Se reemplazan por [Persona] los nombres de esta lista y por [Consultor] los del equipo. Los nombres de los hablantes de cada transcripción se agregan solos.</span>
+                  <label className="flex flex-col gap-1.5 text-sm font-medium">Nombres a ocultar <span className="text-xs font-normal text-muted">Uno por línea (nombre completo; también se ocultan sus partes de 4 letras o más)</span>
+                    <textarea name="nombres_ocultos" defaultValue={(dic ?? []).map((d) => d.termino).join("\n")} rows={4} className="input font-normal" />
+                  </label>
+                </fieldset>
                 <label className="flex flex-col gap-1.5 text-sm font-medium">Pausas <span className="text-xs font-normal text-muted">Una por línea: AAAA-MM-DD a AAAA-MM-DD</span>
                   <textarea name="pausas" defaultValue={(p.config.pausas ?? []).map((x) => `${x.desde} a ${x.hasta}`).join("\n")} rows={2} className="input font-mono font-normal" />
                 </label>
@@ -104,6 +115,7 @@ export default async function Ficha({ params, searchParams }: PageProps<"/p/[cod
               </div>
               <div className="flex flex-wrap gap-2 text-xs">
                 <Chip tono={p.config.ia_habilitada ? "ok" : "muted"}>IA {p.config.ia_habilitada ? "habilitada" : "apagada"}</Chip>
+                <Chip tono={oculta ? "info" : "muted"}>{oculta ? "Nombres ocultos en pantalla" : "Nombres visibles"}</Chip>
                 <Chip tono="acc">{ATRIBUCION_CITAS[p.config.atribucion_citas ?? "codigo"]?.label}</Chip>
                 {dims.map((d) => <Chip key={d}>{etiquetaDimension(d, p)}</Chip>)}
               </div>

@@ -50,6 +50,7 @@ export async function crearProyecto(form: FormData) {
     tipo: form.getAll("tipo").map(String).filter((t) => t in TIPOS_PROYECTO), inicio, fin, estado: "activo",
     config: {
       ia_habilitada: form.get("ia") === "on",
+      ocultar_nombres: form.get("ocultar_nombres") === "on",
       atribucion_citas: atribucion in ATRIBUCION_CITAS ? atribucion : "codigo",
       dimensiones: dims,
       ...(Object.keys(etiquetas).length ? { etiquetas_dimension: etiquetas } : {}),

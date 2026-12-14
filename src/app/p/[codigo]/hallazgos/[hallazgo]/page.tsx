@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Aviso } from "@/components/Aviso";
 import { Chip, Seccion } from "@/components/ui";
+import { mascaraDe } from "@/lib/nombres";
 import { supa } from "@/lib/supabase/server";
 import { ESTADOS_HALLAZGO, IMPACTOS, TIPOS_HALLAZGO, dimensionesDe, etiquetaDimension, proyectoPorCodigo, rolEnProyecto } from "@/lib/datos";
 import { catalogosEvidencia, type HallazgoFila } from "@/lib/evidencia";
@@ -14,6 +15,7 @@ export default async function Hallazgo({ params, searchParams }: PageProps<"/p/[
   const { codigo, hallazgo: id } = await params;
   const sp = await searchParams;
   const p = await proyectoPorCodigo(codigo);
+  const mascara = await mascaraDe(p);
   const rol = await rolEnProyecto(p.id);
   if (rol === "coordinacion") notFound();
   const esPm = rol === "socio_admin" || rol === "pm";
@@ -48,7 +50,7 @@ export default async function Hallazgo({ params, searchParams }: PageProps<"/p/[
           {h.origen === "ia" && <Chip tono="info">Propuesto por la IA</Chip>}
           {h.sensible && <Chip tono="bad">Sensible</Chip>}
         </div>
-        <h2 className="font-display text-xl font-semibold">{h.titulo}</h2>
+        <h2 className="font-display text-xl font-semibold">{mascara(h.titulo)}</h2>
         <p className="text-xs text-muted">
           Creado {fechaHora(h.creado_en)}{h.validado_en ? ` · validado ${fechaHora(h.validado_en)}` : ""}
           {h.estado === "descartado" && h.motivo_descarte ? ` · descartado: ${h.motivo_descarte}` : ""}
@@ -81,9 +83,9 @@ export default async function Hallazgo({ params, searchParams }: PageProps<"/p/[
                         </>
                       )}
                     </div>
-                    <blockquote className="border-l-2 border-accent pl-3 text-sm">«{f.cita_textual}»</blockquote>
+                    <blockquote className="border-l-2 border-accent pl-3 text-sm">«{mascara(f.cita_textual)}»</blockquote>
                     {seg && !f.cita_verificada && (
-                      <p className="rounded-md bg-surface-2 p-2 text-xs text-muted"><span className="font-mono">{seg.hablante}:</span> {seg.texto}</p>
+                      <p className="rounded-md bg-surface-2 p-2 text-xs text-muted"><span className="font-mono">{seg.hablante}:</span> {mascara(seg.texto)}</p>
                     )}
                     {(fuentes?.length ?? 0) > 1 && (
                       <form action={eliminarFuente} className="self-end">

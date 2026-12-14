@@ -76,6 +76,7 @@ export async function editarFicha(form: FormData) {
     etiquetas_dimension: Object.fromEntries(Object.entries(etiquetas).filter(([k]) => dims.includes(k))),
     atribucion_citas: atribucion in ATRIBUCION_CITAS ? atribucion : config.atribucion_citas,
     ia_habilitada: form.get("ia") === "on",
+    ocultar_nombres: form.get("ocultar_nombres") === "on",
     pausas,
     bloques,
   });
@@ -93,6 +94,16 @@ export async function editarFicha(form: FormData) {
     config,
   }).eq("id", id);
   if (error) volver(ruta, "error", mensajeError(error));
+  // Nombres a ocultar: la lista del formulario reemplaza al diccionario del proyecto.
+  if (form.has("nombres_ocultos")) {
+    const ev = s.schema("evidencia");
+    const quiero = [...new Set(lineas(texto(form, "nombres_ocultos")).filter((x) => x.length >= 3))];
+    const { data: hay } = await ev.from("diccionario_nombre").select("id, termino").eq("proyecto_id", id);
+    const sobran = (hay ?? []).filter((h) => !quiero.some((q) => q.toLowerCase() === h.termino.toLowerCase())).map((h) => h.id);
+    if (sobran.length) await ev.from("diccionario_nombre").delete().in("id", sobran);
+    const nuevos = quiero.filter((q) => !(hay ?? []).some((h) => h.termino.toLowerCase() === q.toLowerCase()));
+    if (nuevos.length) await ev.from("diccionario_nombre").insert(nuevos.map((t) => ({ proyecto_id: id, termino: t, reemplazo: "[Persona]" })) as never);
+  }
   await auditar(id, "editar_ficha", "proyecto", id);
   revalidatePath(ruta);
   volver(ruta, "ok", "Ficha guardada. Si cambiaste pausas o fechas, regenera las semanas en Calendario.");

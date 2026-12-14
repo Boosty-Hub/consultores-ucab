@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Aviso } from "@/components/Aviso";
 import { Chip, Kpi, Seccion } from "@/components/ui";
 import { Fuerza } from "@/components/datos";
+import { mascaraDe } from "@/lib/nombres";
 import { supa } from "@/lib/supabase/server";
 import { efectivo, filtrosDe } from "@/lib/filtros";
 import { ESTADOS_HALLAZGO, IMPACTOS, TIPOS_HALLAZGO, dimensionesDe, etiquetaDimension, proyectoPorCodigo, rolEnProyecto } from "@/lib/datos";
@@ -14,6 +15,7 @@ export default async function Hallazgos({ params, searchParams }: PageProps<"/p/
   const { codigo } = await params;
   const sp = await searchParams;
   const p = await proyectoPorCodigo(codigo);
+  const mascara = await mascaraDe(p);
   const rol = await rolEnProyecto(p.id);
   if (rol === "coordinacion") {
     return <div className="card p-6 text-sm text-muted">El banco de hallazgos contiene citas de entrevistas: tu rol (coordinación) no tiene acceso.</div>;
@@ -160,7 +162,7 @@ export default async function Hallazgos({ params, searchParams }: PageProps<"/p/
                     {h.sensible && <Chip tono="bad">Sensible</Chip>}
                     {h.origen === "ia" && <Chip tono="info">IA</Chip>}
                   </span>
-                  <span className="font-medium">{h.titulo}</span>
+                  <span className="font-medium">{mascara(h.titulo)}</span>
                   <span className="flex flex-wrap gap-3 text-xs text-muted">
                     {sinVerificar > 0 && <span className="text-warn">{sinVerificar} cita(s) sin verificar</span>}
                     <span>{npg ? `${npg} pregunta(s) guía` : "Sin pregunta guía"}</span>
@@ -185,12 +187,12 @@ export default async function Hallazgos({ params, searchParams }: PageProps<"/p/
               {sel.area_id && <Chip>{areaDe.get(sel.area_id)?.codigo}</Chip>}
               <span className="ml-auto"><Fuerza entrevistas={fz.entrevistas} documentos={fz.documentos} /></span>
             </div>
-            <h3 className="font-display text-base font-semibold">{sel.titulo}</h3>
+            <h3 className="font-display text-base font-semibold">{mascara(sel.titulo)}</h3>
             {sel.enunciado && <p className="text-sm text-muted">{sel.enunciado}</p>}
             <div className="flex flex-col gap-2">
               {fz.fs.map((x, i) => (
                 <blockquote key={i} className="border-l-2 border-accent pl-3 text-sm">
-                  «{x.cita_textual}»
+                  «{mascara(x.cita_textual)}»
                   <span className="mt-1 block font-mono text-xs text-muted">
                     {x.entrevista_id ? `${entDe.get(x.entrevista_id)?.codigo ?? "Entrevista"} · ${mmss(x.t_inicio_s ?? 0)}` : `${docDe.get(x.documento_id ?? "")?.titulo ?? "Documento"} · ${x.pagina ? `pág. ${x.pagina}` : x.ubicacion}`}
                     {x.tipo === "entrevista" && <span className={x.cita_verificada ? "text-ok" : "text-warn"}> · {x.cita_verificada ? "verificada" : "no aparece tal cual"}</span>}
