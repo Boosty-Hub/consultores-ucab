@@ -50,3 +50,58 @@ export function rutaDe(u: Unidad, porId: Map<string, Unidad>) {
   while (cur && n++ < 30) { partes.unshift(cur.nombre); cur = cur.padre_id ? porId.get(cur.padre_id) : undefined; }
   return partes;
 }
+
+// Abreviaturas y palabras vacías de los nombres de unidad en español. Son convenciones de la lengua, no de un cliente.
+const ABREVIATURAS: Record<string, string> = {
+  vp: "vicepresidencia", vpe: "vicepresidencia ejecutiva", gcia: "gerencia", ger: "gerencia", gte: "gerencia",
+  coord: "coordinacion", dir: "direccion", dpto: "departamento", depto: "departamento", dept: "departamento",
+};
+const VACIAS = new Set(["de", "la", "del", "y", "el", "los", "las", "en", "para", "a", "e", "al"]);
+
+/** Llave de comparación: normalizado, abreviaturas expandidas, sin palabras vacías. «VP. Tecnología de Información» ≈ «Vicepresidencia de Tecnología de la Información». */
+export function llaveUnidad(t: string) {
+  return normalizar(t).split(" ").map((w) => ABREVIATURAS[w] ?? w).join(" ").split(" ").filter((w) => w && !VACIAS.has(w))
+    .map((w) => (w.length > 5 && /[lnrd]es$/.test(w) ? w.slice(0, -2) : w.length > 4 && w.endsWith("s") ? w.slice(0, -1) : w)) // singular aproximado
+    .join(" ");
+}
+
+/**
+ * Parecido entre dos llaves (0 a 1). Pesa más que las palabras del texto buscado estén en el candidato
+ * («Gerencia Certificación Medios de Pago» → «Gerencia de Gestión de Certificación de Medios de Pago»).
+ */
+export function parecidoLlaves(a: string, b: string) {
+  const A = new Set(a.split(" ").filter(Boolean)), B = new Set(b.split(" ").filter(Boolean));
+  if (!A.size || !B.size) return 0;
+  let comun = 0;
+  for (const w of A) if (B.has(w)) comun++;
+  return 0.6 * (comun / A.size) + 0.4 * (comun / B.size);
+}
+
+/**
+ * Resolución de nombres de unidad en memoria (para importar muchos documentos sin una consulta por nombre).
+ * `exacta` reconoce por nombre oficial o alias; `sugerir` propone la más parecida para la bandeja (no asigna sola).
+ */
+export function resolutorUnidades(unidades: { id: string; nombre: string; activa?: boolean }[], alias: { unidad_id: string; texto: string }[]) {
+  const porLlave = new Map<string, string | null>(); // null = ambigua (dos unidades con la misma llave)
+  const poner = (texto: string, id: string) => {
+    const k = llaveUnidad(texto);
+    if (!k) return;
+    const ya = porLlave.get(k);
+    porLlave.set(k, ya === undefined || ya === id ? id : null);
+  };
+  for (const u of unidades) if (u.activa !== false) poner(u.nombre, u.id);
+  for (const a of alias) poner(a.texto, a.unidad_id);
+  const candidatas = unidades.filter((u) => u.activa !== false).map((u) => ({ id: u.id, nombre: u.nombre, k: llaveUnidad(u.nombre) }));
+  return {
+    exacta(texto: string) { return porLlave.get(llaveUnidad(texto)) ?? null; },
+    sugerir(texto: string, minimo = 0.75) {
+      const k = llaveUnidad(texto);
+      let mejor: { id: string; nombre: string; puntaje: number } | null = null;
+      for (const c of candidatas) {
+        const puntaje = parecidoLlaves(k, c.k);
+        if (puntaje >= minimo && (!mejor || puntaje > mejor.puntaje)) mejor = { id: c.id, nombre: c.nombre, puntaje };
+      }
+      return mejor;
+    },
+  };
+}

@@ -208,3 +208,20 @@ export async function eliminarUnidad(form: FormData) {
   revalidatePath(lista);
   volver(lista, "ok", `Unidad «${data.nombre}» eliminada; sus dependientes quedaron sin superior.`);
 }
+
+/** Acepta de una vez todas las sugerencias de la bandeja (la unidad más parecida que propuso el importador). */
+export async function aceptarSugerencias(form: FormData) {
+  const { ruta, proyectoId } = base(form);
+  const s = await supa();
+  const { data } = await s.schema("org").from("alias_pendiente").select("id, sugerida_id").eq("proyecto_id", proyectoId).eq("estado", "pendiente").not("sugerida_id", "is", null);
+  let n = 0;
+  const errores: string[] = [];
+  for (const x of data ?? []) {
+    const { error } = await s.schema("org").rpc("asignar_pendiente", { p_pendiente: x.id, p_unidad: x.sugerida_id });
+    if (error) errores.push(mensajeError(error)); else n++;
+  }
+  await auditar(proyectoId, "alias_sugerencias", "proyecto", proyectoId, { aceptadas: n, errores: errores.length });
+  revalidatePath(ruta);
+  if (errores.length) volver(ruta, "error", `${n} aceptadas; ${errores.length} con error: ${errores[0]}`);
+  volver(ruta, "ok", `${n} sugerencia(s) aceptadas. Si hay cargos importados, usa «Volver a cruzar con Unidades» en Cargos.`);
+}

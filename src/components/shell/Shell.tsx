@@ -46,7 +46,7 @@ export async function Shell({ children, proyecto }: Props) {
     const veEvidencia = rol !== "coordinacion";
     const esPm = rol === "socio_admin" || rol === "pm";
     const hoy = hoyCaracas();
-    const [ents, reqs, hall, pgs, guiones, areas, semana, totalSemanas, fase, entrega, alertas, unidades] = await Promise.all([
+    const [ents, reqs, hall, pgs, guiones, areas, semana, totalSemanas, fase, entrega, alertas, unidades, cargos] = await Promise.all([
       s.schema("evidencia").from("entrevista").select("codigo, serie, area, estado").eq("proyecto_id", p.id).order("codigo"),
       s.schema("evidencia").from("requerimiento").select("estado").eq("proyecto_id", p.id),
       veEvidencia ? s.schema("evidencia").from("hallazgo").select("id, codigo, titulo, estado").eq("proyecto_id", p.id).order("numero", { ascending: false }).limit(400) : Promise.resolve({ data: [] as { id: string; codigo: string; titulo: string; estado: string }[] }),
@@ -59,6 +59,7 @@ export async function Shell({ children, proyecto }: Props) {
       s.schema("core").from("hito").select("titulo, fecha").eq("proyecto_id", p.id).eq("tipo", "entrega").gte("fecha", hoy).neq("estado", "cancelado").order("fecha").limit(1).maybeSingle(),
       veEvidencia ? s.schema("evidencia").from("alerta").select("id", { count: "exact", head: true }).eq("proyecto_id", p.id).eq("estado", "abierta") : Promise.resolve({ count: 0 }),
       s.schema("org").from("unidad").select("id", { count: "exact", head: true }).eq("proyecto_id", p.id).eq("activa", true),
+      s.schema("org").from("cargo").select("id", { count: "exact", head: true }).eq("proyecto_id", p.id).neq("estado", "descartado"),
     ]);
     const E = (ents.data ?? []).filter((e) => e.estado !== "cancelada");
     const porRevisar = E.filter((e) => e.estado === "minuta_borrador").length;
@@ -88,7 +89,7 @@ export async function Shell({ children, proyecto }: Props) {
         { href: `${base}/unidades`, label: "Unidades", cuenta: unidades.count || null },
         { href: "#", label: "Estructura", futuro: "F2" },
         { href: "#", label: "Procesos", futuro: "F2" },
-        { href: "#", label: "Cargos", futuro: "F4" },
+        { href: `${base}/cargos`, label: "Cargos", cuenta: cargos.count || null },
       ] },
       { titulo: "Entregables", items: [
         { href: "#", label: "Informe", futuro: "F3" },
@@ -98,7 +99,7 @@ export async function Shell({ children, proyecto }: Props) {
     );
 
     paleta.push(
-      ...[["Panorama", ""], ["Calendario", "/calendario"], ["Entrevistas", "/entrevistas"], ...(veEvidencia ? [["Resumen general de entrevistas", "/entrevistas/resumen"]] : []), ["Documentos", "/documentos"], ["Guiones", "/guiones"], ...(veEvidencia ? [["Hallazgos", "/hallazgos"]] : []), ["Preguntas guía", "/preguntas"], ["Áreas 360°", "/areas"], ...(veEvidencia ? [["Alertas de cruce", "/alertas"]] : []), ["Unidades", "/unidades"], ["Ficha del proyecto", "/ficha"], ["Catálogos", "/catalogos"]]
+      ...[["Panorama", ""], ["Calendario", "/calendario"], ["Entrevistas", "/entrevistas"], ...(veEvidencia ? [["Resumen general de entrevistas", "/entrevistas/resumen"]] : []), ["Documentos", "/documentos"], ["Guiones", "/guiones"], ...(veEvidencia ? [["Hallazgos", "/hallazgos"]] : []), ["Preguntas guía", "/preguntas"], ["Áreas 360°", "/areas"], ...(veEvidencia ? [["Alertas de cruce", "/alertas"]] : []), ["Unidades", "/unidades"], ["Cargos", "/cargos"], ["Importar descripciones de cargo", "/cargos/importar"], ["Ficha del proyecto", "/ficha"], ["Catálogos", "/catalogos"]]
         .map(([l, r]) => ({ grupo: "Ir a", label: `${l} · ${p.codigo}`, href: `${base}${r}` })),
       { grupo: "Acciones", label: "Nueva entrevista", href: `${base}/entrevistas?nuevo=1` },
       ...(veEvidencia ? [{ grupo: "Acciones", label: "Registrar hallazgo", href: `${base}/hallazgos?nuevo=1` }] : []),

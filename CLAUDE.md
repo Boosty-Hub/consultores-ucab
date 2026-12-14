@@ -11,7 +11,7 @@ Antes de trabajar, lee `docs/ESTADO.md` (dónde quedamos, decisiones D1–D14, b
 - **Nombres de personas**: las entrevistas se identifican por código (`CCC-E03`) y los hablantes de la transcripción se guardan como S1, S2… Desde el 14-dic-2026 el texto se guarda tal cual y la ocultación es de **presentación**: si `config.ocultar_nombres` no es `false`, la pantalla reemplaza los nombres del diccionario del proyecto (`evidencia.diccionario_nombre`, editable en la ficha) por [Persona] y los del equipo por [Consultor] (`mascaraDe()` / `enmascarar()` en `src/lib/nombres.ts`). Toda pantalla nueva que muestre texto de entrevistas, minutas, citas o síntesis debe pasar por la máscara.
 - **«Sin cita no hay hallazgo»**: crear hallazgos con `evidencia.crear_hallazgo()` (hallazgo y fuentes en una transacción).
 - **Auditoría**: cada acción relevante llama `auditoria.registrar` con el actor real.
-- **Configurable por proyecto**: listas metodológicas (tipos de unidad, niveles, bandas, criterios, secciones del informe…) van en `core.catalogo_proyecto`; reglas de cruce en `src/lib/reglas.ts` con su activación y umbral en `config.reglas_cruce`. Todo importador resuelve nombres de unidad con `org.resolver()` (deja lo desconocido en la bandeja).
+- **Configurable por proyecto**: listas metodológicas (tipos de unidad, niveles, bandas, criterios, secciones del informe…) van en `core.catalogo_proyecto`; reglas de cruce en `src/lib/reglas.ts` con su activación y umbral en `config.reglas_cruce`. Todo importador resuelve nombres de unidad con `org.resolver()` o `resolutorUnidades()` (`src/lib/unidades.ts`) y deja lo desconocido en la bandeja; las etiquetas de lectura de documentos van en `org.plantilla_importacion`, no en el código.
 - Español en la interfaz y la documentación; inglés solo en nombres técnicos.
 
 ## Migraciones
@@ -28,6 +28,7 @@ Después de cambiar funciones PL/pgSQL, probar con un usuario real de cada rol (
 - Fechas: comparar siempre en hora de Caracas (`hoyCaracas()`, `diaCaracas(iso)`), nunca cortar un ISO UTC.
 - Formularios con `defaultValue` que cambian tras una acción necesitan `key` dependiente del estado.
 - Edge Functions `minuta` y `sintesis`: `npx supabase@2 functions deploy <nombre> --project-ref jicshpyzkotlvmowsqft --use-api` (con `SUPABASE_ACCESS_TOKEN` del `.env.local`). Ambas aceptan `{ comprobar: true }` para saber si la IA tiene clave sin efectos.
+- Dentro de Next.js no cancelar el cuerpo de un `fetch` (`body.cancel()`): la petición queda colgada. Leerlo o no pedirlo. El lector de PDF (`unpdf`) va en `serverExternalPackages`.
 - El Netlify CLI de este equipo está logueado con otra cuenta: no desplegar desde la terminal.
 
 ## Verificación antes de publicar

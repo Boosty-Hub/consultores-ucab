@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { normalizar, type Unidad } from "@/lib/unidades";
+import { llaveUnidad, normalizar, type Unidad } from "@/lib/unidades";
 
 /**
  * Motor de cruces: reglas genéricas que comparan fuentes y producen alertas con su referencia.
@@ -7,7 +7,7 @@ import { normalizar, type Unidad } from "@/lib/unidades";
  * (core.proyecto.config.reglas_cruce = { clave: { activa, umbral } }).
  * Agregar una regla = agregar una entrada aquí; el resto (bandeja, configuración) la toma sola.
  */
-export type Referencia = { tipo: "unidad" | "entrevista" | "pendiente"; id: string; etiqueta: string };
+export type Referencia = { tipo: "unidad" | "entrevista" | "pendiente" | "cargo"; id: string; etiqueta: string };
 export type Caso = { clave: string; titulo: string; detalle?: string; referencias: Referencia[] };
 type Ctx = { s: SupabaseClient; proyectoId: string; umbral: number; cache: Map<string, unknown> };
 
@@ -27,6 +27,16 @@ async function unidades(c: Ctx) {
   }
   return (c.cache.get("unidades") as Unidad[]).filter((u) => u.activa);
 }
+
+type CargoR = { id: string; titulo: string; unidad_id: string | null; reporta_a_id: string | null; reporta_a_texto: string | null; proposito: string | null; funciones: string[]; huella: string };
+async function cargos(c: Ctx) {
+  if (!c.cache.has("cargos")) {
+    const { data } = await c.s.schema("org").from("cargo").select("id, titulo, unidad_id, reporta_a_id, reporta_a_texto, proposito, funciones, huella").eq("proyecto_id", c.proyectoId).neq("estado", "descartado").limit(5000);
+    c.cache.set("cargos", (data ?? []) as CargoR[]);
+  }
+  return c.cache.get("cargos") as CargoR[];
+}
+const refCargo = (x: { id: string; titulo: string }): Referencia => ({ tipo: "cargo", id: x.id, etiqueta: x.titulo });
 
 type Minuta = { entrevista_id: string; version: number; estado: string; contenido: { resumen?: string } | null };
 async function minutasVigentes(c: Ctx) {
@@ -143,6 +153,63 @@ export const REGLAS: Regla[] = [
       const limite = Date.now() - c.umbral * 86_400_000;
       const atrasadas = ents.filter((e) => e.fecha && Date.parse(e.fecha) < limite && !["por_agendar", "agendada", "cancelada", "rechazada"].includes(e.estado) && !(vigente.get(e.id)?.contenido?.resumen ?? "").trim());
       return atrasadas.map((e) => ({ clave: e.id, titulo: `${e.codigo} lleva más de ${c.umbral} días sin resumen`, referencias: [{ tipo: "entrevista", id: e.codigo, etiqueta: e.codigo }] }));
+    },
+  },
+  {
+    clave: "cargo_sin_unidad",
+    modulo: "Cargos",
+    nombre: "Cargos sin unidad",
+    descripcion: "Descripciones de cargo que no se pudieron ubicar en el catálogo de unidades. Se resuelven asignando el nombre en la bandeja de Unidades o fijando la unidad en el cargo.",
+    async evaluar(c) {
+      const sin = (await cargos(c)).filter((x) => !x.unidad_id);
+      return sin.length ? [{ clave: "total", titulo: `${sin.length} cargo(s) sin unidad`, detalle: "Sin unidad no entran en los conteos por área ni en la estructura propuesta.", referencias: sin.slice(0, 40).map(refCargo) }] : [];
+    },
+  },
+  {
+    clave: "cargo_copia_exacta",
+    modulo: "Cargos",
+    nombre: "Descripciones de cargo idénticas",
+    descripcion: "Cargos distintos con el mismo propósito y las mismas funciones, palabra por palabra. Puede ser un estándar válido o un copiar y pegar sin ajustar.",
+    async evaluar(c) {
+      const grupos = new Map<string, CargoR[]>();
+      for (const x of await cargos(c)) if (x.funciones.length) grupos.set(x.huella, [...(grupos.get(x.huella) ?? []), x]);
+      return [...grupos.entries()].filter(([, xs]) => xs.length > 1).map(([k, xs]) => {
+        const titulos = [...new Set(xs.map((x) => x.titulo))];
+        return { clave: k, titulo: titulos.length > 1 ? `${xs.length} cargos con la misma descripción: ${titulos.slice(0, 3).join(", ")}${titulos.length > 3 ? "…" : ""}` : `«${titulos[0]}» aparece ${xs.length} veces con la misma descripción`, detalle: "Propósito y funciones coinciden palabra por palabra.", referencias: xs.slice(0, 20).map(refCargo) };
+      });
+    },
+  },
+  {
+    clave: "cargo_proposito_otra_unidad",
+    modulo: "Cargos",
+    nombre: "Propósito que nombra otra unidad",
+    descripcion: "El propósito del cargo menciona una unidad que no es la suya ni una de sus superiores o dependientes. Suele delatar un bloque copiado de otra descripción.",
+    async evaluar(c) {
+      const us = await unidades(c);
+      const padre = new Map(us.map((u) => [u.id, u.padre_id]));
+      const cadena = (id: string) => { const out = new Set<string>(); let cur: string | null = id, n = 0; while (cur && n++ < 30) { out.add(cur); cur = padre.get(cur) ?? null; } return out; };
+      const llaves = us.map((u) => ({ u, k: llaveUnidad(u.nombre) })).filter((x) => x.k.split(" ").length >= 3);
+      const casos: Caso[] = [];
+      for (const x of await cargos(c)) {
+        if (!x.unidad_id || !x.proposito) continue;
+        const propia = cadena(x.unidad_id);
+        const texto = ` ${llaveUnidad(x.proposito)} `;
+        const otras = llaves.filter(({ u, k }) => texto.includes(` ${k} `) && !propia.has(u.id) && !cadena(u.id).has(x.unidad_id!));
+        if (otras.length) casos.push({ clave: x.id, titulo: `«${x.titulo}» nombra en su propósito a ${otras.map((o) => o.u.nombre).join(", ")}`, detalle: "Revisa si el propósito se copió de otra área.", referencias: [refCargo(x), ...otras.map((o) => ref(o.u))] });
+      }
+      return casos;
+    },
+  },
+  {
+    clave: "cargo_superior_sin_descripcion",
+    modulo: "Cargos",
+    nombre: "Reporta a un cargo sin descripción",
+    descripcion: "Cargos cuyo «reporta a» no coincide con ninguna descripción importada: falta la descripción del superior o el título está escrito distinto.",
+    async evaluar(c) {
+      const sin = (await cargos(c)).filter((x) => x.reporta_a_texto && !x.reporta_a_id);
+      if (!sin.length) return [];
+      const textos = [...new Set(sin.map((x) => x.reporta_a_texto!.trim()))];
+      return [{ clave: "total", titulo: `${sin.length} cargo(s) reportan a ${textos.length} cargo(s) sin descripción`, detalle: `Por ejemplo: ${textos.slice(0, 6).join("; ")}.`, referencias: sin.slice(0, 40).map(refCargo) }];
     },
   },
 ];

@@ -5,7 +5,7 @@ import { supa } from "@/lib/supabase/server";
 import { proyectoPorCodigo, rolEnProyecto } from "@/lib/datos";
 import { catalogosDe } from "@/lib/catalogos";
 import { arbol, unidadesDe } from "@/lib/unidades";
-import { asignarPendiente, cargarUnidades, crearDesdePendiente, crearUnidad, ignorarPendiente, probarNombres } from "./actions";
+import { aceptarSugerencias, asignarPendiente, cargarUnidades, crearDesdePendiente, crearUnidad, ignorarPendiente, probarNombres } from "./actions";
 
 export default async function Unidades({ params, searchParams }: PageProps<"/p/[codigo]/unidades">) {
   const { codigo } = await params;
@@ -18,7 +18,7 @@ export default async function Unidades({ params, searchParams }: PageProps<"/p/[
     unidadesDe(p.id),
     catalogosDe(p.id, ["tipo_unidad"]),
     s.schema("org").from("alias").select("unidad_id").eq("proyecto_id", p.id),
-    s.schema("org").from("alias_pendiente").select("id, texto, fuente, veces, creado_en").eq("proyecto_id", p.id).eq("estado", "pendiente").order("veces", { ascending: false }).order("texto").limit(300),
+    s.schema("org").from("alias_pendiente").select("id, texto, fuente, veces, creado_en, sugerida_id").eq("proyecto_id", p.id).eq("estado", "pendiente").order("veces", { ascending: false }).order("texto").limit(300),
     s.schema("core").from("area").select("id, codigo, nombre").eq("proyecto_id", p.id).order("orden"),
   ]);
   const tipos = cats.tipo_unidad ?? [];
@@ -26,6 +26,8 @@ export default async function Unidades({ params, searchParams }: PageProps<"/p/[
   const nAlias = new Map<string, number>();
   for (const a of alias ?? []) nAlias.set(a.unidad_id, (nAlias.get(a.unidad_id) ?? 0) + 1);
   const filas = arbol(unidades);
+  const nombreUnidad = new Map(unidades.map((u) => [u.id, u.nombre]));
+  const conSugerencia = (pendientes ?? []).filter((x) => x.sugerida_id && nombreUnidad.has(x.sugerida_id)).length;
   const activas = unidades.filter((u) => u.activa);
   const ruta = `/p/${p.codigo}/unidades`;
   const opciones = filas.filter((f) => f.u.activa).map((f) => ({ id: f.u.id, label: `${"  ".repeat(f.nivel)}${f.u.nombre}` }));
@@ -79,6 +81,13 @@ export default async function Unidades({ params, searchParams }: PageProps<"/p/[
 
           <div id="pendientes" className="scroll-mt-20">
           <Seccion titulo={`Nombres sin reconocer${pendientes?.length ? ` (${pendientes.length})` : ""}`}>
+            {edita && conSugerencia > 1 && (
+              <form action={aceptarSugerencias} className="mb-2 flex flex-wrap items-center gap-2 text-sm">
+                {ocultos}
+                <span className="text-muted">{conSugerencia} nombres traen una unidad sugerida (la más parecida del catálogo). Revísalas abajo antes de aceptarlas.</span>
+                <button className="btn-ghost py-1">Aceptar todas las sugerencias</button>
+              </form>
+            )}
             {pendientes?.length ? (
               <div className="card divide-y divide-line">
                 {pendientes.map((x) => (
@@ -87,13 +96,14 @@ export default async function Unidades({ params, searchParams }: PageProps<"/p/[
                       <span className="font-medium">{x.texto}</span>
                       {x.veces > 1 && <Chip tono="warn">{x.veces} veces</Chip>}
                       {x.fuente && <span className="text-xs text-muted">{x.fuente}</span>}
+                      {x.sugerida_id && nombreUnidad.has(x.sugerida_id) && <span className="text-xs text-accent">¿Será {nombreUnidad.get(x.sugerida_id)}?</span>}
                     </div>
                     {edita && (
                       <div className="flex flex-wrap items-center gap-2">
                         <form action={asignarPendiente} className="flex min-w-0 flex-1 flex-wrap gap-2">
                           {ocultos}
                           <input type="hidden" name="id" value={x.id} />
-                          <select name="unidad_id" className="input min-w-0 flex-1" defaultValue="" aria-label={`Unidad para ${x.texto}`}>
+                          <select name="unidad_id" className="input min-w-0 flex-1" defaultValue={x.sugerida_id && nombreUnidad.has(x.sugerida_id) ? x.sugerida_id : ""} aria-label={`Unidad para ${x.texto}`}>
                             <option value="" disabled>Es otro nombre de…</option>
                             {opciones.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
                           </select>

@@ -19,10 +19,11 @@ export default async function UnidadDetalle({ params, searchParams }: PageProps<
   const u = unidades.find((x) => x.id === unidad);
   if (!u) notFound();
   const s = await supa();
-  const [cats, { data: alias }, { data: areas }] = await Promise.all([
+  const [cats, { data: alias }, { data: areas }, { data: cargos }] = await Promise.all([
     catalogosDe(p.id, ["tipo_unidad"]),
     s.schema("org").from("alias").select("id, texto, fuente, creado_en").eq("unidad_id", u.id).order("texto"),
     s.schema("core").from("area").select("id, codigo, nombre").eq("proyecto_id", p.id).order("orden"),
+    s.schema("org").from("cargo").select("id, titulo, estado").eq("unidad_id", u.id).neq("estado", "descartado").order("titulo"),
   ]);
   const tipos = cats.tipo_unidad ?? [];
   const porId = new Map(unidades.map((x) => [x.id, x]));
@@ -88,6 +89,13 @@ export default async function UnidadDetalle({ params, searchParams }: PageProps<
                 {hijos.map((h) => <Link key={h.id} href={`${lista}/${h.id}`} className="block px-4 py-2 hover:bg-surface-2">{h.nombre}</Link>)}
               </div>
             ) : <div className="card p-5 text-sm text-muted">No tiene unidades dependientes.</div>}
+          </Seccion>
+          <Seccion titulo={`Cargos (${cargos?.length ?? 0})`}>
+            {cargos?.length ? (
+              <div className="card divide-y divide-line">
+                {cargos.map((c) => <Link key={c.id} href={`/p/${p.codigo}/cargos/${c.id}`} className="block px-4 py-2 hover:bg-surface-2">{c.titulo}</Link>)}
+              </div>
+            ) : <div className="card p-5 text-sm text-muted">Ninguna descripción de cargo ubicada directamente en esta unidad. <Link className="text-accent" href={`/p/${p.codigo}/cargos?unidad=${u.id}`}>Ver los cargos de sus dependientes</Link>.</div>}
           </Seccion>
         </div>
 

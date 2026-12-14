@@ -63,6 +63,7 @@ La plataforma gestiona proyectos de consultoría organizacional de Consultores U
 | `20261214010000_f1_sintesis_entrevistas.sql` | `evidencia.sintesis` (resumen general de entrevistas) con RLS |
 | `20261214020000_ocultar_nombres.sql` | Borrado en el diccionario de nombres (lista editable en la ficha) |
 | `20261214030000_b1_catalogos_unidades_alertas.sql` | Catálogos del proyecto, esquema `org` (unidades, alias, bandeja), alertas del motor de cruces, documento del guion, copiar catálogos y configuración |
+| `20261214040000_b2_cargos.sql` | `org.plantilla_importacion`, `org.cargo` (con fijados), sugerencia en la bandeja, `org.aplicar_cruce()`, copiar plantillas de lectura con los catálogos |
 
 Se aplican por la Management API (`POST /v1/projects/{ref}/database/query`) con el token de `.env.local`. PostgREST expone: `core, evidencia, ia, auditoria, portal, entregables`.
 
@@ -93,6 +94,15 @@ Se aplican por la Management API (`POST /v1/projects/{ref}/database/query`) con 
 4. **Insumos de CCC**: guía final de entrevistas, lista oficial de preguntas guía, prompt real de síntesis del equipo, un JSON de Fireflies bien transcrito en español, áreas (VPs) del cliente y el **Excel del conteo de personal** (para el importador de F2).
 5. **Por confirmar con la PM**: fin de la fase 2 de CCC (cargado 26-mar; el plan v0.1 llegaba al 15-mar).
 
+## Bloque 2 de la propuesta: cargos (14-dic-2026, en producción)
+
+- **Importador genérico de descripciones de cargo** (`/p/[codigo]/cargos/importar`): elige documentos del proyecto (.zip con PDF/Word adentro, o PDF/Word sueltos), lista su contenido sin descargar el zip entero (`src/lib/zip.ts`, lecturas por rangos sobre una URL firmada), lee por lotes de 6 con barra de avance y al final cruza con Unidades y evalúa las reglas. Volver a importar actualiza el texto y respeta lo corregido a mano.
+- **Plantilla de lectura** (`/p/[codigo]/cargos/plantilla`, tabla `org.plantilla_importacion`): qué etiquetas abren cada campo (título, unidad, reporta a, propósito, funciones…). La base vive en `src/lib/cargos.ts` (`PLANTILLA_BASE`); cada proyecto guarda la suya. Las secciones sin campo se guardan en `otros`. Viaja con «Copiar catálogos».
+- **Cargos** (`/p/[codigo]/cargos`, tabla `org.cargo`): lista con filtros (unidad y dependientes, sin unidad, sin superior, por revisar), ficha con todo lo leído, corrección de unidad/superior/nivel/familia/estado. Lo cambiado a mano queda fijado (`unidad_fijada`, `reporta_fijado`) y «Volver a cruzar con Unidades» no lo pisa.
+- **Cruce** (`cruzarCargos()` en `src/lib/importar-cargos.ts`, aplicado con `org.aplicar_cruce()`): unidad por la ruta que trae el documento y, si no, por las carpetas del zip, comparando con llave (abreviaturas VP/VPE/Gcia, sin palabras vacías, singular aproximado). Superior: título idéntico; si «reporta a» nombra una unidad, su titular; si no, título parecido dentro de su línea. Lo no reconocido va a la bandeja de Unidades con la unidad más parecida sugerida (`alias_pendiente.sugerida_id`) y botón «Aceptar todas las sugerencias».
+- **Reglas nuevas:** cargos sin unidad, descripciones idénticas, propósito que nombra otra unidad, reporta a un cargo sin descripción.
+- **CCC:** 306 descripciones de 14 zip leídas sin errores (unos 3 min); 302 con unidad (99 %), 260 con superior (85 %); 13 nombres en la bandeja, la mayoría con sugerencia (los decide el equipo); alertas: 2 pares de descripciones idénticas y 43 cargos que reportan a 26 cargos sin descripción.
+
 ## Datos de prueba
 
 Borrados el 14-dic-2026 (proyectos PRB y TST, sus clientes y los usuarios `prueba.*`). Para volver a probar reglas con `.prueba/` hay que crear usuarios temporales y borrarlos al terminar.
@@ -104,4 +114,6 @@ Borrados el 14-dic-2026 (proyectos PRB y TST, sus clientes y los usuarios `prueb
 - Cobertura de preguntas y extracción de hallazgos con IA esperan la API key de Anthropic.
 - La vista en teléfono del admin no se probó en un dispositivo real.
 - Rotar el token de Supabase usado en la configuración inicial y la contraseña de Gabriel enviada por Telegram.
+- Cargos: los PDF escaneados (sin texto) no se leen; falta OCR. Plazas (autorizadas/ocupadas/vacantes) llegan con el importador de tablas (conteo de personal), aún no hecho.
+- Bandeja de CCC: 13 nombres de unidad por decidir (algunas gerencias de las descripciones no están en el organigrama cargado).
 - Las minutas manuales de CCC mencionan por nombre a los entrevistados (se ocultan en pantalla) y el resumen de CCC-E03 es copia del de CCC-E02: hay que reescribirlo.
