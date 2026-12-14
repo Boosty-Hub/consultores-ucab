@@ -58,6 +58,7 @@ const ABREVIATURAS: Record<string, string> = {
   // Recortes habituales en hojas de cálculo de personal («COORD MONITOREO DE SERV. TEC.»).
   serv: "servicios", ppal: "principal", agreg: "agregados", superv: "supervision", oper: "operaciones", proc: "procesos",
   trad: "tradicionales", prev: "prevencion", adm: "administracion", admin: "administracion", tec: "tecnologicos", tecn: "tecnologicos",
+  jd: "junta directiva", ti: "tecnologia informacion",
 };
 const VACIAS = new Set(["de", "la", "del", "y", "el", "los", "las", "en", "para", "a", "e", "al"]);
 
@@ -78,6 +79,21 @@ export function parecidoLlaves(a: string, b: string) {
   let comun = 0;
   for (const w of A) if (B.has(w)) comun++;
   return 0.6 * (comun / A.size) + 0.4 * (comun / B.size);
+}
+
+// Del titular a su unidad: «Gerente de Tesorería» → «Gerencia de Tesorería». Convención de la lengua, no de un cliente.
+const TITULARES: [RegExp, string][] = [
+  [/^vicepresident[ea]s? ejecutiv[oa]s?\b/i, "Vicepresidencia Ejecutiva"], [/^vicepresident[ea]s?\b/i, "Vicepresidencia"],
+  [/^president[ea]s? ejecutiv[oa]s?\b/i, "Presidencia Ejecutiva"], [/^president[ea]s?\b/i, "Presidencia"],
+  [/^gerentes?\b/i, "Gerencia"], [/^coordinador(a|es)?\b/i, "Coordinación"], [/^director(a|es)?\b/i, "Dirección"],
+  [/^jef[ea]s? de departamento\b/i, "Departamento"], [/^oficial(es)?\b/i, "Oficialía"], [/^secretari[oa]s?\b/i, "Secretaría"],
+  [/^vpe\b/i, "Vicepresidencia Ejecutiva"], [/^vp\b/i, "Vicepresidencia"],
+];
+/** Nombre de la unidad que encabeza un cargo, o null si el texto no empieza por un titular conocido. */
+export function unidadDeCargo(t: string) {
+  const x = t.trim();
+  for (const [re, u] of TITULARES) if (re.test(x)) return x.replace(re, u);
+  return null;
 }
 
 /**

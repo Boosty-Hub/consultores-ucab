@@ -1,6 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { llaveUnidad, normalizar, type Unidad } from "@/lib/unidades";
 import { MEDIDA, formatoValor } from "@/lib/dotacion";
+import { compararFuentes, type ElementoP } from "@/lib/procesos";
+import { llaveComite } from "@/lib/gobierno";
 
 /**
  * Motor de cruces: reglas genéricas que comparan fuentes y producen alertas con su referencia.
@@ -8,7 +10,7 @@ import { MEDIDA, formatoValor } from "@/lib/dotacion";
  * (core.proyecto.config.reglas_cruce = { clave: { activa, umbral } }).
  * Agregar una regla = agregar una entrada aquí; el resto (bandeja, configuración) la toma sola.
  */
-export type Referencia = { tipo: "unidad" | "entrevista" | "pendiente" | "cargo" | "tabla"; id: string; etiqueta: string };
+export type Referencia = { tipo: "unidad" | "entrevista" | "pendiente" | "cargo" | "tabla" | "proceso" | "fuente_procesos" | "comite" | "aprobacion"; id: string; etiqueta: string };
 export type Caso = { clave: string; titulo: string; detalle?: string; referencias: Referencia[] };
 type Ctx = { s: SupabaseClient; proyectoId: string; umbral: number; cache: Map<string, unknown> };
 
@@ -96,6 +98,43 @@ async function dotacion(c: Ctx) {
 }
 const refTabla = (l: Lectura): Referencia => ({ tipo: "tabla", id: l.id, etiqueta: l.hojas.length > 1 ? `${l.titulo} (${l.hojas.length} hojas)` : l.titulo });
 const nombreLectura = (l: Lectura) => `«${l.titulo}»${l.hojas.length === 1 ? ` (hoja ${l.hojas[0]})` : ""}`;
+
+type FuenteP = { id: string; nombre: string; manda: boolean };
+type ProcR = ElementoP & { dueno_texto: string | null; dueno_unidad_id: string | null };
+async function procesos(c: Ctx) {
+  if (!c.cache.has("procesos")) {
+    const pr = c.s.schema("procesos");
+    const { data: fs } = await pr.from("fuente").select("id, nombre, manda").eq("proyecto_id", c.proyectoId);
+    const ps: ProcR[] = [];
+    if (fs?.length) for (let desde = 0; desde < 20_000; desde += 1000) {
+      const { data } = await pr.from("proceso").select("id, fuente_id, padre_id, nivel, codigo, nombre, llave, dueno_texto, dueno_unidad_id").eq("proyecto_id", c.proyectoId).order("id").range(desde, desde + 999);
+      ps.push(...((data ?? []) as ProcR[]));
+      if ((data ?? []).length < 1000) break;
+    }
+    const { data: asg } = fs?.length ? await pr.from("asignacion").select("proceso_id, unidad_id, estado").eq("proyecto_id", c.proyectoId).limit(20000) : { data: [] };
+    c.cache.set("procesos", { fuentes: (fs ?? []) as FuenteP[], ps, asg: (asg ?? []) as { proceso_id: string; unidad_id: string; estado: string }[] });
+  }
+  return c.cache.get("procesos") as { fuentes: FuenteP[]; ps: ProcR[]; asg: { proceso_id: string; unidad_id: string; estado: string }[] };
+}
+const refProceso = (p: { id: string; codigo: string; nombre: string }): Referencia => ({ tipo: "proceso", id: p.id, etiqueta: `${p.codigo} ${p.nombre}` });
+const refFuente = (f: FuenteP): Referencia => ({ tipo: "fuente_procesos", id: f.id, etiqueta: f.nombre });
+
+type MiembroR = { comite_id: string; fuente: string; rol: string; texto: string; unidad_id: string | null; cargo_id: string | null };
+type ComiteR = { id: string; nombre: string; estado: string };
+async function gobierno(c: Ctx) {
+  if (!c.cache.has("gobierno")) {
+    const org = c.s.schema("org");
+    const [{ data: cs }, { data: ms }, { data: ns }] = await Promise.all([
+      org.from("comite").select("id, nombre, estado").eq("proyecto_id", c.proyectoId),
+      org.from("comite_miembro").select("comite_id, fuente, rol, texto, unidad_id, cargo_id").eq("proyecto_id", c.proyectoId).order("orden").limit(10000),
+      org.from("nivel_aprobacion").select("id, fuente, operacion, aprobador_texto, unidad_id, comite_id, cargo_id, nivel_cargo, tipo_unidad, monto_desde, monto_hasta, moneda, condicion").eq("proyecto_id", c.proyectoId).order("orden").limit(10000),
+    ]);
+    c.cache.set("gobierno", { comites: (cs ?? []) as ComiteR[], miembros: (ms ?? []) as MiembroR[], niveles: ns ?? [] });
+  }
+  return c.cache.get("gobierno") as { comites: ComiteR[]; miembros: MiembroR[]; niveles: { id: string; fuente: string; operacion: string; aprobador_texto: string; unidad_id: string | null; comite_id: string | null; cargo_id: string | null; nivel_cargo: string | null; tipo_unidad: string | null; monto_desde: number | null; monto_hasta: number | null; moneda: string | null; condicion: string | null }[] };
+}
+const refComite = (x: ComiteR): Referencia => ({ tipo: "comite", id: x.id, etiqueta: x.nombre });
+const lista = (xs: string[], n = 10) => `${xs.slice(0, n).join("; ")}${xs.length > n ? `; y ${xs.length - n} más` : ""}`;
 
 
 export const REGLAS: Regla[] = [
@@ -364,6 +403,201 @@ export const REGLAS: Regla[] = [
         detalle: `Por ejemplo: ${lista.slice(0, 8).map((x) => `${x.cargo} en ${us.get(x.u)?.nombre ?? "su unidad"}`).join("; ")}. Puede faltar la descripción o la tabla ubica el cargo en otra unidad.`,
         referencias: unidadesCon.slice(0, 30).flatMap((id) => (us.get(id) ? [ref(us.get(id)!)] : [])),
       }];
+    },
+  },
+  {
+    clave: "procesos_fuentes_distintas",
+    modulo: "Procesos",
+    nombre: "Fuentes de procesos que no coinciden",
+    descripcion: "Compara cada fuente de procesos (por ejemplo, el mapa) con la que manda (por ejemplo, el inventario): elementos que están en una y no en la otra, y elementos que cuelgan de otro padre.",
+    async evaluar(c) {
+      const { fuentes, ps } = await procesos(c);
+      const base = fuentes.find((f) => f.manda);
+      if (!base) return [];
+      const casos: Caso[] = [];
+      for (const f of fuentes.filter((x) => !x.manda)) {
+        const d = compararFuentes(ps.filter((p) => p.fuente_id === base.id), ps.filter((p) => p.fuente_id === f.id));
+        const NIV = ["macroproceso(s)", "proceso(s)", "subproceso(s)"];
+        const cuenta = (xs: { nivel: number }[]) => [0, 1, 2].map((n) => [n, xs.filter((x) => x.nivel === n).length] as const).filter(([, k]) => k).map(([n, k]) => `${k} ${NIV[n]}`).join(", ");
+        if (d.soloEnOtra.length) casos.push({ clave: `${f.id}:solo_otra`, titulo: `«${f.nombre}» trae ${cuenta(d.soloEnOtra)} que no están en «${base.nombre}»`, detalle: `${lista(d.soloEnOtra.map((x) => x.ruta), 15)}.`, referencias: [refFuente(f), refFuente(base)] });
+        if (d.soloEnBase.length) casos.push({ clave: `${f.id}:solo_base`, titulo: `«${base.nombre}» trae ${cuenta(d.soloEnBase)} que no están en «${f.nombre}»`, detalle: `${lista(d.soloEnBase.map((x) => x.ruta), 15)}. Solo se cuentan los elementos cuyo padre la otra fuente detalla.`, referencias: [refFuente(base), refFuente(f)] });
+        if (d.otroPadre.length) casos.push({ clave: `${f.id}:otro_padre`, titulo: `${d.otroPadre.length} elemento(s) cuelgan de otro padre en «${f.nombre}» que en «${base.nombre}»`, detalle: `${lista(d.otroPadre.map((x) => `${x.nombre}: ${x.base} frente a ${x.otra}`), 10)}.`, referencias: [refFuente(f), refFuente(base)] });
+      }
+      return casos;
+    },
+  },
+  {
+    clave: "proceso_sin_ejecutor",
+    modulo: "Procesos",
+    nombre: "Proceso sin unidad que lo ejecute",
+    descripcion: "Elementos sin hijos de la fuente que manda (normalmente subprocesos) sin ninguna unidad ejecutora confirmada en la matriz. Se agrupan por macroproceso.",
+    async evaluar(c) {
+      const { fuentes, ps, asg } = await procesos(c);
+      const base = fuentes.find((f) => f.manda);
+      if (!base) return [];
+      const mios = ps.filter((p) => p.fuente_id === base.id);
+      const porId = new Map(mios.map((p) => [p.id, p]));
+      const conHijos = new Set(mios.map((p) => p.padre_id).filter(Boolean));
+      const confirmados = new Set(asg.filter((a) => a.estado === "confirmada").map((a) => a.proceso_id));
+      const propuestos = new Set(asg.filter((a) => a.estado === "propuesta").map((a) => a.proceso_id));
+      const macro = (p: ProcR) => { let cur = p, n = 0; while (cur.padre_id && n++ < 5) cur = porId.get(cur.padre_id) ?? cur; return cur; };
+      const grupos = new Map<string, ProcR[]>();
+      for (const p of mios) if (!conHijos.has(p.id) && !confirmados.has(p.id)) { const m = macro(p); grupos.set(m.id, [...(grupos.get(m.id) ?? []), p]); }
+      return [...grupos].map(([mid, xs]) => {
+        const m = porId.get(mid)!;
+        const prop = xs.filter((x) => propuestos.has(x.id)).length;
+        return { clave: mid, titulo: `${m.codigo} ${m.nombre}: ${xs.length} elemento(s) sin ejecutor confirmado`, detalle: `${lista(xs.map((x) => `${x.codigo} ${x.nombre}`), 12)}.${prop ? ` ${prop} tienen una propuesta por revisar.` : ""}`, referencias: [refProceso(m)] };
+      });
+    },
+  },
+  {
+    clave: "proceso_varios_duenos",
+    modulo: "Procesos",
+    nombre: "Proceso con más de un dueño",
+    descripcion: "Un proceso cuyos elementos declaran dueños distintos (en la fuente que manda). Puede ser correcto, pero conviene que un proceso tenga un responsable.",
+    async evaluar(c) {
+      const { fuentes, ps } = await procesos(c);
+      const base = fuentes.find((f) => f.manda);
+      if (!base) return [];
+      const mios = ps.filter((p) => p.fuente_id === base.id);
+      const us = new Map((await unidades(c)).map((u) => [u.id, u.nombre]));
+      const hijos = new Map<string, ProcR[]>();
+      for (const p of mios) if (p.padre_id) hijos.set(p.padre_id, [...(hijos.get(p.padre_id) ?? []), p]);
+      const casos: Caso[] = [];
+      for (const p of mios.filter((x) => x.nivel === 1)) {
+        const todos = [p, ...(hijos.get(p.id) ?? [])];
+        const duenos = new Map<string, string>();
+        for (const x of todos) if (x.dueno_texto) duenos.set(x.dueno_unidad_id ?? `t:${llaveUnidad(x.dueno_texto)}`, x.dueno_unidad_id ? us.get(x.dueno_unidad_id) ?? x.dueno_texto : x.dueno_texto);
+        if (duenos.size > 1) casos.push({ clave: p.id, titulo: `${p.codigo} ${p.nombre}: ${duenos.size} dueños distintos`, detalle: `${[...duenos.values()].join("; ")}.`, referencias: [refProceso(p)] });
+      }
+      return casos;
+    },
+  },
+  {
+    clave: "proceso_dueno_inexistente",
+    modulo: "Procesos",
+    nombre: "Dueño de proceso que no está en la estructura",
+    descripcion: "El dueño que declara una fuente de procesos no se reconoce en el catálogo de unidades vigente (ni como unidad ni como titular de una).",
+    async evaluar(c) {
+      const { fuentes, ps } = await procesos(c);
+      const nombreF = new Map(fuentes.map((f) => [f.id, f.nombre]));
+      const grupos = new Map<string, { texto: string; ps: ProcR[] }>();
+      for (const p of ps) if (p.dueno_texto && !p.dueno_unidad_id) { const k = normalizar(p.dueno_texto); grupos.set(k, { texto: grupos.get(k)?.texto ?? p.dueno_texto, ps: [...(grupos.get(k)?.ps ?? []), p] }); }
+      return [...grupos].map(([k, g]) => ({
+        clave: k,
+        titulo: `«${g.texto}» es dueño de ${g.ps.length} elemento(s) y no está en la estructura`,
+        detalle: `En ${[...new Set(g.ps.map((p) => nombreF.get(p.fuente_id)))].join(" y ")}: ${lista(g.ps.map((p) => `${p.codigo} ${p.nombre}`), 8)}. Si es otro nombre de una unidad, asígnalo en la bandeja de Unidades.`,
+        referencias: [{ tipo: "pendiente", id: k, etiqueta: g.texto } as Referencia, ...g.ps.slice(0, 5).map(refProceso)],
+      }));
+    },
+  },
+  {
+    clave: "comite_miembro_inexistente",
+    modulo: "Gobierno",
+    nombre: "Comité con integrantes que no están en la estructura",
+    descripcion: "Quien preside, la secretaría o un miembro de un comité no se reconoce como unidad ni como cargo del proyecto.",
+    async evaluar(c) {
+      const { comites, miembros } = await gobierno(c);
+      return comites.filter((x) => x.estado !== "suprimido").flatMap((x) => {
+        const malos = miembros.filter((m) => m.comite_id === x.id && !m.unidad_id && !m.cargo_id);
+        if (!malos.length) return [];
+        return [{ clave: x.id, titulo: `${x.nombre}: ${malos.length} integrante(s) que no están en la estructura`, detalle: `${lista([...new Set(malos.map((m) => `${m.texto} (${m.rol === "preside" ? "preside" : m.rol === "secretaria" ? "secretaría" : m.rol}, según ${m.fuente})`))])}.`, referencias: [refComite(x)] }];
+      });
+    },
+  },
+  {
+    clave: "comite_composicion_distinta",
+    modulo: "Gobierno",
+    nombre: "Composición de un comité distinta según la fuente",
+    descripcion: "Dos fuentes (por ejemplo, un cuadro comparativo y la ficha del comité) dan presidencia, secretaría o miembros distintos para el mismo comité.",
+    async evaluar(c) {
+      const { comites, miembros } = await gobierno(c);
+      const casos: Caso[] = [];
+      for (const x of comites) {
+        const ms = miembros.filter((m) => m.comite_id === x.id);
+        const fs = [...new Set(ms.map((m) => m.fuente))];
+        if (fs.length < 2) continue;
+        const clave = (m: MiembroR) => `${m.rol === "suplente" || m.rol === "invitado" ? "miembro" : m.rol}|${m.unidad_id ?? m.cargo_id ?? llaveUnidad(m.texto)}`;
+        const difs: string[] = [];
+        for (let i = 0; i < fs.length; i++) for (let j = i + 1; j < fs.length; j++) {
+          const A = ms.filter((m) => m.fuente === fs[i]), B = ms.filter((m) => m.fuente === fs[j]);
+          const kb = new Set(B.map(clave)), ka = new Set(A.map(clave));
+          const soloA = A.filter((m) => !kb.has(clave(m))), soloB = B.filter((m) => !ka.has(clave(m)));
+          const rol = (m: MiembroR) => (m.rol === "preside" ? "preside " : m.rol === "secretaria" ? "secretaría " : "");
+          if (soloA.length) difs.push(`solo en ${fs[i]}: ${soloA.map((m) => `${rol(m)}${m.texto}`).join(", ")}`);
+          if (soloB.length) difs.push(`solo en ${fs[j]}: ${soloB.map((m) => `${rol(m)}${m.texto}`).join(", ")}`);
+        }
+        if (difs.length) casos.push({ clave: x.id, titulo: `${x.nombre}: la composición cambia según la fuente`, detalle: `${difs.join(". ")}.`, referencias: [refComite(x)] });
+      }
+      return casos;
+    },
+  },
+  {
+    clave: "comite_suprimido_citado",
+    modulo: "Gobierno",
+    nombre: "Comité suprimido que se sigue nombrando",
+    descripcion: "Un comité marcado como suprimido aparece como aprobador, en la descripción de un cargo o en lo dicho en las entrevistas.",
+    async evaluar(c) {
+      const { comites, niveles } = await gobierno(c);
+      const sup = comites.filter((x) => x.estado === "suprimido");
+      if (!sup.length) return [];
+      const vivos = new Set(comites.filter((x) => x.estado !== "suprimido").map((x) => llaveComite(x.nombre)));
+      const cs = await cargos(c);
+      const { data: segs } = await c.s.schema("evidencia").from("segmento").select("texto, entrevista_id").eq("proyecto_id", c.proyectoId).ilike("texto", "%comit%").limit(3000);
+      const casos: Caso[] = [];
+      for (const x of sup) {
+        const k = llaveComite(x.nombre);
+        if (!k || vivos.has(k)) continue; // si hay uno vigente con el mismo nombre, la mención no distingue
+        const re = new RegExp(`comit[eé]s?\\s+(de(l| la| los)?\\s+)?${k.split(" ").map((w) => `${w.slice(0, 5)}\\w*`).join("\\W+(?:\\w+\\W+){0,2}")}`, "i");
+        const donde: string[] = [];
+        const aprueba = niveles.filter((n) => n.comite_id === x.id);
+        if (aprueba.length) donde.push(`aprueba en ${aprueba.length} nivel(es) de «${aprueba[0].operacion}»`);
+        const enCargos = cs.filter((g) => re.test(normalizar([g.proposito ?? "", ...(g.funciones ?? [])].join(" "))));
+        if (enCargos.length) donde.push(`lo nombran ${enCargos.length} descripción(es) de cargo (${enCargos.slice(0, 4).map((g) => g.titulo).join(", ")})`);
+        const enEnt = new Set((segs ?? []).filter((sg) => re.test(normalizar(sg.texto ?? ""))).map((sg) => sg.entrevista_id));
+        if (enEnt.size) donde.push(`se menciona en ${enEnt.size} entrevista(s)`);
+        if (donde.length) casos.push({ clave: x.id, titulo: `${x.nombre} está suprimido y se sigue nombrando`, detalle: `${donde.join("; ")}.`, referencias: [refComite(x), ...enCargos.slice(0, 5).map(refCargo)] });
+      }
+      return casos;
+    },
+  },
+  {
+    clave: "aprobador_inexistente",
+    modulo: "Gobierno",
+    nombre: "Aprobador que no está en la estructura",
+    descripcion: "Un nivel de aprobación nombra un aprobador que no se reconoce como unidad, comité, cargo, nivel de cargo ni tipo de unidad del proyecto.",
+    async evaluar(c) {
+      const { niveles } = await gobierno(c);
+      const malos = niveles.filter((n) => !n.unidad_id && !n.comite_id && !n.cargo_id && !n.nivel_cargo && !n.tipo_unidad);
+      const porFuente = new Map<string, string[]>();
+      for (const n of malos) porFuente.set(n.fuente, [...new Set([...(porFuente.get(n.fuente) ?? []), n.aprobador_texto])]);
+      return [...porFuente].map(([f, xs]) => ({ clave: normalizar(f), titulo: `${f}: ${xs.length} aprobador(es) que no están en la estructura`, detalle: `${lista(xs)}.`, referencias: [{ tipo: "aprobacion", id: normalizar(f), etiqueta: f } as Referencia] }));
+    },
+  },
+  {
+    clave: "aprobacion_rangos",
+    modulo: "Gobierno",
+    nombre: "Rangos de aprobación con huecos o solapes",
+    descripcion: "Para una misma operación, los montos de los niveles de aprobación dejan un hueco o se pisan. El umbral es la diferencia que se tolera entre el «hasta» de un nivel y el «desde» del siguiente.",
+    umbral: { etiqueta: "Diferencia tolerada", defecto: 1, min: 0, max: 1000, paso: 1 },
+    async evaluar(c) {
+      const { niveles } = await gobierno(c);
+      const grupos = new Map<string, typeof niveles>();
+      for (const n of niveles) if (n.monto_desde !== null || n.monto_hasta !== null) { const k = `${n.fuente}|${normalizar(n.operacion)}`; grupos.set(k, [...(grupos.get(k) ?? []), n]); }
+      const casos: Caso[] = [];
+      for (const [k, xs] of grupos) {
+        const ord = [...xs].filter((n) => !/informativ/i.test(n.condicion ?? "")).sort((a, b) => Number(a.monto_desde ?? 0) - Number(b.monto_desde ?? 0));
+        const problemas: string[] = [];
+        for (let i = 1; i < ord.length; i++) {
+          const prev = ord[i - 1], cur = ord[i];
+          if (prev.monto_hasta === null) { problemas.push(`«${prev.aprobador_texto}» no tiene tope y le sigue «${cur.aprobador_texto}»`); continue; }
+          const dif = Number(cur.monto_desde ?? 0) - Number(prev.monto_hasta);
+          if (dif > c.umbral) problemas.push(`hueco entre ${Number(prev.monto_hasta).toLocaleString("es-VE")} y ${Number(cur.monto_desde).toLocaleString("es-VE")}`);
+          else if (dif < 0) problemas.push(`«${prev.aprobador_texto}» y «${cur.aprobador_texto}» se pisan desde ${Number(cur.monto_desde).toLocaleString("es-VE")}`);
+        }
+        if (problemas.length) casos.push({ clave: k, titulo: `${xs[0].operacion}: rangos de aprobación con huecos o solapes`, detalle: `${problemas.join("; ")}.`, referencias: [{ tipo: "aprobacion", id: normalizar(xs[0].fuente), etiqueta: xs[0].fuente }] });
+      }
+      return casos;
     },
   },
 ];
