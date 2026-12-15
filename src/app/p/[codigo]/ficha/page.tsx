@@ -1,4 +1,5 @@
 import { Aviso } from "@/components/Aviso";
+import { Modal } from "@/components/Modal";
 import { Chip, Seccion } from "@/components/ui";
 import { ATRIBUCION_CITAS, BLOQUES, DIMENSIONES, ESTADOS_PROYECTO, TIPOS_PROYECTO, bloquesDe, dimensionesDe, etiquetaDimension, proyectoPorCodigo, rolEnProyecto } from "@/lib/datos";
 import { ocultaNombres } from "@/lib/nombres";
@@ -34,6 +35,27 @@ export default async function Ficha({ params, searchParams }: PageProps<"/p/[cod
   return (
     <>
       <Aviso ok={sp.ok} error={sp.error} />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-display text-lg font-semibold">Ficha del proyecto</h2>
+        {esPm && (otros?.length ?? 0) > 0 && (
+          <Modal boton="Copiar de otro proyecto" titulo="Cargar plantillas de otro proyecto" principal={false}>
+            <form action={copiarPlantillas} className="flex flex-col gap-3">
+              <input type="hidden" name="ruta" value={ruta} /><input type="hidden" name="proyecto_id" value={p.id} />
+              <select name="origen_id" required className="input" defaultValue="" aria-label="Proyecto de origen">
+                <option value="" disabled>Proyecto de origen…</option>
+                {(otros ?? []).map((o) => <option key={o.id} value={o.id}>{o.codigo} · {o.nombre}</option>)}
+              </select>
+              <div className="grid gap-1.5 sm:grid-cols-2">
+                {[["checklist", "Checklist documental"], ["guiones", "Guiones (como borrador)"], ["preguntas_guia", "Preguntas guía"], ["reglas", "Reglas y vocabulario (si están vacíos)"], ["catalogos", "Catálogos (tipos de unidad, niveles, bandas, criterios…)"], ["configuracion", "Configuración: dimensiones, citas, nombres y reglas de cruce (si faltan)"]].map(([k, l]) => (
+                  <label key={k} className="flex items-center gap-2 text-sm"><input type="checkbox" name="copiar" value={k} /> {l}</label>
+                ))}
+              </div>
+              <p className="text-xs text-muted">No duplica: omite requerimientos con la misma descripción y guiones con el mismo código.</p>
+              <button className="btn self-start" type="submit">Copiar</button>
+            </form>
+          </Modal>
+        )}
+      </div>
       {esPm ? (
         <form action={editarFicha} className="flex flex-col gap-6">
           <input type="hidden" name="ruta" value={ruta} />
@@ -125,7 +147,16 @@ export default async function Ficha({ params, searchParams }: PageProps<"/p/[cod
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Seccion titulo="Áreas del cliente">
+        <Seccion titulo="Áreas del cliente" accion={esPm ? (
+          <Modal boton="Agregar área" titulo="Agregar área del cliente" ancho="sm" principal={false} claseBoton="py-1 text-xs">
+              <form action={agregarArea} className="flex flex-col gap-3 text-sm">
+                <input type="hidden" name="ruta" value={ruta} /><input type="hidden" name="proyecto_id" value={p.id} />
+                <label className="flex flex-col gap-1 text-xs text-muted">Código<input name="codigo" required maxLength={12} className="input w-32 font-mono uppercase" placeholder="TEC" /></label>
+                <label className="flex flex-col gap-1 text-xs text-muted">Nombre<input name="nombre" required className="input" placeholder="VP de Tecnología" /></label>
+                <button className="btn self-start" type="submit">Agregar</button>
+              </form>
+          </Modal>
+        ) : undefined}>
           <div className="card flex flex-col">
             <p className="border-b border-line px-5 py-3 text-xs text-muted">Etiquetan entrevistas y hallazgos (y abren el mapa de calor por área) hasta que se importe la estructura organizativa.</p>
             <ul className="divide-y divide-line text-sm">
@@ -145,35 +176,9 @@ export default async function Ficha({ params, searchParams }: PageProps<"/p/[cod
               ))}
               {!areas?.length && <li className="px-5 py-4 text-sm text-muted">Sin áreas cargadas.</li>}
             </ul>
-            {esPm && (
-              <form action={agregarArea} className="grid grid-cols-[110px_minmax(0,1fr)_auto] gap-2 border-t border-line p-4">
-                <input type="hidden" name="ruta" value={ruta} /><input type="hidden" name="proyecto_id" value={p.id} />
-                <input name="codigo" required maxLength={12} className="input font-mono uppercase" placeholder="TEC" aria-label="Código del área" />
-                <input name="nombre" required className="input" placeholder="VP de Tecnología" aria-label="Nombre del área" />
-                <button className="btn" type="submit">Agregar</button>
-              </form>
-            )}
           </div>
         </Seccion>
 
-        {esPm && (otros?.length ?? 0) > 0 && (
-          <Seccion titulo="Cargar plantillas de otro proyecto">
-            <form action={copiarPlantillas} className="card flex flex-col gap-3 p-5">
-              <input type="hidden" name="ruta" value={ruta} /><input type="hidden" name="proyecto_id" value={p.id} />
-              <select name="origen_id" required className="input" defaultValue="" aria-label="Proyecto de origen">
-                <option value="" disabled>Proyecto de origen…</option>
-                {(otros ?? []).map((o) => <option key={o.id} value={o.id}>{o.codigo} · {o.nombre}</option>)}
-              </select>
-              <div className="grid gap-1.5 sm:grid-cols-2">
-                {[["checklist", "Checklist documental"], ["guiones", "Guiones (como borrador)"], ["preguntas_guia", "Preguntas guía"], ["reglas", "Reglas y vocabulario (si están vacíos)"], ["catalogos", "Catálogos (tipos de unidad, niveles, bandas, criterios…)"], ["configuracion", "Configuración: dimensiones, citas, nombres y reglas de cruce (si faltan)"]].map(([k, l]) => (
-                  <label key={k} className="flex items-center gap-2 text-sm"><input type="checkbox" name="copiar" value={k} /> {l}</label>
-                ))}
-              </div>
-              <p className="text-xs text-muted">No duplica: omite requerimientos con la misma descripción y guiones con el mismo código.</p>
-              <button className="btn-ghost self-start" type="submit">Copiar</button>
-            </form>
-          </Seccion>
-        )}
       </div>
     </>
   );

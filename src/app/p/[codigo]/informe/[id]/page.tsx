@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Modal } from "@/components/Modal";
 import { notFound } from "next/navigation";
 import { Aviso } from "@/components/Aviso";
 import { TablaInforme } from "@/components/Informe";
@@ -89,6 +90,13 @@ export default async function EditorInforme({ params, searchParams }: PageProps<
           <span className="font-mono text-sm text-accent">{ent.codigo}</span>
           <Chip tono={st.tono}>{st.label}</Chip>
           <Link href={`${ruta}/vista`} className="btn-ghost py-1 text-xs">Vista previa e impresión</Link>
+          <Modal boton="Nueva sección" titulo="Nueva sección del entregable" principal={false} claseBoton="py-1 text-xs" ancho="sm">
+              <form action={agregarSeccion} className="flex flex-col gap-3">
+                {comun({ entregable_id: id })}
+                <input name="titulo" required className="input" placeholder="Título de la sección" aria-label="Título de la nueva sección" />
+                <button className="btn self-start">Agregar sección</button>
+              </form>
+          </Modal>
         </div>
         <h2 className="font-display text-xl font-semibold">{ent.titulo}</h2>
         <p className="text-xs text-muted">{S.length} secciones · {textos.length} párrafo(s), {sinSustento ? <b className="text-warn">{sinSustento} sin hallazgo que lo sostenga</b> : "todos con sustento"} · {H.length} hallazgo(s) validado(s) en el proyecto, {libres.length} sin usar</p>
@@ -187,11 +195,6 @@ export default async function EditorInforme({ params, searchParams }: PageProps<
               </section>
             );
           })}
-          <form action={agregarSeccion} className="flex flex-wrap gap-2">
-            {comun({ entregable_id: id })}
-            <input name="titulo" className="input min-w-0 flex-1" placeholder="Nueva sección" aria-label="Título de la nueva sección" />
-            <button className="btn-ghost">Agregar sección</button>
-          </form>
         </div>
 
         <aside className="panel-lateral flex flex-col gap-4">

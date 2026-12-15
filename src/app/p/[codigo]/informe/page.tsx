@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Modal } from "@/components/Modal";
 import { notFound } from "next/navigation";
 import { Aviso } from "@/components/Aviso";
 import { Chip } from "@/components/ui";
@@ -36,12 +37,31 @@ export default async function Informe({ params, searchParams }: PageProps<"/p/[c
   return (
     <>
       <Aviso ok={sp.ok} error={sp.error} />
+      <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="flex max-w-3xl flex-col gap-1">
         <h2 className="font-display text-lg font-semibold">Informe</h2>
         <p className="text-sm text-muted">
           Cada entregable se arma por secciones; cada párrafo lleva los hallazgos validados que lo sostienen, y los datos de los módulos se insertan vivos
           hasta que se congela una versión. Las notas internas nunca salen al cliente.
         </p>
+      </div>
+        {esPm && (
+          <Modal boton="Nuevo entregable" titulo="Nuevo entregable">
+        <form action={crearEntregable} className="flex flex-col gap-3 text-sm">
+          <input type="hidden" name="ruta" value={`${base}/informe`} />
+          <input type="hidden" name="proyecto_id" value={p.id} />
+          <div className="flex flex-wrap gap-3">
+            <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-muted">Título<input name="titulo" required minLength={3} className="input" placeholder="Informe de diagnóstico" /></label>
+            <label className="flex flex-col gap-1 text-xs text-muted">Hito (opcional)<select name="hito_id" className="input max-w-64"><option value="">—</option>{(hitos ?? []).map((h) => <option key={h.id} value={h.id}>{h.titulo}</option>)}</select></label>
+          </div>
+          <p className="text-xs text-muted">
+            {cat?.length ? <>Nace con las {cat.length} secciones del catálogo: {cat.map((c) => c.nombre).join(" · ")}.</> : <>El proyecto no tiene secciones en su catálogo: nace vacío.</>}{" "}
+            <Link className="text-accent" href={`${base}/catalogos`}>Cambiar en Catálogos →</Link>
+          </p>
+          <button className="btn self-start">Crear</button>
+        </form>
+          </Modal>
+        )}
       </div>
       <div className="flex flex-col gap-3">
         {(ents ?? []).map((x) => {
@@ -59,24 +79,8 @@ export default async function Informe({ params, searchParams }: PageProps<"/p/[c
             </Link>
           );
         })}
-        {!ents?.length && <div className="card p-5 text-sm text-muted">Todavía no hay entregables.{esPm ? " Crea el primero abajo." : " Los crea un socio o el PM."}</div>}
+        {!ents?.length && <div className="card p-5 text-sm text-muted">Todavía no hay entregables.{esPm ? " Crea el primero con «Nuevo entregable»." : " Los crea un socio o el PM."}</div>}
       </div>
-      {esPm && (
-        <form action={crearEntregable} className="card flex flex-col gap-3 p-4 text-sm">
-          <b>Nuevo entregable</b>
-          <input type="hidden" name="ruta" value={`${base}/informe`} />
-          <input type="hidden" name="proyecto_id" value={p.id} />
-          <div className="flex flex-wrap gap-3">
-            <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-muted">Título<input name="titulo" required minLength={3} className="input" placeholder="Informe de diagnóstico" /></label>
-            <label className="flex flex-col gap-1 text-xs text-muted">Hito (opcional)<select name="hito_id" className="input max-w-64"><option value="">—</option>{(hitos ?? []).map((h) => <option key={h.id} value={h.id}>{h.titulo}</option>)}</select></label>
-          </div>
-          <p className="text-xs text-muted">
-            {cat?.length ? <>Nace con las {cat.length} secciones del catálogo: {cat.map((c) => c.nombre).join(" · ")}.</> : <>El proyecto no tiene secciones en su catálogo: nace vacío.</>}{" "}
-            <Link className="text-accent" href={`${base}/catalogos`}>Cambiar en Catálogos →</Link>
-          </p>
-          <button className="btn self-start">Crear</button>
-        </form>
-      )}
     </>
   );
 }

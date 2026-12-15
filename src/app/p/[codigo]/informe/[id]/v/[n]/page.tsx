@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Modal } from "@/components/Modal";
 import { notFound } from "next/navigation";
 import { Aviso } from "@/components/Aviso";
 import { DocumentoInforme } from "@/components/Informe";
@@ -127,9 +128,8 @@ export default async function VersionInforme({ params, searchParams }: PageProps
               ))}
               {!R.length && <p className="text-xs text-muted">Este entregable no ha pasado por una ronda de validación.</p>}
               {vigente && esPm && !enCurso && (
-                <details className="rounded-md border border-line p-3">
-                  <summary className="cursor-pointer font-semibold">Abrir una ronda de validación con {v.etiqueta}</summary>
-                  <form action={abrirRonda} className="mt-3 flex flex-col gap-3">
+                <Modal boton={`Abrir una ronda de validación con ${v.etiqueta}`} titulo={`Abrir una ronda de validación · ${v.etiqueta}`} claseBoton="self-start">
+                  <form action={abrirRonda} className="flex flex-col gap-3">
                     {oculto({ publicacion_id: pub.id, volver: ruta })}
                     <p className="text-xs text-muted">Entran como integrantes los usuarios del cliente con el rol «Comité validador». Cada una emite un veredicto por sección (valida, con ajustes o no valida) y anota lo que haga falta; sus notas son privadas hasta que envía.</p>
                     {doc.secciones.map((sec) => (
@@ -145,7 +145,7 @@ export default async function VersionInforme({ params, searchParams }: PageProps
                     <p className="text-xs text-muted">Propuesto: 5 días hábiles del proyecto (las pausas no cuentan).</p>
                     <button className="btn self-start">Abrir la ronda</button>
                   </form>
-                </details>
+                </Modal>
               )}
               {enCurso && <p className="text-xs text-muted">Hay una ronda en curso: <Link href={`/p/${p.codigo}/validacion/${enCurso.id}`} className="text-accent">ir a la ronda {enCurso.numero}</Link>.</p>}
             </div>

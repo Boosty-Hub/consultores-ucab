@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Modal } from "@/components/Modal";
 import { Aviso } from "@/components/Aviso";
 import { Chip, Kpi, Seccion } from "@/components/ui";
 import { supa } from "@/lib/supabase/server";
@@ -41,12 +42,60 @@ export default async function Unidades({ params, searchParams }: PageProps<"/p/[
   return (
     <>
       <Aviso ok={sp.ok} error={sp.error} />
+      <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="flex flex-col gap-1">
         <h2 className="font-display text-lg font-semibold">Unidades del cliente</h2>
         <p className="max-w-3xl text-sm text-muted">
           El catálogo de unidades con sus nombres alternativos. Cada documento que se importe resuelve sus nombres contra esta lista; lo que no reconoce
           cae en la bandeja de abajo para asignarlo una vez. Los tipos de unidad se definen en <Link href={`/p/${p.codigo}/catalogos?tipo=tipo_unidad`} className="text-accent">Catálogos</Link>.
         </p>
+      </div>
+        {edita && (
+          <div className="flex flex-wrap gap-2">
+            <Modal boton="Agregar unidad" titulo="Agregar unidad" ancho="sm">
+            <form action={crearUnidad} className="flex flex-col gap-3">
+              {ocultos}
+              <input name="nombre" required maxLength={200} className="input" placeholder="Nombre oficial" aria-label="Nombre oficial" />
+              <div className="grid grid-cols-[110px_minmax(0,1fr)] gap-2">
+                <input name="codigo" maxLength={16} className="input font-mono uppercase" placeholder="Código" aria-label="Código" />
+                <select name="tipo" className="input" defaultValue="" aria-label="Tipo">
+                  <option value="">Tipo…</option>
+                  {tipos.filter((t) => t.activo).map((t) => <option key={t.clave} value={t.clave}>{t.nombre}</option>)}
+                </select>
+              </div>
+              <select name="padre_id" className="input" defaultValue="" aria-label="Unidad superior">
+                <option value="">Sin unidad superior</option>
+                {opciones.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+              </select>
+              {!!areas?.length && (
+                <select name="area_id" className="input" defaultValue="" aria-label="Área del proyecto">
+                  <option value="">Área del proyecto (opcional)</option>
+                  {areas.map((a) => <option key={a.id} value={a.id}>{a.codigo} · {a.nombre}</option>)}
+                </select>
+              )}
+              <button className="btn self-start">Agregar</button>
+            </form>
+            </Modal>
+            <Modal boton="Cargar varias" titulo="Cargar varias unidades" principal={false}>
+            <form action={cargarUnidades} className="flex flex-col gap-2">
+              {ocultos}
+              <p className="text-xs text-muted">Una por línea: <span className="font-mono">Nombre | Tipo | Unidad superior | Código</span>. Sirve pegar columnas de Excel. Solo el nombre es obligatorio; las superiores pueden venir en líneas anteriores.</p>
+              <textarea name="filas" rows={12} required className="input font-mono text-xs" placeholder={"Presidencia | Presidencia\nVicepresidencia de Finanzas | Vicepresidencia | Presidencia\nGerencia de Tesorería | Gerencia | Vicepresidencia de Finanzas"} />
+              <input name="fuente" maxLength={300} className="input" placeholder="Fuente (p. ej. organigrama de septiembre)" aria-label="Fuente" />
+              <button className="btn self-start">Cargar</button>
+            </form>
+            </Modal>
+            <Modal boton="Probar nombres" titulo="Probar nombres de un documento" principal={false}>
+            <form action={probarNombres} className="flex flex-col gap-2">
+              {ocultos}
+              <p className="text-xs text-muted">Pega los nombres de unidad tal como aparecen en un documento (uno por línea). Los que el catálogo no reconoce pasan a la bandeja.</p>
+              <textarea name="nombres" rows={4} required className="input text-sm" />
+              <input name="fuente" maxLength={300} className="input" placeholder="Documento de origen" aria-label="Documento de origen" />
+              <button className="btn self-start">Probar</button>
+            </form>
+            </Modal>
+          </div>
+        )}
       </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Kpi valor={activas.length} etiqueta="Unidades activas" nota={unidades.length > activas.length ? `${unidades.length - activas.length} inactivas` : undefined} />
@@ -55,7 +104,7 @@ export default async function Unidades({ params, searchParams }: PageProps<"/p/[
         <Kpi valor={tipos.filter((t) => t.activo).length || "—"} etiqueta="Tipos de unidad" nota={tipos.length ? undefined : "Defínelos en Catálogos"} />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="flex flex-col gap-6">
         <div className="flex min-w-0 flex-col gap-6">
           <Seccion titulo="Estructura">
             {filas.length ? (
@@ -123,51 +172,6 @@ export default async function Unidades({ params, searchParams }: PageProps<"/p/[
           </div>
         </div>
 
-        {edita && (
-          <aside className="flex flex-col gap-4">
-            <form action={crearUnidad} className="card flex flex-col gap-3 p-5">
-              {ocultos}
-              <h3 className="font-display font-semibold">Agregar unidad</h3>
-              <input name="nombre" required maxLength={200} className="input" placeholder="Nombre oficial" aria-label="Nombre oficial" />
-              <div className="grid grid-cols-[110px_minmax(0,1fr)] gap-2">
-                <input name="codigo" maxLength={16} className="input font-mono uppercase" placeholder="Código" aria-label="Código" />
-                <select name="tipo" className="input" defaultValue="" aria-label="Tipo">
-                  <option value="">Tipo…</option>
-                  {tipos.filter((t) => t.activo).map((t) => <option key={t.clave} value={t.clave}>{t.nombre}</option>)}
-                </select>
-              </div>
-              <select name="padre_id" className="input" defaultValue="" aria-label="Unidad superior">
-                <option value="">Sin unidad superior</option>
-                {opciones.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
-              </select>
-              {!!areas?.length && (
-                <select name="area_id" className="input" defaultValue="" aria-label="Área del proyecto">
-                  <option value="">Área del proyecto (opcional)</option>
-                  {areas.map((a) => <option key={a.id} value={a.id}>{a.codigo} · {a.nombre}</option>)}
-                </select>
-              )}
-              <button className="btn self-start">Agregar</button>
-            </form>
-
-            <form action={cargarUnidades} className="card flex flex-col gap-2 p-5">
-              {ocultos}
-              <h3 className="font-display font-semibold">Cargar varias</h3>
-              <p className="text-xs text-muted">Una por línea: <span className="font-mono">Nombre | Tipo | Unidad superior | Código</span>. Sirve pegar columnas de Excel. Solo el nombre es obligatorio; las superiores pueden venir en líneas anteriores.</p>
-              <textarea name="filas" rows={6} required className="input font-mono text-xs" placeholder={"Presidencia | Presidencia\nVicepresidencia de Finanzas | Vicepresidencia | Presidencia\nGerencia de Tesorería | Gerencia | Vicepresidencia de Finanzas"} />
-              <input name="fuente" maxLength={300} className="input" placeholder="Fuente (p. ej. organigrama de septiembre)" aria-label="Fuente" />
-              <button className="btn self-start">Cargar</button>
-            </form>
-
-            <form action={probarNombres} className="card flex flex-col gap-2 p-5">
-              {ocultos}
-              <h3 className="font-display font-semibold">Probar nombres de un documento</h3>
-              <p className="text-xs text-muted">Pega los nombres de unidad tal como aparecen en un documento (uno por línea). Los que el catálogo no reconoce pasan a la bandeja.</p>
-              <textarea name="nombres" rows={4} required className="input text-sm" />
-              <input name="fuente" maxLength={300} className="input" placeholder="Documento de origen" aria-label="Documento de origen" />
-              <button className="btn self-start">Probar</button>
-            </form>
-          </aside>
-        )}
       </div>
     </>
   );

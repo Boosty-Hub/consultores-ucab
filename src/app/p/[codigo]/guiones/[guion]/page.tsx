@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Modal } from "@/components/Modal";
 import { notFound } from "next/navigation";
 import { Aviso } from "@/components/Aviso";
 import { Chip, Seccion } from "@/components/ui";
@@ -73,6 +74,24 @@ export default async function Guion({ params, searchParams }: PageProps<"/p/[cod
             {g.estado !== "retirado" && <button name="estado" value="retirado" className="btn-ghost" type="submit">Retirar</button>}
           </form>
         )}
+        {puedeEditar && (
+          <div>
+            <Modal boton="Nuevo bloque" titulo="Nuevo bloque del guion">
+          <form action={crearSeccion} className="flex flex-col gap-3">
+            <input type="hidden" name="ruta" value={ruta} />
+            <input type="hidden" name="guion_id" value={g.id} />
+            <input type="hidden" name="proyecto_id" value={p.id} />
+            <input name="titulo" required className="input" placeholder="p. ej. Estructura y capacidad" aria-label="Título del bloque" />
+            <select name="dimension" className="input" defaultValue="" aria-label="Dimensión">
+              <option value="">Sin dimensión</option>
+              {dimensionesDe(p).map((k) => <option key={k} value={k}>{etiquetaDimension(k, p)}</option>)}
+            </select>
+            <button className="btn self-start" type="submit">Agregar bloque</button>
+          </form>
+          <p className="text-xs text-muted">Cada bloque es también la unidad del semáforo de tono en la minuta.</p>
+            </Modal>
+          </div>
+        )}
       </div>
       <Aviso ok={sp.ok} error={sp.error} />
 
@@ -106,6 +125,18 @@ export default async function Guion({ params, searchParams }: PageProps<"/p/[cod
         return (
           <Seccion key={sec.id} titulo={`${sec.orden}. ${sec.titulo}`}
             accion={<div className="flex items-center gap-2">{sec.dimension && <Chip tono="acc">{etiquetaDimension(sec.dimension, p)}</Chip>}
+              {puedeEditar && (
+                <Modal boton="Agregar preguntas" titulo={`Agregar preguntas a «${sec.titulo}»`} principal={false} claseBoton="py-1 text-xs">
+                <form action={agregarPreguntas} className="flex flex-col gap-2">
+                  <input type="hidden" name="ruta" value={ruta} />
+                  <input type="hidden" name="seccion_id" value={sec.id} />
+                  <input type="hidden" name="proyecto_id" value={p.id} />
+                  <textarea name="preguntas" rows={8} className="input text-sm" aria-label={`Agregar preguntas a ${sec.titulo}`}
+                    placeholder={"Pega una o varias preguntas, una por línea.\n* Empieza con asterisco las críticas."} />
+                  <button className="btn self-start" type="submit">Agregar preguntas</button>
+                </form>
+                </Modal>
+              )}
               {puedeEditar && (
                 <form action={eliminarSeccion}>
                   <input type="hidden" name="ruta" value={ruta} />
@@ -144,37 +175,11 @@ export default async function Guion({ params, searchParams }: PageProps<"/p/[cod
                   </div>
                 </div>
               ))}
-              {puedeEditar && (
-                <form action={agregarPreguntas} className="flex flex-col gap-2 p-4">
-                  <input type="hidden" name="ruta" value={ruta} />
-                  <input type="hidden" name="seccion_id" value={sec.id} />
-                  <input type="hidden" name="proyecto_id" value={p.id} />
-                  <textarea name="preguntas" rows={qs.length ? 2 : 4} className="input text-sm" aria-label={`Agregar preguntas a ${sec.titulo}`}
-                    placeholder={"Pega una o varias preguntas, una por línea.\n* Empieza con asterisco las críticas."} />
-                  <button className="btn-ghost self-start" type="submit">Agregar preguntas</button>
-                </form>
-              )}
             </div>
           </Seccion>
         );
       })}
 
-      {puedeEditar && (
-        <Seccion titulo="Nuevo bloque">
-          <form action={crearSeccion} className="card grid gap-3 p-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]">
-            <input type="hidden" name="ruta" value={ruta} />
-            <input type="hidden" name="guion_id" value={g.id} />
-            <input type="hidden" name="proyecto_id" value={p.id} />
-            <input name="titulo" required className="input" placeholder="p. ej. Estructura y capacidad" aria-label="Título del bloque" />
-            <select name="dimension" className="input" defaultValue="" aria-label="Dimensión">
-              <option value="">Sin dimensión</option>
-              {dimensionesDe(p).map((k) => <option key={k} value={k}>{etiquetaDimension(k, p)}</option>)}
-            </select>
-            <button className="btn" type="submit">Agregar bloque</button>
-          </form>
-          <p className="text-xs text-muted">Cada bloque es también la unidad del semáforo de tono en la minuta.</p>
-        </Seccion>
-      )}
     </>
   );
 }

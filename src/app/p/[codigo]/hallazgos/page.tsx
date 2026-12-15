@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Modal } from "@/components/Modal";
 import { Aviso } from "@/components/Aviso";
 import { Chip, Kpi, Seccion } from "@/components/ui";
 import { Fuerza } from "@/components/datos";
@@ -82,6 +83,42 @@ export default async function Hallazgos({ params, searchParams }: PageProps<"/p/
   return (
     <>
       <Aviso ok={sp.ok} error={sp.error} />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-display text-lg font-semibold">Banco de hallazgos</h2>
+        <Modal boton="+ Nuevo hallazgo" titulo={alerta ? "Nuevo hallazgo desde una alerta" : "Nuevo hallazgo"} abierto={sp.nuevo === "1" || !!alerta} ancho="lg">
+        <form action={crearHallazgo} className="grid gap-3 lg:grid-cols-2">
+          <input type="hidden" name="ruta" value={ruta} />
+          <input type="hidden" name="proyecto_id" value={p.id} />
+          <input type="hidden" name="codigo_proyecto" value={p.codigo} />
+          {alerta && <input type="hidden" name="alerta_id" value={alerta.id} />}
+          <div className="flex flex-col gap-3">
+            {alerta && <p className="rounded-md bg-warn-soft px-3 py-2 text-sm text-warn lg:col-span-2">Desde una alerta del motor de cruces. Completa la cita: sin cita no hay hallazgo.</p>}
+            <input name="titulo" required minLength={5} maxLength={200} className="input" placeholder="Título corto del hallazgo" aria-label="Título" defaultValue={alerta?.titulo.slice(0, 200)} />
+            <textarea name="enunciado" rows={4} maxLength={2000} className="input" placeholder="Enunciado: qué se observa y por qué importa" aria-label="Enunciado" defaultValue={alerta ? [alerta.detalle, ((alerta.referencias ?? []) as { etiqueta: string }[]).map((r) => r.etiqueta).join(", ")].filter(Boolean).join("\n").slice(0, 2000) : undefined} />
+            <div className="grid grid-cols-2 gap-2">
+              <select name="dimension" className="input" required aria-label="Dimensión" defaultValue={f.dimension || dims[0]}>{dims.map((d) => <option key={d} value={d}>{etiquetaDimension(d, p)}</option>)}</select>
+              <select name="tipo" className="input" required aria-label="Tipo">{Object.entries(TIPOS_HALLAZGO).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select>
+              <select name="area_id" className="input" defaultValue={f.area && f.area !== "sin" ? f.area : ""} aria-label="Área"><option value="">Sin área</option>{cat.areas.map((a) => <option key={a.id} value={a.id}>{a.codigo} · {a.nombre}</option>)}</select>
+              <select name="impacto" className="input" defaultValue="" aria-label="Impacto"><option value="">Impacto sin definir</option>{Object.entries(IMPACTOS).map(([k, v]) => <option key={k} value={k}>Impacto {v.label.toLowerCase()}</option>)}</select>
+            </div>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="sensible" /> Sensible (dotación o personas): no sale al cliente sin aprobación de la PM</label>
+            {cat.preguntas.length > 0 && (
+              <details className="text-sm">
+                <summary className="cursor-pointer font-medium">Preguntas guía que responde</summary>
+                <div className="mt-2 flex max-h-48 flex-col gap-1.5 overflow-y-auto">
+                  {cat.preguntas.map((q) => <label key={q.id} className="flex items-start gap-2"><input type="checkbox" name="preguntas" value={q.id} className="mt-1" /><span><span className="font-mono text-xs text-accent">{q.codigo}</span> {q.texto}</span></label>)}
+                </div>
+              </details>
+            )}
+          </div>
+          <div className="flex flex-col gap-3">
+            <FuenteCampos entrevistas={cat.entrevistas.map((e) => ({ id: e.id, codigo: e.codigo, area: e.area }))} documentos={cat.documentos} />
+            <button className="btn self-start" type="submit">Agregar al banco</button>
+            {!esPm && <p className="text-xs text-muted">Entra como «propuesto»; la PM lo valida.</p>}
+          </div>
+        </form>
+        </Modal>
+      </div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
         <Kpi valor={vivos.length} etiqueta="Hallazgos en el banco" nota={`${H.length - vivos.length} descartados o fusionados`} />
         <Link href={qs({ estado: "validado", sel: "" })}><Kpi valor={vivos.filter((h) => h.estado === "validado").length} etiqueta="Validados por la PM" /></Link>
@@ -142,7 +179,6 @@ export default async function Hallazgos({ params, searchParams }: PageProps<"/p/
           )}
           <button className="btn-ghost" type="submit">Filtrar</button>
         </form>
-        <Link href={qs({ nuevo: "1", sel: "" }) + "#nuevo"} className="btn">+ Nuevo hallazgo</Link>
       </div>
       {globalActivo && <p className="-mt-3 text-xs text-muted">Aplicando el filtro global de la barra superior.</p>}
 
@@ -218,40 +254,6 @@ export default async function Hallazgos({ params, searchParams }: PageProps<"/p/
         )}
       </div>
 
-      <details id="nuevo" className="card" open={sp.nuevo === "1" || !!alerta}>
-        <summary className="cursor-pointer px-5 py-3 font-display font-semibold">+ Nuevo hallazgo</summary>
-        <form action={crearHallazgo} className="grid gap-3 border-t border-line p-5 lg:grid-cols-2">
-          <input type="hidden" name="ruta" value={ruta} />
-          <input type="hidden" name="proyecto_id" value={p.id} />
-          <input type="hidden" name="codigo_proyecto" value={p.codigo} />
-          {alerta && <input type="hidden" name="alerta_id" value={alerta.id} />}
-          <div className="flex flex-col gap-3">
-            {alerta && <p className="rounded-md bg-warn-soft px-3 py-2 text-sm text-warn lg:col-span-2">Desde una alerta del motor de cruces. Completa la cita: sin cita no hay hallazgo.</p>}
-            <input name="titulo" required minLength={5} maxLength={200} className="input" placeholder="Título corto del hallazgo" aria-label="Título" defaultValue={alerta?.titulo.slice(0, 200)} />
-            <textarea name="enunciado" rows={4} maxLength={2000} className="input" placeholder="Enunciado: qué se observa y por qué importa" aria-label="Enunciado" defaultValue={alerta ? [alerta.detalle, ((alerta.referencias ?? []) as { etiqueta: string }[]).map((r) => r.etiqueta).join(", ")].filter(Boolean).join("\n").slice(0, 2000) : undefined} />
-            <div className="grid grid-cols-2 gap-2">
-              <select name="dimension" className="input" required aria-label="Dimensión" defaultValue={f.dimension || dims[0]}>{dims.map((d) => <option key={d} value={d}>{etiquetaDimension(d, p)}</option>)}</select>
-              <select name="tipo" className="input" required aria-label="Tipo">{Object.entries(TIPOS_HALLAZGO).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select>
-              <select name="area_id" className="input" defaultValue={f.area && f.area !== "sin" ? f.area : ""} aria-label="Área"><option value="">Sin área</option>{cat.areas.map((a) => <option key={a.id} value={a.id}>{a.codigo} · {a.nombre}</option>)}</select>
-              <select name="impacto" className="input" defaultValue="" aria-label="Impacto"><option value="">Impacto sin definir</option>{Object.entries(IMPACTOS).map(([k, v]) => <option key={k} value={k}>Impacto {v.label.toLowerCase()}</option>)}</select>
-            </div>
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="sensible" /> Sensible (dotación o personas): no sale al cliente sin aprobación de la PM</label>
-            {cat.preguntas.length > 0 && (
-              <details className="text-sm">
-                <summary className="cursor-pointer font-medium">Preguntas guía que responde</summary>
-                <div className="mt-2 flex max-h-48 flex-col gap-1.5 overflow-y-auto">
-                  {cat.preguntas.map((q) => <label key={q.id} className="flex items-start gap-2"><input type="checkbox" name="preguntas" value={q.id} className="mt-1" /><span><span className="font-mono text-xs text-accent">{q.codigo}</span> {q.texto}</span></label>)}
-                </div>
-              </details>
-            )}
-          </div>
-          <div className="flex flex-col gap-3">
-            <FuenteCampos entrevistas={cat.entrevistas.map((e) => ({ id: e.id, codigo: e.codigo, area: e.area }))} documentos={cat.documentos} />
-            <button className="btn self-start" type="submit">Agregar al banco</button>
-            {!esPm && <p className="text-xs text-muted">Entra como «propuesto»; la PM lo valida.</p>}
-          </div>
-        </form>
-      </details>
     </>
   );
 }

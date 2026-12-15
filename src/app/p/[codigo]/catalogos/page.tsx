@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Modal } from "@/components/Modal";
 import { Aviso } from "@/components/Aviso";
 import { Chip } from "@/components/ui";
 import { proyectoPorCodigo, rolEnProyecto } from "@/lib/datos";
@@ -47,6 +48,20 @@ export default async function Catalogos({ params, searchParams }: PageProps<"/p/
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="font-display font-semibold">{t.label}</h3>
               <Chip tono="acc">{t.modulo}</Chip>
+              <span className="flex-1" />
+              {esPm && (
+                <Modal boton="Agregar elementos" titulo={`Agregar a ${t.label.toLowerCase()}`}>
+            <form action={agregarItems} className="flex flex-col gap-2">
+              <input type="hidden" name="ruta" value={ruta} />
+              <input type="hidden" name="proyecto_id" value={p.id} />
+              <input type="hidden" name="tipo" value={sel} />
+              <label htmlFor="items" className="text-sm font-medium">Agregar a {t.label.toLowerCase()}</label>
+              <p className="text-xs text-muted">Uno por línea. Puedes añadir una descripción después de dos puntos: «Eficiencia: hacer más con los mismos recursos».</p>
+              <textarea id="items" name="items" rows={10} required className="input" placeholder={t.ejemplo.split(", ").join("\n")} />
+              <button className="btn self-start">Agregar</button>
+            </form>
+                </Modal>
+              )}
             </div>
             <p className="text-sm text-muted">{t.nota}</p>
           </div>
@@ -91,17 +106,6 @@ export default async function Catalogos({ params, searchParams }: PageProps<"/p/
             <div className="card p-5 text-sm text-muted">Este catálogo está vacío en el proyecto. Ejemplo: {t.ejemplo}.</div>
           )}
 
-          {esPm && (
-            <form action={agregarItems} className="card flex flex-col gap-2 p-5">
-              <input type="hidden" name="ruta" value={ruta} />
-              <input type="hidden" name="proyecto_id" value={p.id} />
-              <input type="hidden" name="tipo" value={sel} />
-              <label htmlFor="items" className="text-sm font-medium">Agregar a {t.label.toLowerCase()}</label>
-              <p className="text-xs text-muted">Uno por línea. Puedes añadir una descripción después de dos puntos: «Eficiencia: hacer más con los mismos recursos».</p>
-              <textarea id="items" name="items" rows={4} required className="input" placeholder={t.ejemplo.split(", ").join("\n")} />
-              <button className="btn self-end">Agregar</button>
-            </form>
-          )}
         </section>
       </div>
     </>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Modal } from "@/components/Modal";
 import { Aviso } from "@/components/Aviso";
 import { Chip, Kpi, Seccion } from "@/components/ui";
 import { supa } from "@/lib/supabase/server";
@@ -62,7 +63,29 @@ export default async function Gobierno({ params, searchParams }: PageProps<"/p/[
           </p>
         </div>
         {edita && (
-          <form action={cruzarGobiernoAhora}>{oculto("ruta", ruta)}{oculto("proyecto_id", p.id)}<button className="btn-ghost" disabled={!miembros.length && !niveles.length}>Volver a cruzar con Unidades</button></form>
+          <div className="flex flex-wrap gap-2">
+            <Modal boton="Cargar comités" titulo="Cargar comités" ancho="lg">
+          <form action={cargarComites} className="flex flex-col gap-2 text-sm">
+            {oculto("ruta", ruta)}{oculto("proyecto_id", p.id)}
+            <p className="text-xs text-muted">Una línea por comité: <code>Nombre | Clasificación | Estado | Año | Preside | Secretaría | Miembros separados por ; | Frecuencia | Documentación</code>. Estado: activo, nuevo, suprimido o propuesto. Lo que no se sepa se deja vacío. La composición se guarda con la fuente: si dos fuentes la dan distinta, la regla lo señala.</p>
+            <textarea name="filas" required rows={10} className="input font-mono text-xs" placeholder={"Comité de Compras | Financieros | activo | 2013 | Vicepresidencia de Finanzas | Gerencia de Compras | Vicepresidencia de Tecnología; Gerencia de Riesgo | mensual | Documentado, no firmado"} />
+            <input name="fuente" maxLength={200} className="input" placeholder="Fuente (p. ej. presentación de comités, cuadro comparativo)" aria-label="Fuente" />
+            <select name="documento_id" className="input" defaultValue="" aria-label="Documento"><option value="">Documento (opcional)</option>{(docs ?? []).map((d) => <option key={d.id} value={d.id}>{d.titulo}</option>)}</select>
+            <button className="btn self-start">Cargar comités</button>
+          </form>
+            </Modal>
+            <Modal boton="Cargar niveles de aprobación" titulo="Cargar niveles de aprobación" ancho="lg" principal={false}>
+          <form action={cargarNiveles} className="flex flex-col gap-2 text-sm">
+            {oculto("ruta", ruta)}{oculto("proyecto_id", p.id)}
+            <p className="text-xs text-muted">Una línea por nivel: <code>Operación | Aprueba | Desde | Hasta | Moneda | Condición</code>. «Aprueba» puede ser una unidad, un cargo, un comité o un nivel («Vicepresidentes»). Sin «Hasta» = sin tope. Reemplaza lo cargado antes de la misma fuente.</p>
+            <textarea name="filas" required rows={10} className="input font-mono text-xs" placeholder={"Órdenes de compra | Gerentes | 1 | 10000 | USD\nÓrdenes de compra | Vicepresidentes | 10001 | 100000 | USD\nÓrdenes de compra | Comité de Compras | 100001 | | USD\nÓrdenes de compra | Junta Directiva | | | | informativo"} />
+            <input name="fuente" required maxLength={200} className="input" placeholder="Fuente (p. ej. código de la circular)" aria-label="Fuente" />
+            <select name="documento_id" className="input" defaultValue="" aria-label="Documento"><option value="">Documento (opcional)</option>{(docs ?? []).map((d) => <option key={d.id} value={d.id}>{d.titulo}</option>)}</select>
+            <button className="btn self-start">Cargar niveles</button>
+          </form>
+            </Modal>
+            <form action={cruzarGobiernoAhora}>{oculto("ruta", ruta)}{oculto("proyecto_id", p.id)}<button className="btn-ghost" disabled={!miembros.length && !niveles.length}>Volver a cruzar con Unidades</button></form>
+          </div>
         )}
       </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -133,28 +156,6 @@ export default async function Gobierno({ params, searchParams }: PageProps<"/p/[
         </Seccion>
       </div>
 
-      {edita && (
-        <div className="grid gap-4 lg:grid-cols-2">
-          <form action={cargarComites} className="card flex flex-col gap-2 p-4 text-sm">
-            {oculto("ruta", ruta)}{oculto("proyecto_id", p.id)}
-            <b>Cargar comités</b>
-            <p className="text-xs text-muted">Una línea por comité: <code>Nombre | Clasificación | Estado | Año | Preside | Secretaría | Miembros separados por ; | Frecuencia | Documentación</code>. Estado: activo, nuevo, suprimido o propuesto. Lo que no se sepa se deja vacío. La composición se guarda con la fuente: si dos fuentes la dan distinta, la regla lo señala.</p>
-            <textarea name="filas" required rows={7} className="input font-mono text-xs" placeholder={"Comité de Compras | Financieros | activo | 2013 | Vicepresidencia de Finanzas | Gerencia de Compras | Vicepresidencia de Tecnología; Gerencia de Riesgo | mensual | Documentado, no firmado"} />
-            <input name="fuente" maxLength={200} className="input" placeholder="Fuente (p. ej. presentación de comités, cuadro comparativo)" aria-label="Fuente" />
-            <select name="documento_id" className="input" defaultValue="" aria-label="Documento"><option value="">Documento (opcional)</option>{(docs ?? []).map((d) => <option key={d.id} value={d.id}>{d.titulo}</option>)}</select>
-            <button className="btn self-start">Cargar comités</button>
-          </form>
-          <form action={cargarNiveles} className="card flex flex-col gap-2 p-4 text-sm">
-            {oculto("ruta", ruta)}{oculto("proyecto_id", p.id)}
-            <b>Cargar niveles de aprobación</b>
-            <p className="text-xs text-muted">Una línea por nivel: <code>Operación | Aprueba | Desde | Hasta | Moneda | Condición</code>. «Aprueba» puede ser una unidad, un cargo, un comité o un nivel («Vicepresidentes»). Sin «Hasta» = sin tope. Reemplaza lo cargado antes de la misma fuente.</p>
-            <textarea name="filas" required rows={7} className="input font-mono text-xs" placeholder={"Órdenes de compra | Gerentes | 1 | 10000 | USD\nÓrdenes de compra | Vicepresidentes | 10001 | 100000 | USD\nÓrdenes de compra | Comité de Compras | 100001 | | USD\nÓrdenes de compra | Junta Directiva | | | | informativo"} />
-            <input name="fuente" required maxLength={200} className="input" placeholder="Fuente (p. ej. código de la circular)" aria-label="Fuente" />
-            <select name="documento_id" className="input" defaultValue="" aria-label="Documento"><option value="">Documento (opcional)</option>{(docs ?? []).map((d) => <option key={d.id} value={d.id}>{d.titulo}</option>)}</select>
-            <button className="btn self-start">Cargar niveles</button>
-          </form>
-        </div>
-      )}
     </>
   );
 }

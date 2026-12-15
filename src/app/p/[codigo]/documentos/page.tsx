@@ -1,4 +1,5 @@
 import { Aviso } from "@/components/Aviso";
+import { Modal } from "@/components/Modal";
 import { BarraApilada, Chip, Seccion } from "@/components/ui";
 import { ESTADOS_REQ, bloquesDe, diaCaracas, fechaCorta, hoyCaracas, proyectoPorCodigo, rolEnProyecto } from "@/lib/datos";
 import { supa } from "@/lib/supabase/server";
@@ -37,6 +38,28 @@ export default async function Documentos({ params, searchParams }: PageProps<"/p
   return (
     <>
       <Aviso ok={sp.ok} error={sp.error} />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-display text-lg font-semibold">Documentos</h2>
+        <div className="flex flex-wrap gap-2">
+          <Modal boton="Subir documentos" titulo="Subir documentos" ancho="lg">
+            <SubirDocumento proyectoId={p.id} ruta={ruta} requerimientos={R.map((r) => ({ id: r.id, bloque: r.bloque, descripcion: r.descripcion }))} />
+          </Modal>
+          {esPm && (
+            <Modal boton="Agregar requerimientos" titulo="Agregar requerimientos al checklist" principal={false}>
+            <form action={agregarRequerimientos} className="flex flex-col gap-3 text-sm">
+              <input type="hidden" name="ruta" value={ruta} /><input type="hidden" name="proyecto_id" value={p.id} />
+              <label className="flex flex-col gap-1 text-xs text-muted">Bloque
+                <select name="bloque" className="input" required>{Object.entries(BLOQUES).map(([b, nombre]) => <option key={b} value={b}>{b} · {nombre}</option>)}</select>
+              </label>
+              <label className="flex flex-col gap-1 text-xs text-muted">Requerimientos, uno por línea
+                <textarea name="descripciones" rows={8} required className="input text-sm" />
+              </label>
+              <button className="btn self-start" type="submit">Agregar</button>
+            </form>
+            </Modal>
+          )}
+        </div>
+      </div>
       {porRevisar.length > 0 && (
         <Seccion titulo={`Entregas del cliente por revisar (${porRevisar.length})`}>
           <div className="card divide-y divide-line">
@@ -70,9 +93,6 @@ export default async function Documentos({ params, searchParams }: PageProps<"/p
           <p className="text-xs text-muted">Lo que el cliente sube queda en cuarentena: no es evidencia hasta que se acepta. Al aceptar, el archivo pasa a los documentos del proyecto.</p>
         </Seccion>
       )}
-      <Seccion titulo="Subir documentos">
-        <SubirDocumento proyectoId={p.id} ruta={ruta} requerimientos={R.map((r) => ({ id: r.id, bloque: r.bloque, descripcion: r.descripcion }))} />
-      </Seccion>
 
       <Seccion titulo={`Documentos del proyecto (${D.filter((d) => d.categoria === "proyecto").length})`}>
         <div className="card overflow-x-auto">
@@ -149,13 +169,6 @@ export default async function Documentos({ params, searchParams }: PageProps<"/p
                     );
                   })}
                 </ul>
-                {esPm && (
-                  <form action={agregarRequerimientos} className="flex flex-col gap-2 border-t border-line pt-3">
-                    <input type="hidden" name="ruta" value={ruta} /><input type="hidden" name="proyecto_id" value={p.id} /><input type="hidden" name="bloque" value={b} />
-                    <textarea name="descripciones" rows={del.length ? 1 : 3} className="input text-sm" placeholder="Agregar requerimientos a este bloque, uno por línea" aria-label={`Agregar requerimientos al bloque ${b}`} />
-                    <button className="btn-ghost self-start px-2 py-1 text-xs" type="submit">Agregar</button>
-                  </form>
-                )}
               </div>
             );
           })}

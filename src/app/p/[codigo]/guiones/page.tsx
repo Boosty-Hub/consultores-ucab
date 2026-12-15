@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Modal } from "@/components/Modal";
 import { Aviso } from "@/components/Aviso";
 import { Chip, Seccion } from "@/components/ui";
 import { supa } from "@/lib/supabase/server";
@@ -29,8 +30,37 @@ export default async function Guiones({ params, searchParams }: PageProps<"/p/[c
   return (
     <>
       <Aviso ok={sp.ok} error={sp.error} />
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <Seccion titulo="Guiones de entrevista por nivel">
+      <div className="flex flex-col gap-6">
+        <Seccion titulo="Guiones de entrevista por nivel" accion={puedeEditar ? (
+          <Modal boton="Nuevo guion" titulo="Nuevo guion">
+            <form action={crearGuion} className="flex flex-col gap-3">
+              <input type="hidden" name="ruta" value={ruta} />
+              <input type="hidden" name="proyecto_id" value={p.id} />
+              <input type="hidden" name="codigo_proyecto" value={p.codigo} />
+              <div className="grid grid-cols-[110px_minmax(0,1fr)] gap-3">
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="codigo" className="text-sm font-medium">Código</label>
+                  <div className="flex items-center gap-1"><span className="font-mono text-sm text-muted">G-</span><input id="codigo" name="codigo" required maxLength={12} className="input font-mono uppercase" placeholder="VP" /></div>
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="nombre" className="text-sm font-medium">Nombre</label>
+                  <input id="nombre" name="nombre" required className="input" placeholder="Guion para VP de área" />
+                </div>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="nivel" className="text-sm font-medium">Nivel</label>
+                <select id="nivel" name="nivel" className="input" defaultValue="vp">
+                  {Object.entries(NIVELES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                </select>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="objetivo" className="text-sm font-medium">Objetivo (opcional)</label>
+                <textarea id="objetivo" name="objetivo" rows={2} className="input" />
+              </div>
+              <button className="btn self-start" type="submit">Crear y editar</button>
+            </form>
+          </Modal>
+        ) : undefined}>
           {!guiones?.length ? (
             <div className="card p-6 text-sm text-muted">
               Todavía no hay guiones. Crea uno por nivel (VP ejecutiva, VP, gerencia…) con sus bloques y preguntas; marca las críticas para medir la cobertura de cada entrevista.
@@ -66,36 +96,6 @@ export default async function Guiones({ params, searchParams }: PageProps<"/p/[c
           )}
         </Seccion>
 
-        {puedeEditar && (
-          <Seccion titulo="Nuevo guion">
-            <form action={crearGuion} className="card flex flex-col gap-3 p-5">
-              <input type="hidden" name="ruta" value={ruta} />
-              <input type="hidden" name="proyecto_id" value={p.id} />
-              <input type="hidden" name="codigo_proyecto" value={p.codigo} />
-              <div className="grid grid-cols-[110px_minmax(0,1fr)] gap-3">
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="codigo" className="text-sm font-medium">Código</label>
-                  <div className="flex items-center gap-1"><span className="font-mono text-sm text-muted">G-</span><input id="codigo" name="codigo" required maxLength={12} className="input font-mono uppercase" placeholder="VP" /></div>
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="nombre" className="text-sm font-medium">Nombre</label>
-                  <input id="nombre" name="nombre" required className="input" placeholder="Guion para VP de área" />
-                </div>
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="nivel" className="text-sm font-medium">Nivel</label>
-                <select id="nivel" name="nivel" className="input" defaultValue="vp">
-                  {Object.entries(NIVELES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                </select>
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="objetivo" className="text-sm font-medium">Objetivo (opcional)</label>
-                <textarea id="objetivo" name="objetivo" rows={2} className="input" />
-              </div>
-              <button className="btn self-start" type="submit">Crear y editar</button>
-            </form>
-          </Seccion>
-        )}
       </div>
     </>
   );

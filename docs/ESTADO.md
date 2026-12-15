@@ -207,6 +207,10 @@ Reemplaza la validación simple por sección del 14-dic (la tabla `entregables.o
 - Rutas: equipo `/p/[codigo]/informe/[id]/v/[n]/pdf` y `/p/[codigo]/validacion/[ronda]/pdf[?paquete=1]`; portal `/portal/[codigo]/informe/[pub]/pdf` y `/portal/[codigo]/validacion/[ronda]/pdf[?paquete=1]`. En el portal «Imprimir» pasó a «Descargar PDF» (imprimir la pantalla no lleva marca). El lector baja el paquete en PDF cuando la ronda cierra validada; el Word sigue solo para enlace y comité.
 - Caracteres fuera de WinAnsi (flechas, ≥) se cambian por equivalentes al escribir el PDF.
 
+## Altas y cargas en ventana (15-dic-2026)
+
+Toda alta o carga se abre con un botón arriba, junto al título de la pantalla, y el formulario va en una ventana (`src/components/Modal.tsx`, `<dialog>` nativo: Esc, ✕ o tocar fuera la cierran; al enviar se cierra y el aviso sale en la página). `?nuevo=1`, `?nueva=1` o venir de una alerta la abren sola. Pantallas: entrevistas, hallazgos, dudas, guiones (guion, bloque, preguntas del bloque), preguntas guía, informe (entregable, sección, abrir ronda), unidades (agregar, cargar varias, probar nombres), documentos (subir, requerimientos), calendario (hito, fase), catálogos, gobierno (comités, niveles), ficha (área, copiar de otro proyecto) y usuarios. Siguen en línea lo que se edita en su sitio: alias, ejecutores de procesos, «Agregar contenido» de cada sección del informe y las pantallas de importación. Pantalla nueva con alta = usar `Modal`.
+
 ## Datos de prueba
 
 Borrados el 14-dic-2026 (proyectos PRB y TST, sus clientes y los usuarios `prueba.*`). Para volver a probar reglas con `.prueba/` hay que crear usuarios temporales y borrarlos al terminar.

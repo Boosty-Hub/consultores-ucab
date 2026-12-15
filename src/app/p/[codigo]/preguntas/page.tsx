@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Modal } from "@/components/Modal";
 import { Aviso } from "@/components/Aviso";
 import { Chip, Kpi, Seccion } from "@/components/ui";
 import { supa } from "@/lib/supabase/server";
@@ -44,6 +45,25 @@ export default async function PreguntasGuia({ params, searchParams }: PageProps<
   return (
     <>
       <Aviso ok={sp.ok} error={sp.error} />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-display text-lg font-semibold">Preguntas guía</h2>
+        {esPm && (
+          <Modal boton="Agregar preguntas guía" titulo="Agregar preguntas guía">
+            <form action={agregarPreguntasGuia} className="flex flex-col gap-3">
+              <input type="hidden" name="ruta" value={ruta} />
+              <input type="hidden" name="proyecto_id" value={p.id} />
+              <textarea name="preguntas" rows={8} required className="input text-sm" aria-label="Preguntas guía, una por línea"
+                placeholder={"Una por línea. Ejemplo:\n¿La estructura actual responde a la estrategia vigente?\n¿Dónde se duplican funciones entre áreas?"} />
+              <select name="origen" className="input" defaultValue="cliente" aria-label="Origen">
+                <option value="cliente">Planteadas por el cliente</option>
+                <option value="equipo">Planteadas por el equipo</option>
+              </select>
+              <button className="btn self-start" type="submit">Agregar</button>
+              <p className="text-xs text-muted">Los códigos PG-01, PG-02… se asignan solos y no cambian. Una pregunta retirada se conserva para el historial.</p>
+            </form>
+          </Modal>
+        )}
+      </div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Kpi valor={activas.length} etiqueta="Preguntas guía activas" nota={`${activas.filter((q) => q.origen === "cliente").length} del cliente`} />
         <Kpi valor={conteo.filter((c) => c.val >= 2).length} etiqueta="Sostenidas (≥2 validados)" />
@@ -83,7 +103,7 @@ export default async function PreguntasGuia({ params, searchParams }: PageProps<
         </Seccion>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="flex flex-col gap-6">
         <Seccion titulo="Preguntas guía del informe">
           <div className="card divide-y divide-line">
             {P.map((q) => (
@@ -116,22 +136,6 @@ export default async function PreguntasGuia({ params, searchParams }: PageProps<
           </div>
         </Seccion>
 
-        {esPm && (
-          <Seccion titulo="Agregar preguntas guía">
-            <form action={agregarPreguntasGuia} className="card flex flex-col gap-3 p-5">
-              <input type="hidden" name="ruta" value={ruta} />
-              <input type="hidden" name="proyecto_id" value={p.id} />
-              <textarea name="preguntas" rows={8} required className="input text-sm" aria-label="Preguntas guía, una por línea"
-                placeholder={"Una por línea. Ejemplo:\n¿La estructura actual responde a la estrategia vigente?\n¿Dónde se duplican funciones entre áreas?"} />
-              <select name="origen" className="input" defaultValue="cliente" aria-label="Origen">
-                <option value="cliente">Planteadas por el cliente</option>
-                <option value="equipo">Planteadas por el equipo</option>
-              </select>
-              <button className="btn self-start" type="submit">Agregar</button>
-              <p className="text-xs text-muted">Los códigos PG-01, PG-02… se asignan solos y no cambian. Una pregunta retirada se conserva para el historial.</p>
-            </form>
-          </Seccion>
-        )}
       </div>
     </>
   );

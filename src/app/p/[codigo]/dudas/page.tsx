@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Modal } from "@/components/Modal";
 import { Aviso } from "@/components/Aviso";
 import { Chip, Kpi } from "@/components/ui";
 import { supa } from "@/lib/supabase/server";
@@ -33,12 +34,31 @@ export default async function Dudas({ params, searchParams }: PageProps<"/p/[cod
   return (
     <>
       <Aviso ok={sp.ok} error={sp.error} />
+      <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="flex max-w-3xl flex-col gap-1">
         <h2 className="font-display text-lg font-semibold">Dudas y decisiones pendientes</h2>
         <p className="text-sm text-muted">
           Lo que el equipo no puede cerrar solo con la evidencia: criterios, confirmaciones con el cliente o decisiones de diseño. Cada duda tiene a quién le toca, el contexto
           y el enlace a donde se ve el dato. Al responderla queda la decisión registrada.
         </p>
+      </div>
+        {edita && (
+          <Modal boton="Registrar una duda" titulo="Registrar una duda" abierto={!!pre.pregunta || !!sp.nueva}>
+          <form action={crearDuda} className="flex flex-col gap-3 text-sm">
+            {oculto("ruta", ruta)}{oculto("proyecto_id", p.id)}
+            <label className="flex flex-col gap-1 text-xs text-muted">Pregunta<textarea name="pregunta" required minLength={10} defaultValue={pre.pregunta} className="input min-h-16" /></label>
+            <label className="flex flex-col gap-1 text-xs text-muted">Contexto (qué se sabe, de dónde sale)<textarea name="contexto" defaultValue={pre.contexto} className="input min-h-20" /></label>
+            <label className="flex flex-col gap-1 text-xs text-muted">Opciones (una por línea, opcional)<textarea name="opciones" className="input min-h-14" /></label>
+            <div className="flex flex-wrap gap-3">
+              <label className="flex flex-col gap-1 text-xs text-muted">Módulo<input name="modulo" defaultValue={pre.modulo} className="input w-44" placeholder="Indicadores" /></label>
+              <label className="flex flex-col gap-1 text-xs text-muted">Dónde se ve (ruta del proyecto)<input name="enlace" defaultValue={pre.enlace} className="input w-56" placeholder="/indicadores" /></label>
+              <label className="flex flex-col gap-1 text-xs text-muted">Quién decide<select name="decide" className="input"><option value="equipo">El equipo</option><option value="comite_cliente">El cliente</option></select></label>
+              <label className="flex flex-col gap-1 text-xs text-muted">Para<select name="asignada_a" className="input" defaultValue=""><option value="">sin asignar</option>{(perfiles ?? []).map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}</select></label>
+            </div>
+            <button className="btn self-start">Registrar</button>
+          </form>
+          </Modal>
+        )}
       </div>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -97,24 +117,6 @@ export default async function Dudas({ params, searchParams }: PageProps<"/p/[cod
         {!lista.length && <div className="card p-5 text-sm text-muted">{ver === "mias" ? "No tienes dudas abiertas asignadas." : "No hay dudas en esta vista."}</div>}
       </div>
 
-      {edita && (
-        <details id="registrar" className="card p-4" open={!!pre.pregunta || !!sp.nueva}>
-          <summary className="cursor-pointer text-sm font-semibold">Registrar una duda</summary>
-          <form action={crearDuda} className="mt-3 flex flex-col gap-3 text-sm">
-            {oculto("ruta", ruta)}{oculto("proyecto_id", p.id)}
-            <label className="flex flex-col gap-1 text-xs text-muted">Pregunta<textarea name="pregunta" required minLength={10} defaultValue={pre.pregunta} className="input min-h-16" /></label>
-            <label className="flex flex-col gap-1 text-xs text-muted">Contexto (qué se sabe, de dónde sale)<textarea name="contexto" defaultValue={pre.contexto} className="input min-h-20" /></label>
-            <label className="flex flex-col gap-1 text-xs text-muted">Opciones (una por línea, opcional)<textarea name="opciones" className="input min-h-14" /></label>
-            <div className="flex flex-wrap gap-3">
-              <label className="flex flex-col gap-1 text-xs text-muted">Módulo<input name="modulo" defaultValue={pre.modulo} className="input w-44" placeholder="Indicadores" /></label>
-              <label className="flex flex-col gap-1 text-xs text-muted">Dónde se ve (ruta del proyecto)<input name="enlace" defaultValue={pre.enlace} className="input w-56" placeholder="/indicadores" /></label>
-              <label className="flex flex-col gap-1 text-xs text-muted">Quién decide<select name="decide" className="input"><option value="equipo">El equipo</option><option value="comite_cliente">El cliente</option></select></label>
-              <label className="flex flex-col gap-1 text-xs text-muted">Para<select name="asignada_a" className="input" defaultValue=""><option value="">sin asignar</option>{(perfiles ?? []).map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}</select></label>
-            </div>
-            <button className="btn self-start">Registrar</button>
-          </form>
-        </details>
-      )}
     </>
   );
 }

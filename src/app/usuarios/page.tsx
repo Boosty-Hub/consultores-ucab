@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Modal } from "@/components/Modal";
 import { Shell } from "@/components/shell/Shell";
 import { Chip, Kpi, Seccion } from "@/components/ui";
 import { requerirSocio, ROLES_CLIENTE, ROLES_FIRMA } from "@/lib/sesion";
@@ -41,8 +42,41 @@ export default async function Usuarios({ searchParams }: PageProps<"/usuarios">)
         </div>
 
         {vista === "equipo" ? (
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-            <Seccion titulo="Equipo UCAB">
+          <div className="flex flex-col gap-6">
+            <Seccion titulo="Equipo UCAB" accion={
+              <Modal boton="Nuevo usuario del equipo" titulo="Nuevo usuario del equipo">
+              <form action={crearUsuarioEquipo} className="flex flex-col gap-3">
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="nombre" className="text-sm font-medium">Nombre completo</label>
+                  <input id="nombre" name="nombre" required className="input" autoComplete="off" />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="correo" className="text-sm font-medium">Correo</label>
+                  <input id="correo" name="correo" type="email" required className="input" autoComplete="off" />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="rol" className="text-sm font-medium">Rol en la firma</label>
+                  <select id="rol" name="rol" required className="input" defaultValue="consultor">
+                    {Object.entries(ROLES_FIRMA).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                  </select>
+                  <span className="text-xs text-muted">El socio ve todos los proyectos. PM, consultor y coordinación ven solo los asignados; coordinación no ve transcripciones ni minutas.</span>
+                </div>
+                {proyectos.length > 0 && (
+                  <fieldset className="flex flex-col gap-1.5">
+                    <legend className="mb-1 text-sm font-medium">Proyectos</legend>
+                    {proyectos.map((p) => (
+                      <label key={p.id} className="flex items-center gap-2 text-sm">
+                        <input type="checkbox" name="proyectos" value={p.id} />
+                        <span className="font-mono text-xs text-accent">{p.codigo}</span> {p.nombre}
+                      </label>
+                    ))}
+                  </fieldset>
+                )}
+                <CampoContrasena />
+                <button className="btn mt-1" type="submit">Crear usuario</button>
+              </form>
+              </Modal>
+            }>
               <div className="card overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="text-left text-xs uppercase text-muted">
@@ -78,42 +112,32 @@ export default async function Usuarios({ searchParams }: PageProps<"/usuarios">)
               </div>
             </Seccion>
 
-            <Seccion titulo="Nuevo usuario del equipo">
-              <form action={crearUsuarioEquipo} className="card flex flex-col gap-3 p-5">
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="nombre" className="text-sm font-medium">Nombre completo</label>
-                  <input id="nombre" name="nombre" required className="input" autoComplete="off" />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="correo" className="text-sm font-medium">Correo</label>
-                  <input id="correo" name="correo" type="email" required className="input" autoComplete="off" />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="rol" className="text-sm font-medium">Rol en la firma</label>
-                  <select id="rol" name="rol" required className="input" defaultValue="consultor">
-                    {Object.entries(ROLES_FIRMA).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-                  </select>
-                  <span className="text-xs text-muted">El socio ve todos los proyectos. PM, consultor y coordinación ven solo los asignados; coordinación no ve transcripciones ni minutas.</span>
-                </div>
-                {proyectos.length > 0 && (
-                  <fieldset className="flex flex-col gap-1.5">
-                    <legend className="mb-1 text-sm font-medium">Proyectos</legend>
-                    {proyectos.map((p) => (
-                      <label key={p.id} className="flex items-center gap-2 text-sm">
-                        <input type="checkbox" name="proyectos" value={p.id} />
-                        <span className="font-mono text-xs text-accent">{p.codigo}</span> {p.nombre}
-                      </label>
-                    ))}
-                  </fieldset>
-                )}
-                <CampoContrasena />
-                <button className="btn mt-1" type="submit">Crear usuario</button>
-              </form>
-            </Seccion>
           </div>
         ) : (
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_420px]">
-            <Seccion titulo="Cuentas del cliente">
+          <div className="flex flex-col gap-6">
+            <Seccion titulo="Cuentas del cliente" accion={
+              <Modal boton="Nueva cuenta de cliente" titulo="Nueva cuenta de cliente">
+              <form action={crearUsuarioCliente} className="flex flex-col gap-3">
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="c-nombre" className="text-sm font-medium">Nombre completo</label>
+                  <input id="c-nombre" name="nombre" required className="input" autoComplete="off" />
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="flex flex-col gap-1.5">
+                    <label htmlFor="c-correo" className="text-sm font-medium">Correo corporativo</label>
+                    <input id="c-correo" name="correo" type="email" required className="input" autoComplete="off" />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <label htmlFor="c-cargo" className="text-sm font-medium">Cargo</label>
+                    <input id="c-cargo" name="cargo" className="input" placeholder="VP de …" autoComplete="off" />
+                  </div>
+                </div>
+                <CamposCliente clientes={clientes} proyectos={proyectos} roles={ROLES_CLIENTE} />
+                <p className="text-xs text-muted">Sin contraseña: entra en /portal/entrar con el enlace que le llega a este correo. Solo ve lo que su rol permite y nunca transcripciones, minutas ni material interno.</p>
+                <button className="btn mt-1" type="submit">Crear cuenta de cliente</button>
+              </form>
+              </Modal>
+            }>
               {cuentasCliente.length === 0 ? (
                 <div className="card p-6 text-sm text-muted">Todavía no hay cuentas de cliente. Crea la de la enlace del proyecto para que pueda entrar al portal.</div>
               ) : (
@@ -154,27 +178,6 @@ export default async function Usuarios({ searchParams }: PageProps<"/usuarios">)
               )}
             </Seccion>
 
-            <Seccion titulo="Nueva cuenta de cliente">
-              <form action={crearUsuarioCliente} className="card flex flex-col gap-3 p-5">
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="c-nombre" className="text-sm font-medium">Nombre completo</label>
-                  <input id="c-nombre" name="nombre" required className="input" autoComplete="off" />
-                </div>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="flex flex-col gap-1.5">
-                    <label htmlFor="c-correo" className="text-sm font-medium">Correo corporativo</label>
-                    <input id="c-correo" name="correo" type="email" required className="input" autoComplete="off" />
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <label htmlFor="c-cargo" className="text-sm font-medium">Cargo</label>
-                    <input id="c-cargo" name="cargo" className="input" placeholder="VP de …" autoComplete="off" />
-                  </div>
-                </div>
-                <CamposCliente clientes={clientes} proyectos={proyectos} roles={ROLES_CLIENTE} />
-                <p className="text-xs text-muted">Sin contraseña: entra en /portal/entrar con el enlace que le llega a este correo. Solo ve lo que su rol permite y nunca transcripciones, minutas ni material interno.</p>
-                <button className="btn mt-1" type="submit">Crear cuenta de cliente</button>
-              </form>
-            </Seccion>
           </div>
         )}
       </div></Shell>

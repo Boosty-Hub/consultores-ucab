@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Modal } from "@/components/Modal";
 import { Aviso } from "@/components/Aviso";
 import { Chip } from "@/components/ui";
 import { Medidor } from "@/components/datos";
@@ -118,6 +119,39 @@ export default async function Entrevistas({ params, searchParams }: PageProps<"/
           {Object.entries(ESTADOS_ENTREVISTA).map(([k, v]) => { const n = conteo(k); return n ? <Link key={k} href={q({ estado: estado === k ? "" : k })}><Chip tono={estado === k ? "acc" : v.tono}>{v.label} · {n}</Chip></Link> : null; })}
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {puedeCrear && (
+            <Modal boton="+ Nueva entrevista" titulo="Nueva entrevista" abierto={sp.nuevo === "1"}>
+          <form action={crearEntrevista} className="grid gap-4 sm:grid-cols-2">
+            <input type="hidden" name="proyecto_id" value={p.id} />
+            <input type="hidden" name="codigo_proyecto" value={p.codigo} />
+            <label className="flex flex-col gap-1.5 text-xs font-medium text-muted">Tipo
+              <select name="serie" className="input" defaultValue="E">{Object.entries(SERIES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+            </label>
+            {A.length > 0 ? (
+              <label className="flex flex-col gap-1.5 text-xs font-medium text-muted">Área
+                <select name="area_id" className="input" defaultValue={area && area !== "sin" ? area : ""}><option value="">Sin área</option>{A.map((a) => <option key={a.id} value={a.id}>{a.codigo} · {a.nombre}</option>)}</select>
+              </label>
+            ) : (
+              <label className="flex flex-col gap-1.5 text-xs font-medium text-muted">Área o vicepresidencia
+                <input name="area" className="input" placeholder="Carga las áreas en la ficha para elegirlas de una lista" />
+              </label>
+            )}
+            <label className="flex flex-col gap-1.5 text-xs font-medium text-muted">Nivel
+              <select name="nivel" className="input" defaultValue="vp">{Object.entries(NIVELES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+            </label>
+            <label className="flex flex-col gap-1.5 text-xs font-medium text-muted">Guion
+              <select name="guion_id" className="input" defaultValue=""><option value="">Sin guion</option>{(guiones ?? []).map((x) => <option key={x.id} value={x.id}>{x.codigo}{x.estado === "borrador" ? " (borrador)" : ""}</option>)}</select>
+            </label>
+            <label className="flex flex-col gap-1.5 text-xs font-medium text-muted">Fecha y hora
+              <input name="fecha" type="datetime-local" className="input" />
+            </label>
+            <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+              <button className="btn" type="submit">Crear y asignar código</button>
+              <span className="text-xs text-muted">El código se asigna solo (p. ej. {p.codigo}-E01). No se registra el nombre de la persona.</span>
+            </div>
+          </form>
+            </Modal>
+          )}
           {veEvidencia && <Link href={`${base}/resumen`} className="btn-ghost py-1.5">Resumen general</Link>}
           <div className="inline-flex overflow-hidden rounded-lg border border-line text-sm">
             <Link href={q({ vista: "" })} className={`px-3 py-1.5 ${vista === "tabla" ? "bg-accent text-white" : ""}`}>Tabla</Link>
@@ -183,40 +217,6 @@ export default async function Entrevistas({ params, searchParams }: PageProps<"/
         </div>
       )}
 
-      {puedeCrear && (
-        <details className="card" open={sp.nuevo === "1"}>
-          <summary className="cursor-pointer px-5 py-3 font-display font-semibold">+ Nueva entrevista</summary>
-          <form action={crearEntrevista} className="grid gap-4 border-t border-line p-5 sm:grid-cols-2 lg:grid-cols-6">
-            <input type="hidden" name="proyecto_id" value={p.id} />
-            <input type="hidden" name="codigo_proyecto" value={p.codigo} />
-            <label className="flex flex-col gap-1.5 text-xs font-medium text-muted">Tipo
-              <select name="serie" className="input" defaultValue="E">{Object.entries(SERIES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
-            </label>
-            {A.length > 0 ? (
-              <label className="flex flex-col gap-1.5 text-xs font-medium text-muted lg:col-span-2">Área
-                <select name="area_id" className="input" defaultValue={area && area !== "sin" ? area : ""}><option value="">Sin área</option>{A.map((a) => <option key={a.id} value={a.id}>{a.codigo} · {a.nombre}</option>)}</select>
-              </label>
-            ) : (
-              <label className="flex flex-col gap-1.5 text-xs font-medium text-muted lg:col-span-2">Área o vicepresidencia
-                <input name="area" className="input" placeholder="Carga las áreas en la ficha para elegirlas de una lista" />
-              </label>
-            )}
-            <label className="flex flex-col gap-1.5 text-xs font-medium text-muted">Nivel
-              <select name="nivel" className="input" defaultValue="vp">{Object.entries(NIVELES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
-            </label>
-            <label className="flex flex-col gap-1.5 text-xs font-medium text-muted">Guion
-              <select name="guion_id" className="input" defaultValue=""><option value="">Sin guion</option>{(guiones ?? []).map((x) => <option key={x.id} value={x.id}>{x.codigo}{x.estado === "borrador" ? " (borrador)" : ""}</option>)}</select>
-            </label>
-            <label className="flex flex-col gap-1.5 text-xs font-medium text-muted">Fecha y hora
-              <input name="fecha" type="datetime-local" className="input" />
-            </label>
-            <div className="flex flex-wrap items-center gap-3 sm:col-span-2 lg:col-span-6">
-              <button className="btn" type="submit">Crear y asignar código</button>
-              <span className="text-xs text-muted">El código se asigna solo (p. ej. {p.codigo}-E01). No se registra el nombre de la persona.</span>
-            </div>
-          </form>
-        </details>
-      )}
     </>
   );
 }

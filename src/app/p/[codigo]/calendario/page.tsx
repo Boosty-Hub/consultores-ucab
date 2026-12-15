@@ -1,4 +1,5 @@
 import { Aviso } from "@/components/Aviso";
+import { Modal } from "@/components/Modal";
 import { Chip, Kpi, Seccion } from "@/components/ui";
 import { supa } from "@/lib/supabase/server";
 import { ESTADOS_HITO, TIPOS_HITO, fechaCorta, hoyCaracas, proyectoPorCodigo, rolEnProyecto } from "@/lib/datos";
@@ -29,15 +30,18 @@ export default async function Calendario({ params, searchParams }: PageProps<"/p
   const hoy = hoyCaracas();
 
   const formFase = (
-    <form action={agregarFase} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_150px_150px_auto]">
+    <form action={agregarFase} className="flex flex-col gap-3 text-sm">
       <input type="hidden" name="ruta" value={ruta} />
       <input type="hidden" name="proyecto_id" value={p.id} />
-      <input name="nombre" required className="input" placeholder={`Fase ${F.length + 1} · nombre`} aria-label="Nombre de la fase" />
-      <input type="date" name="inicio" required defaultValue={F.length ? "" : p.inicio ?? ""} className="input" aria-label="Inicio" />
-      <input type="date" name="fin" required defaultValue={F.length ? "" : p.fin ?? ""} className="input" aria-label="Fin" />
-      <button className="btn" type="submit">Agregar fase</button>
+      <label className="flex flex-col gap-1 text-xs text-muted">Nombre<input name="nombre" required className="input" placeholder={`Fase ${F.length + 1} · nombre`} /></label>
+      <div className="grid grid-cols-2 gap-3">
+        <label className="flex flex-col gap-1 text-xs text-muted">Inicio<input type="date" name="inicio" required defaultValue={F.length ? "" : p.inicio ?? ""} className="input" /></label>
+        <label className="flex flex-col gap-1 text-xs text-muted">Fin<input type="date" name="fin" required defaultValue={F.length ? "" : p.fin ?? ""} className="input" /></label>
+      </div>
+      <button className="btn self-start" type="submit">Agregar fase</button>
     </form>
   );
+  const modalFase = <Modal boton="Agregar fase" titulo="Agregar fase" ancho="sm" principal={!F.length}>{formFase}</Modal>;
 
   if (!S.length) {
     return (
@@ -45,7 +49,7 @@ export default async function Calendario({ params, searchParams }: PageProps<"/p
         <Aviso ok={sp.ok} error={sp.error} />
         <div className="card flex flex-col gap-4 p-6">
           <p className="text-sm text-muted">Este proyecto todavía no tiene calendario. {esPm ? "Crea la primera fase: las semanas numeradas se generan solas, descontando las pausas definidas en la ficha." : "La PM lo carga con sus fases."}</p>
-          {esPm && formFase}
+          {esPm && <div>{modalFase}</div>}
         </div>
       </>
     );
@@ -67,6 +71,30 @@ export default async function Calendario({ params, searchParams }: PageProps<"/p
   return (
     <>
       <Aviso ok={sp.ok} error={sp.error} />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-display text-lg font-semibold">Calendario</h2>
+        {esPm && (
+          <div className="flex flex-wrap gap-2">
+            <Modal boton="Nuevo hito" titulo="Nuevo hito">
+              <form action={crearHito} className="grid gap-3 sm:grid-cols-2">
+                <input type="hidden" name="ruta" value={ruta} />
+                <input type="hidden" name="proyecto_id" value={p.id} />
+                <input name="titulo" required placeholder="Nuevo hito: p. ej. Comité de avance" className="input sm:col-span-2" aria-label="Título del hito" />
+                <input type="date" name="fecha" required className="input" aria-label="Fecha" />
+                <select name="tipo" className="input" defaultValue="reunion" aria-label="Tipo">
+                  {Object.entries(TIPOS_HITO).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                </select>
+                <input name="notas" placeholder="Nota (opcional)" className="input sm:col-span-2" aria-label="Nota" />
+                <div className="flex items-center justify-between gap-3 sm:col-span-2">
+                  <label className="flex items-center gap-1.5 text-xs"><input type="checkbox" name="publicable" /> Visible al cliente</label>
+                  <button className="btn" type="submit">Agregar</button>
+                </div>
+              </form>
+            </Modal>
+            {modalFase}
+          </div>
+        )}
+      </div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Kpi
           valor={actual ? (actual.tipo === "pausa" ? "Pausa" : `Semana ${actual.numero}`) : hoy < S[0].inicio ? "Por iniciar" : "Cerrado"}
@@ -187,22 +215,6 @@ export default async function Calendario({ params, searchParams }: PageProps<"/p
                 })}
               </tbody>
             </table>
-            {esPm && (
-              <form action={crearHito} className="grid gap-2 border-t border-line p-4 sm:grid-cols-[minmax(0,2fr)_auto_auto]">
-                <input type="hidden" name="ruta" value={ruta} />
-                <input type="hidden" name="proyecto_id" value={p.id} />
-                <input name="titulo" required placeholder="Nuevo hito: p. ej. Comité de avance" className="input" aria-label="Título del hito" />
-                <input type="date" name="fecha" required className="input" aria-label="Fecha" />
-                <select name="tipo" className="input" defaultValue="reunion" aria-label="Tipo">
-                  {Object.entries(TIPOS_HITO).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                </select>
-                <input name="notas" placeholder="Nota (opcional)" className="input sm:col-span-2" aria-label="Nota" />
-                <div className="flex items-center justify-between gap-3">
-                  <label className="flex items-center gap-1.5 text-xs"><input type="checkbox" name="publicable" /> Visible al cliente</label>
-                  <button className="btn" type="submit">Agregar</button>
-                </div>
-              </form>
-            )}
           </div>
         </Seccion>
 
@@ -273,8 +285,7 @@ export default async function Calendario({ params, searchParams }: PageProps<"/p
         </div>
         {esPm && (
           <div className="card flex flex-col gap-3 p-4">
-            {formFase}
-            <form action={regenerarSemanas} className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
+            <form action={regenerarSemanas} className="flex flex-wrap items-center justify-between gap-3">
               <input type="hidden" name="ruta" value={ruta} />
               <input type="hidden" name="proyecto_id" value={p.id} />
               <span className="text-xs text-muted">Tras cambiar fechas de fases o pausas (en la ficha), regenera las semanas. Se conservan agendas y acuerdos y se renumera.</span>
