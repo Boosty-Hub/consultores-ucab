@@ -40,7 +40,7 @@ export default async function LayoutPortal({ children, params }: LayoutProps<"/p
             <form action="/auth/salir" method="post"><button className="btn-ghost py-1" type="submit">Salir</button></form>
           </div>
         </div>
-        <NavPortal base={base} pendientes={proyecto.roles.some((r) => r === "enlace" || r === "colaborador") ? pendientes : null}
+        <NavPortal base={base} agenda={proyecto.roles.includes("enlace")} pendientes={proyecto.roles.some((r) => r === "enlace" || r === "colaborador") ? pendientes : null}
           informe={veInforme ? (proyecto.roles.includes("comite") ? ((infs ?? []) as { recibe_observaciones: boolean; secciones: number; validadas: number }[]).filter((x) => x.recibe_observaciones).reduce((a, x) => a + x.secciones - x.validadas, 0) : 0) : null} />
       </header>
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 pb-16 pt-5">

@@ -2,11 +2,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-export function NavPortal({ base, pendientes, informe }: { base: string; pendientes: number | null; informe: number | null }) {
+export function NavPortal({ base, pendientes, informe, agenda }: { base: string; pendientes: number | null; informe: number | null; agenda: boolean }) {
   const ruta = usePathname();
   const items = [
     { href: base, label: "Inicio", activo: ruta === base },
     ...(pendientes !== null ? [{ href: `${base}/solicitudes`, label: "Documentos", activo: ruta.startsWith(`${base}/solicitudes`), n: pendientes }] : []),
+    ...(agenda ? [{ href: `${base}/agenda`, label: "Agenda", activo: ruta.startsWith(`${base}/agenda`) }] : []),
     ...(informe !== null ? [{ href: `${base}/informe`, label: "Informe", activo: ruta.startsWith(`${base}/informe`), n: informe }] : []),
   ];
   return (

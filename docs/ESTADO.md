@@ -69,6 +69,7 @@ La plataforma gestiona proyectos de consultoría organizacional de Consultores U
 | `20261215010000_b4_gestion.sql` | Esquema `gestion` (expuesto en PostgREST): `fuente` y `registro` para indicadores, cartera, demanda, normativa, estudios de carga, referentes y condicionantes; plantillas tipo `tabla_registros` |
 | `20261215020000_b5_informe_dudas.sql` | `entregables.entregable` (código `<PROY>-ENT-NN`), `seccion`, `bloque` (texto, hallazgo, dato, nota interna; `hallazgo_ids`), `version` (congelada, inmutable, huella sha-256); `org.decision_pendiente` (dudas y decisiones, código `<PROY>-DP-NN`) |
 | `20261215030000_b6_revision_cliente.sql` | `entregables.publicacion` (versión publicada en el portal, con o sin citas) y `entregables.observacion` (el comité valida u observa por sección; el equipo responde); funciones `portal.mis_entregables`, `portal.entregable_publicado`, `portal.observar` |
+| `20261215040000_d11_agenda_portal.sql` | `portal.agenda()`: la enlace ve fecha, duración, área y estado de las entrevistas (sin código, nivel, consultores ni contenido) |
 
 Se aplican por la Management API (`POST /v1/projects/{ref}/database/query`) con el token de `.env.local`. PostgREST expone: `core, evidencia, ia, auditoria, portal, entregables`.
 
@@ -86,7 +87,7 @@ Se aplican por la Management API (`POST /v1/projects/{ref}/database/query`) con 
 | D8 | Acceso al portal | Solo enlace al correo, solo para correos registrados, envío por Resend |
 | D9 | Descarga en Word | B: solo enlace y comité, solo validados, activable por publicación |
 | D10 | Presidencia | B: lectora de lo validado y sus actas |
-| D11 | Agenda de entrevistas en el portal | B: la enlace ve fecha, área y estado, sin contenido (**pendiente de implementar**; hoy el portal muestra solo el conteo) |
+| D11 | Agenda de entrevistas en el portal | B: la enlace ve fecha, área y estado, sin contenido (implementado el 14-dic: `/portal/[codigo]/agenda`, función `portal.agenda`; se apaga con `config.portal_entrevistas = false`) |
 | D12 | Dominio | B: dominio propio; se publica en Netlify |
 | D13 | Archivos crudos | No borrar: se almacenan |
 | D14 | Embeddings del asistente | OpenAI, más adelante (Gabriel pasará la API key) |
@@ -158,7 +159,6 @@ Borrados el 14-dic-2026 (proyectos PRB y TST, sus clientes y los usuarios `prueb
 
 ## Pendientes conocidos
 
-- D11 (agenda de entrevistas visible para la enlace) no está en el portal.
 - Notificaciones (correo y en la app) esperan a Resend.
 - Cobertura de preguntas, extracción de hallazgos y la propuesta de matriz con IA (`matriz`) esperan la API key de Anthropic (secreto `ANTHROPIC_API_KEY` en Supabase; modelo en `MODELO_MATRIZ`, por defecto `claude-opus-5-5`).
 - Procesos: la matriz de CCC está toda en propuesta; la confirma el equipo. Los mapas en PDF se cargan como lista (no hay lector de diagramas).

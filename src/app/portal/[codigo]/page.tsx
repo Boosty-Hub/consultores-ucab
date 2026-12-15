@@ -103,7 +103,9 @@ export default async function InicioPortal({ params }: PageProps<"/portal/[codig
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="kpi-link"><span className="font-display text-2xl font-semibold tabular">{hitosCumplidos}/{d.hitos.length}</span><span className="text-xs text-muted">Hitos cumplidos</span></div>
         {(d.roles.includes("enlace") || d.roles.includes("comite") || entrega) && <div className="kpi-link"><span className="font-display text-2xl font-semibold tabular">{totBloques ? `${recibidos}/${totBloques}` : "—"}</span><span className="text-xs text-muted">Documentos resueltos</span></div>}
-        {d.entrevistas && <div className="kpi-link"><span className="font-display text-2xl font-semibold tabular">{d.entrevistas.realizadas}/{d.entrevistas.previstas}</span><span className="text-xs text-muted">Entrevistas realizadas</span></div>}
+        {d.entrevistas && (d.roles.includes("enlace")
+          ? <Link href={`${base}/agenda`} className="kpi-link"><span className="font-display text-2xl font-semibold tabular">{d.entrevistas.realizadas}/{d.entrevistas.previstas}</span><span className="text-xs text-muted">Entrevistas realizadas · ver agenda →</span></Link>
+          : <div className="kpi-link"><span className="font-display text-2xl font-semibold tabular">{d.entrevistas.realizadas}/{d.entrevistas.previstas}</span><span className="text-xs text-muted">Entrevistas realizadas</span></div>)}
         <div className="kpi-link"><span className="font-display text-2xl font-semibold tabular">{proxEntrega ? dias(hoy, proxEntrega.fecha) : "—"}</span><span className="text-xs text-muted">Días a la próxima entrega</span></div>
       </section>
 
