@@ -45,7 +45,7 @@ export default async function RondaEquipo({ params, searchParams }: PageProps<"/
         <Link href={`/p/${p.codigo}/validacion`} className="text-xs text-muted">← Validación</Link>
         <span className="flex-1" />
         <Link href={`${ruta}/acta`} className="btn-ghost py-1 text-xs">{d.ronda.estado === "cerrada" ? "Acta" : "Borrador del acta"}</Link>
-        {d.ronda.estado === "cerrada" && d.ronda.resultado === "validada" && <a href={`${ruta}/paquete`} className="btn-ghost py-1 text-xs">Paquete para Presidencia (Word)</a>}
+        {d.ronda.estado === "cerrada" && d.ronda.resultado === "validada" && <a href={`${ruta}/pdf?paquete=1`} className="btn-ghost py-1 text-xs">Paquete para Presidencia (PDF)</a>}
       </div>
       <header className="flex flex-col gap-1">
         <span className="flex flex-wrap items-center gap-2 text-xs text-muted">{d.entregable.codigo} · ronda {d.ronda.numero} · versión {d.version.etiqueta}{d.version_final ? ` → ${d.version_final.etiqueta}` : ""}<Chip tono={ESTADOS_RONDA[d.ronda.estado].tono}>{d.ronda.estado === "cerrada" ? (d.ronda.resultado === "validada" ? "Validada" : "No validada") : ESTADOS_RONDA[d.ronda.estado].label}</Chip></span>

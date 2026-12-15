@@ -35,7 +35,7 @@ La plataforma gestiona proyectos de consultoría organizacional de Consultores U
 | **F2 · Organizativo actual** | **Siguiente** | Escenario actual, importador de estructura y conteo de personal, unidades, cargos patrón, plazas, mapa de procesos actual |
 | P1 · Publicar y descargar | En curso | Hecho: guardia de publicación, versión congelada con huella, visor en el portal, Word con pie rastreable y bitácora de descargas (15-dic). Falta: PDF generado con marca de agua, nota de avance semanal, notificaciones |
 | F3 · Informe | Pendiente | Constructor del informe (D7: núcleo antes del 11-ene, Word de respaldo) |
-| P2 · Validar | Hecha (15-dic) | Rondas del comité, veredicto por sección, notas ancladas, respuestas de UCAB, diferencias entre versiones, confirmación con sesión reciente, acta y paquete para Presidencia. Falta: recordatorios (Resend), notas dictadas, registro en mesa a nombre de una integrante |
+| P2 · Validar | Hecha (15-dic; PDF con marca el mismo día) | Rondas del comité, veredicto por sección, notas ancladas, respuestas de UCAB, diferencias entre versiones, confirmación con sesión reciente, acta y paquete para Presidencia. Falta: recordatorios (Resend), notas dictadas, registro en mesa a nombre de una integrante |
 
 ## Entornos
 
@@ -69,6 +69,7 @@ La plataforma gestiona proyectos de consultoría organizacional de Consultores U
 | `20261215010000_b4_gestion.sql` | Esquema `gestion` (expuesto en PostgREST): `fuente` y `registro` para indicadores, cartera, demanda, normativa, estudios de carga, referentes y condicionantes; plantillas tipo `tabla_registros` |
 | `20261215020000_b5_informe_dudas.sql` | `entregables.entregable` (código `<PROY>-ENT-NN`), `seccion`, `bloque` (texto, hallazgo, dato, nota interna; `hallazgo_ids`), `version` (congelada, inmutable, huella sha-256); `org.decision_pendiente` (dudas y decisiones, código `<PROY>-DP-NN`) |
 | `20261215030000_b6_revision_cliente.sql` | `entregables.publicacion` (versión publicada en el portal, con o sin citas) y `entregables.observacion` (el comité valida u observa por sección; el equipo responde); funciones `portal.mis_entregables`, `portal.entregable_publicado`, `portal.observar` |
+| `20261215070000_p1_pdf.sql` | PDF con marca por descarga: `entregables.validada_en()`, `portal.descargar_pdf()` (informe), `portal.descargar_acta_pdf()` (acta y paquete); cada descarga queda en `entregables.descarga` con su id impreso en el pie |
 | `20261215060000_p2_validacion.sql` | Rondas de validación: `entregables.ronda`, `validacion`, `nota` (sin escritura directa: todo por funciones), `consolidado()`, `version_validada()`, `core.autenticado_hace()`; equipo: `entregables.ronda_abrir/nota_responder/ronda_a_confirmacion/ronda_cerrar/ronda_resumen/ronda_cancelar/validacion_reabrir`; portal: `ronda_datos`, `mis_rondas`, `veredicto_guardar`, `nota_guardar/borrar`, `validacion_enviar/confirmar`, `descargar_paquete`, `ve_publicacion` (el lector solo ve lo validado) |
 | `20261215050000_b7_guardia_word.sql` | Guardia y Word: `publicacion.guardia` y `permite_docx`, `entregables.para_cliente()` (sin notas internas; citas atribuidas por la regla del proyecto, nunca con código ni minuto), `publicacion_validada()`, bitácora `entregables.descarga`, `portal.descargar_docx()` |
 | `20261215040000_d11_agenda_portal.sql` | `portal.agenda()`: la enlace ve fecha, duración, área y estado de las entrevistas (sin código, nivel, consultores ni contenido) |
@@ -182,6 +183,14 @@ Reemplaza la validación simple por sección del 14-dic (la tabla `entregables.o
 - El **lector** ve un entregable y su acta solo cuando la ronda cerró validada. El Word del cliente (D9) se habilita con la versión validada por una ronda.
 - Prueba de punta a punta (`scratchpad/pw/b9.js`): 3 integrantes y un lector temporales, borrados al terminar; diferencias v1→v3 con un bloque cambiado: 1 marcado, 0 falsos.
 - Fuera por ahora: recordatorios por correo (Resend), notas dictadas, registro en mesa a nombre de una integrante (Fase 2), quórum parcial (pregunta abierta 4: hoy deben emitir todas).
+
+## PDF con marca de agua (15-dic-2026)
+
+- Se arma en el servidor con `pdf-lib` (`src/lib/pdf.ts`), sin navegador: texto real, seleccionable y buscable; fuentes estándar (Helvetica), sin archivos que empaquetar. Tablas, hallazgos con citas atribuidas, listas y negritas; portada, contenido, encabezado y «Página n de m».
+- Marca por estado (spec-portal §4.4): sin publicar «BORRADOR · USO INTERNO»; publicada sin validar «BORRADOR PARA VALIDACIÓN»; retirada «VERSIÓN NO VIGENTE»; validada por una ronda, sin diagonal y con «Versión validada por el comité directivo el …» en el pie. El acta de una ronda abierta lleva «BORRADOR».
+- Pie de cada página: confidencial (o uso interno para el equipo), cliente, versión, quién descargó, cuándo e **ID de la bitácora** (`entregables.descarga`, formato `pdf`).
+- Rutas: equipo `/p/[codigo]/informe/[id]/v/[n]/pdf` y `/p/[codigo]/validacion/[ronda]/pdf[?paquete=1]`; portal `/portal/[codigo]/informe/[pub]/pdf` y `/portal/[codigo]/validacion/[ronda]/pdf[?paquete=1]`. En el portal «Imprimir» pasó a «Descargar PDF» (imprimir la pantalla no lleva marca). El lector baja el paquete en PDF cuando la ronda cierra validada; el Word sigue solo para enlace y comité.
+- Caracteres fuera de WinAnsi (flechas, ≥) se cambian por equivalentes al escribir el PDF.
 
 ## Datos de prueba
 

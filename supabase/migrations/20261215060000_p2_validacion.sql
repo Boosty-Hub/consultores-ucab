@@ -287,9 +287,9 @@ begin
       from entregables.nota n join core.perfil pf on pf.id = n.perfil_id
      where n.ronda_id = r.id and (n.estado <> 'borrador' or n.perfil_id = auth.uid())), '[]'::jsonb),
     'consolidado', entregables.consolidado(r.id),
-    'historia', coalesce((select jsonb_agg(jsonb_build_object('en', ev.en, 'accion', ev.accion, 'actor', pf.nombre, 'detalle', ev.detalle - 'ronda' - 'numero') order by ev.en)
+    'historia', coalesce((select jsonb_agg(jsonb_build_object('en', ev.en, 'accion', ev.accion, 'actor', pf.nombre, 'detalle', ev.detalle - 'ronda' - 'numero') order by ev.en, ev.id)
       from auditoria.evento ev left join core.perfil pf on pf.id = ev.actor
-     where ev.proyecto_id = r.proyecto_id and ev.objeto = 'ronda' and ev.objeto_id = r.id::text and ev.accion <> 'ronda_nota_responder'), '[]'::jsonb),
+     where ev.proyecto_id = r.proyecto_id and ev.objeto = 'ronda' and ev.objeto_id = r.id::text and ev.accion <> 'ronda_nota_responder' and ev.accion not like '%descargar%'), '[]'::jsonb),
     'yo', jsonb_build_object('equipo', equipo, 'integrante', integrante, 'reciente', core.autenticado_hace(30),
        'puede_editar', integrante and r.estado = 'abierta' and exists (select 1 from entregables.validacion va where va.ronda_id = r.id and va.perfil_id = auth.uid() and va.estado in ('pendiente','borrador')),
        'puede_confirmar', integrante and r.estado = 'en_confirmacion' and exists (select 1 from entregables.validacion va where va.ronda_id = r.id and va.perfil_id = auth.uid() and va.estado = 'enviada'))

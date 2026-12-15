@@ -2,7 +2,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Aviso } from "@/components/Aviso";
 import { BloqueInforme } from "@/components/Informe";
-import { Imprimir } from "@/components/Imprimir";
 import { Chip } from "@/components/ui";
 import { supa } from "@/lib/supabase/server";
 import { diaCaracas, fechaCorta } from "@/lib/datos";
@@ -32,7 +31,7 @@ export default async function EntregablePortal({ params, searchParams }: PagePro
         <Link href={`${base}/informe`} className="text-xs text-muted">← Informe</Link>
         <span className="flex-1" />
         {d.docx && <a href={`${ruta}/word`} className="btn-ghost py-1 text-xs">Descargar en Word</a>}
-        <Imprimir />
+        <a href={`${ruta}/pdf`} className="btn py-1 text-xs">Descargar PDF</a>
       </div>
       {enCurso && (
         <Link href={`${base}/validacion/${enCurso.id}`} className="no-imprimir flex flex-wrap items-center gap-2 rounded-md bg-accent-soft p-3 text-sm">

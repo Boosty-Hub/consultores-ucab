@@ -2,7 +2,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Aviso } from "@/components/Aviso";
 import { DocumentoInforme } from "@/components/Informe";
-import { Imprimir } from "@/components/Imprimir";
 import { Chip, Seccion } from "@/components/ui";
 import { supa } from "@/lib/supabase/server";
 import { diaCaracas, fechaCorta, proyectoPorCodigo, rolEnProyecto } from "@/lib/datos";
@@ -76,7 +75,7 @@ export default async function VersionInforme({ params, searchParams }: PageProps
         {vigente && <Chip tono="info">En el portal del cliente</Chip>}
         <span className="flex-1" />
         <a href={`${ruta}/word`} className="btn-ghost py-1 text-xs">Descargar Word</a>
-        <Imprimir />
+        <a href={`${ruta}/pdf`} className="btn py-1 text-xs">Descargar PDF</a>
       </div>
 
       <div className="no-imprimir">
