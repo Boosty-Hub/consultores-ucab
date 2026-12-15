@@ -202,8 +202,8 @@ export async function armarEntregable(s: SupabaseClient, p: { id: string; codigo
   for (const sec of secciones) {
     const out: BloqueR[] = [];
     for (const b of bloques.filter((x) => x.seccion_id === sec.id)) {
-      if (b.tipo === "texto") out.push({ tipo: "texto", md: String(b.contenido.md ?? ""), hallazgos: (b.hallazgo_ids ?? []).map((id) => H.get(id)).filter(Boolean).map((h) => ({ codigo: h!.codigo, titulo: mascara(h!.titulo) })) });
-      else if (b.tipo === "nota_interna") { if (incluirNotas) out.push({ tipo: "nota_interna", md: String(b.contenido.md ?? "") }); }
+      if (b.tipo === "texto") out.push({ id: b.id, tipo: "texto", md: String(b.contenido.md ?? ""), hallazgos: (b.hallazgo_ids ?? []).map((id) => H.get(id)).filter(Boolean).map((h) => ({ codigo: h!.codigo, titulo: mascara(h!.titulo) })) });
+      else if (b.tipo === "nota_interna") { if (incluirNotas) out.push({ id: b.id, tipo: "nota_interna", md: String(b.contenido.md ?? "") }); }
       else if (b.tipo === "hallazgo") {
         const h = H.get(String(b.contenido.hallazgo_id ?? ""));
         if (!h) continue;
@@ -212,12 +212,12 @@ export async function armarEntregable(s: SupabaseClient, p: { id: string; codigo
           texto: mascara(f.cita_textual),
           cliente: f.tipo === "entrevista" ? atribEnt.get(f.entrevista_id!) ?? "Persona entrevistada" : `${titDoc.get(f.documento_id!) ?? "Documento"}${f.pagina ? ` · p. ${f.pagina}` : ""}`,
         }));
-        out.push({ tipo: "hallazgo", codigo: h.codigo, titulo: mascara(h.titulo), enunciado: mascara(h.enunciado), dimension: h.dimension, citas, sensible: h.sensible });
+        out.push({ id: b.id, tipo: "hallazgo", codigo: h.codigo, titulo: mascara(h.titulo), enunciado: mascara(h.enunciado), dimension: h.dimension, citas, sensible: h.sensible });
       } else if (b.tipo === "dato") {
         const vista = String(b.contenido.vista ?? ""), parametros = (b.contenido.parametros ?? {}) as Record<string, string>;
         const k = `${vista}|${JSON.stringify(parametros)}`;
         if (!vistas.has(k)) vistas.set(k, await resolverVista(s, p.id, p.config, vista, parametros));
-        out.push({ tipo: "dato", tabla: vistas.get(k)! });
+        out.push({ id: b.id, tipo: "dato", tabla: vistas.get(k)! });
       }
     }
     res.push({ codigo: sec.codigo, titulo: sec.titulo, proposito: sec.proposito, estado: sec.estado, bloques: out });

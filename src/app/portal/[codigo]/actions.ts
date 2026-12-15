@@ -1,4 +1,5 @@
 "use server";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { supa } from "@/lib/supabase/server";
@@ -71,14 +72,51 @@ export async function asignarBloques(form: FormData) {
 }
 
 /** El comité valida una sección del informe publicado o deja una observación (la función revisa el rol). */
-export async function observarSeccion(form: FormData) {
+// ───────── Validación del comité (rondas). La base decide: integrante, ronda abierta, lo enviado no se edita. ─────────
+async function rpcRonda(form: FormData, fn: string, args: Record<string, unknown>, ok: string, ancla = "") {
   await requerirCliente();
   const ruta = texto(form, "ruta");
   const s = await supa();
-  const { data, error } = await s.schema("portal").rpc("observar", {
-    p_publicacion: texto(form, "publicacion"), p_seccion: texto(form, "seccion"), p_tipo: texto(form, "tipo"), p_texto: texto(form, "texto"),
-  });
-  if (error) volver(ruta, "error", error.message);
+  const { error } = await s.schema("portal").rpc(fn, args);
+  if (error) volver(`${ruta}${ancla}`, "error", error.message);
   revalidatePath(ruta);
-  volver(`${ruta}#s-${texto(form, "seccion")}`, "ok", String(data));
+  volver(`${ruta}${ancla}`, "ok", ok);
+}
+
+export async function guardarVeredicto(form: FormData) {
+  const sec = texto(form, "seccion");
+  await rpcRonda(form, "veredicto_guardar", { p_ronda: texto(form, "ronda"), p_seccion: sec, p_veredicto: texto(form, "veredicto") }, "Veredicto guardado (borrador).", `#s-${sec}`);
+}
+
+export async function guardarNota(form: FormData) {
+  const sec = texto(form, "seccion");
+  await rpcRonda(form, "nota_guardar", {
+    p_ronda: texto(form, "ronda"), p_seccion: sec, p_ancla_id: texto(form, "ancla_id"), p_ancla_texto: texto(form, "ancla_texto"), p_tipo: texto(form, "tipo"), p_texto: texto(form, "texto"),
+  }, "Nota guardada. Solo tú la ves hasta que envíes.", `#s-${sec}`);
+}
+
+export async function borrarNota(form: FormData) {
+  await rpcRonda(form, "nota_borrar", { p_nota: texto(form, "nota") }, "Nota borrada.", `#s-${texto(form, "seccion")}`);
+}
+
+export async function enviarValidacion(form: FormData) {
+  await rpcRonda(form, "validacion_enviar", { p_ronda: texto(form, "ronda") }, "Validación enviada. Tus notas ya las ve el resto del comité y UCAB.");
+}
+
+export async function confirmarValidacion(form: FormData) {
+  await rpcRonda(form, "validacion_confirmar", { p_ronda: texto(form, "ronda") }, "Confirmación registrada. Gracias.");
+}
+
+/** Para confirmar hace falta una sesión reciente: se envía un enlace al correo y, al entrar, se vuelve a la ronda. */
+export async function pedirEnlaceConfirmar(form: FormData) {
+  const yo = await requerirCliente();
+  const ruta = texto(form, "ruta");
+  if (!ruta.startsWith("/portal/")) volver("/portal", "error", "Ruta no válida.");
+  const h = await headers();
+  const origen = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
+  (await cookies()).set("siguiente", ruta, { httpOnly: true, sameSite: "lax", secure: origen.startsWith("https"), maxAge: 1800, path: "/" });
+  const s = await supa();
+  const { error } = await s.auth.signInWithOtp({ email: yo.correo, options: { shouldCreateUser: false, emailRedirectTo: `${origen}/auth/confirmar` } });
+  if (error) volver(ruta, "error", "No se pudo enviar el enlace. Intenta en unos minutos.");
+  volver(ruta, "ok", "Te enviamos un enlace a tu correo. Ábrelo en este navegador y volverás aquí para confirmar.");
 }

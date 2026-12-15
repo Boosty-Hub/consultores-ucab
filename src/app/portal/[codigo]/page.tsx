@@ -30,10 +30,11 @@ export default async function InicioPortal({ params }: PageProps<"/portal/[codig
   const { data: mios } = await s.schema("portal").rpc("mis_proyectos");
   const pid = ((mios ?? []) as { proyecto_id: string; codigo: string }[]).find((p) => p.codigo === codigo.toUpperCase())?.proyecto_id;
   if (!pid) notFound();
-  const [{ data: ini }, { data: sols }, { data: infs }] = await Promise.all([
+  const [{ data: ini }, { data: sols }, { data: infs }, { data: rondas }] = await Promise.all([
     s.schema("portal").rpc("inicio", { p_proyecto: pid }),
     s.schema("portal").rpc("mis_solicitudes", { p_proyecto: pid }),
     s.schema("portal").rpc("mis_entregables", { p_proyecto: pid }),
+    s.schema("portal").rpc("mis_rondas", { p_proyecto: pid }),
   ]);
   const d = ini as Inicio;
   const S = (sols ?? []) as Sol[];
@@ -58,11 +59,15 @@ export default async function InicioPortal({ params }: PageProps<"/portal/[codig
     if (d.roles.includes("enlace") && prop.length) toca.push({ tono: "info", titulo: `${prop.length} propuesta(s) de tu equipo por confirmar`, detalle: "Marcadas como «no existe» o «entrega física» por un colaborador", href: `${base}/solicitudes`, accion: "Revisar" });
   }
 
-  // Informe publicado para revisión: el comité valida u observa cada sección.
-  for (const x of (infs ?? []) as { publicacion_id: string; codigo: string; titulo: string; etiqueta: string; recibe_observaciones: boolean; secciones: number; validadas: number }[]) {
-    const faltan = x.secciones - x.validadas;
-    if (d.roles.includes("comite") && x.recibe_observaciones && faltan > 0) toca.push({ tono: "warn", titulo: `Revisar «${x.titulo}» (${x.etiqueta})`, detalle: `${faltan} de ${x.secciones} secciones sin validar`, href: `${base}/informe/${x.publicacion_id}`, accion: "Revisar" });
-    else if (!d.roles.includes("comite")) toca.push({ tono: "info", titulo: `Disponible: «${x.titulo}» (${x.etiqueta})`, detalle: `${x.validadas} de ${x.secciones} secciones validadas por el comité`, href: `${base}/informe/${x.publicacion_id}`, accion: "Leer" });
+  // Validación: lo que le toca a cada integrante del comité; al resto, lo publicado y validado.
+  for (const r of (rondas ?? []) as { id: string; numero: number; titulo: string; etiqueta: string; estado: string; plazo: string; secciones: number; mi_estado: string | null }[]) {
+    if (r.estado === "abierta" && (r.mi_estado === "pendiente" || r.mi_estado === "borrador")) toca.push({ tono: r.plazo < hoy ? "bad" : "warn", titulo: `Validar «${r.titulo}» (${r.etiqueta})`, detalle: `Ronda ${r.numero} · ${r.secciones} secciones · plazo ${fechaCorta(r.plazo)}${r.mi_estado === "borrador" ? " · tienes un borrador sin enviar" : ""}`, href: `${base}/validacion/${r.id}`, accion: "Validar" });
+    if (r.estado === "en_confirmacion" && r.mi_estado === "enviada") toca.push({ tono: "warn", titulo: `Confirmar los ajustes de «${r.titulo}» (${r.etiqueta})`, detalle: `Ronda ${r.numero}: UCAB incorporó los ajustes en la versión nueva`, href: `${base}/validacion/${r.id}`, accion: "Confirmar" });
+  }
+  if (!d.roles.includes("comite")) {
+    for (const x of (infs ?? []) as { publicacion_id: string; titulo: string; etiqueta: string; secciones: number; validadas: number }[]) {
+      toca.push({ tono: "info", titulo: `Disponible: «${x.titulo}» (${x.etiqueta})`, detalle: x.validadas === x.secciones && x.secciones > 0 ? "Validado por el comité" : "Publicado para revisión del comité", href: `${base}/informe/${x.publicacion_id}`, accion: "Leer" });
+    }
   }
 
   // Barra de fases

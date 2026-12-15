@@ -9,8 +9,10 @@ export async function auditar(proyectoId: string | null, accion: string, objeto:
 
 /** Vuelve a la ruta con un aviso (?ok= / ?error=). */
 export function volver(ruta: string, clave: "ok" | "error", msg: string): never {
-  const limpia = ruta.replace(/[?&](ok|error)=[^&]*/g, "");
-  redirect(`${limpia}${limpia.includes("?") ? "&" : "?"}${clave}=${encodeURIComponent(msg)}`);
+  // El ancla (#…) va siempre al final: si no, el aviso quedaría dentro del ancla y no se vería.
+  const [sinAncla, ancla] = ruta.split("#");
+  const limpia = sinAncla.replace(/[?&](ok|error)=[^&#]*/g, "");
+  redirect(`${limpia}${limpia.includes("?") ? "&" : "?"}${clave}=${encodeURIComponent(msg)}${ancla ? `#${ancla}` : ""}`);
 }
 
 /** Traduce errores de Postgres/RLS a un mensaje para la persona. */

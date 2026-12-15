@@ -3,6 +3,7 @@ import {
   Paragraph, ShadingType, Table, TableCell, TableRow, TextRun, WidthType,
 } from "docx";
 import type { BloqueR, EntregableR, TablaDato } from "@/lib/informe-campos";
+import { CONSOLIDADO, ESTADOS_NOTA, ESTADOS_VALIDACION, HISTORIA, VEREDICTOS, type RondaDatos } from "@/lib/validacion-campos";
 
 /**
  * Word del informe a partir de una versión congelada, ya en su forma para el cliente (sin notas internas y con las
@@ -86,33 +87,40 @@ function bloque(b: BloqueR): (Paragraph | Table)[] {
   return tabla(b.tabla);
 }
 
-export async function documentoWord(doc: DocVersion, o: OpcionesWord): Promise<Buffer> {
-  const portada = [
+type Hijo = Paragraph | Table;
+
+function portadaDe(titulo: string, sub: (string | null | undefined)[], aviso?: string): Hijo[] {
+  return [
     new Paragraph({ spacing: { before: 2400 }, children: [new TextRun({ text: "Consultores UCAB", size: 24, color: GRIS })] }),
-    new Paragraph({ heading: HeadingLevel.TITLE, spacing: { before: 240, after: 240 }, children: [new TextRun({ text: doc.titulo, bold: true, size: 48 })] }),
-    ...(doc.cliente ? [new Paragraph({ children: [new TextRun({ text: doc.cliente, size: 28 })] })] : []),
-    new Paragraph({ spacing: { before: 480 }, children: [new TextRun({ text: [doc.codigo, doc.etiqueta].filter(Boolean).join(" · "), size: 20, color: GRIS })] }),
-    ...(doc.congelado_en ? [new Paragraph({ children: [new TextRun({ text: FECHA.format(new Date(doc.congelado_en)), size: 20, color: GRIS })] })] : []),
-    ...(o.aviso ? [new Paragraph({ spacing: { before: 480 }, children: [new TextRun({ text: o.aviso, bold: true, color: "92400E" })] })] : []),
+    new Paragraph({ heading: HeadingLevel.TITLE, spacing: { before: 240, after: 240 }, children: [new TextRun({ text: titulo, bold: true, size: 48 })] }),
+    ...sub.filter(Boolean).map((x, i) => new Paragraph({ spacing: { before: i === 1 ? 480 : 0 }, children: [new TextRun({ text: x!, size: i === 0 ? 28 : 20, color: i === 0 ? undefined : GRIS })] })),
+    ...(aviso ? [new Paragraph({ spacing: { before: 480 }, children: [new TextRun({ text: aviso, bold: true, color: "92400E" })] })] : []),
     new Paragraph({ children: [new PageBreak()] }),
   ];
-  const indice = [
+}
+
+/** Índice y secciones del documento (sin portada). */
+function cuerpoDe(doc: DocVersion): Hijo[] {
+  return [
     new Paragraph({ heading: HeadingLevel.HEADING_1, children: [new TextRun("Contenido")] }),
     ...doc.secciones.map((s) => new Paragraph({ children: [new TextRun(`${s.codigo}. ${s.titulo}`)] })),
+    ...doc.secciones.flatMap((s) => [
+      new Paragraph({ heading: HeadingLevel.HEADING_1, pageBreakBefore: true, children: [new TextRun(`${s.codigo}. ${s.titulo}`)] }),
+      ...(s.bloques.length ? s.bloques.flatMap(bloque) : [new Paragraph({ children: [new TextRun({ text: "Sección sin contenido.", color: GRIS })] })]),
+    ]),
+    ...(doc.hash ? [new Paragraph({ spacing: { before: 480 }, children: [new TextRun({ text: `Huella de la versión (SHA-256): ${doc.hash}`, size: 14, color: GRIS })] })] : []),
   ];
-  const cuerpo = doc.secciones.flatMap((s) => [
-    new Paragraph({ heading: HeadingLevel.HEADING_1, pageBreakBefore: true, children: [new TextRun(`${s.codigo}. ${s.titulo}`)] }),
-    ...(s.bloques.length ? s.bloques.flatMap(bloque) : [new Paragraph({ children: [new TextRun({ text: "Sección sin contenido.", color: GRIS })] })]),
-  ]);
-  const cierre = doc.hash ? [new Paragraph({ spacing: { before: 480 }, children: [new TextRun({ text: `Huella de la versión (SHA-256): ${doc.hash}`, size: 14, color: GRIS })] })] : [];
+}
 
+async function empaquetar(titulo: string, hijos: Hijo[], o: OpcionesWord): Promise<Buffer> {
   const d = new Document({
     creator: "Consultores UCAB",
-    title: doc.titulo,
+    title: titulo,
     styles: {
       default: { document: { run: { font: LETRA, size: 22 } } },
       paragraphStyles: [
         { id: "Heading1", name: "Heading 1", basedOn: "Normal", next: "Normal", quickFormat: true, run: { size: 32, bold: true, font: LETRA, color: "111827" }, paragraph: { spacing: { before: 240, after: 160 }, outlineLevel: 0 } },
+        { id: "Heading2", name: "Heading 2", basedOn: "Normal", next: "Normal", quickFormat: true, run: { size: 26, bold: true, font: LETRA, color: "111827" }, paragraph: { spacing: { before: 200, after: 100 }, outlineLevel: 1 } },
       ],
     },
     numbering: { config: [{ reference: "vinetas", levels: [{ level: 0, format: LevelFormat.BULLET, text: "•", alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 720, hanging: 360 } } } }] }] },
@@ -123,10 +131,74 @@ export async function documentoWord(doc: DocVersion, o: OpcionesWord): Promise<B
         new Paragraph({ children: [new TextRun({ text: o.pie, size: 14, color: GRIS })] }),
         new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ children: ["Página ", PageNumber.CURRENT, " de ", PageNumber.TOTAL_PAGES], size: 16, color: GRIS })] }),
       ] }) },
-      children: [...portada, ...indice, ...cuerpo, ...cierre],
+      children: hijos,
     }],
   });
   return Packer.toBuffer(d);
+}
+
+export async function documentoWord(doc: DocVersion, o: OpcionesWord): Promise<Buffer> {
+  const fecha = doc.congelado_en ? FECHA.format(new Date(doc.congelado_en)) : null;
+  return empaquetar(doc.titulo, [...portadaDe(doc.titulo, [doc.cliente, [doc.codigo, doc.etiqueta].filter(Boolean).join(" · "), fecha], o.aviso), ...cuerpoDe(doc)], o);
+}
+
+const p = (text: string, extra: { bold?: boolean; size?: number; color?: string } = {}) => new Paragraph({ spacing: { after: 80 }, children: [new TextRun({ text, ...extra })] });
+const h2 = (text: string) => new Paragraph({ heading: HeadingLevel.HEADING_2, children: [new TextRun(text)] });
+const fechaDe = (iso: string | null | undefined) => (iso ? FECHA.format(new Date(iso)) : "—");
+
+/** Acta de validación y, si se pide, el paquete para Presidencia: acta + resumen ejecutivo + entregable en la versión validada. */
+export async function actaWord(d: RondaDatos, conDocumento: boolean, o: OpcionesWord): Promise<Buffer> {
+  const vf = d.version_final ?? d.version;
+  const secs = d.documento.secciones.filter((s) => d.ronda.secciones.includes(s.codigo));
+  const celda = (t: string, cabeza = false) => new TableCell({ shading: cabeza ? { type: ShadingType.CLEAR, color: "auto", fill: "F3F4F6" } : undefined, margins: { top: 40, bottom: 40, left: 80, right: 80 }, children: [new Paragraph({ children: [new TextRun({ text: t, bold: cabeza, size: 18 })] })] });
+  const enviado = (e: string) => e === "enviada" || e === "confirmada";
+  const acta: Hijo[] = [
+    new Paragraph({ heading: HeadingLevel.HEADING_1, children: [new TextRun("Acta de validación")] }),
+    p(`${d.entregable.codigo} · ${d.entregable.titulo} · ronda ${d.ronda.numero}`),
+    p(`Versión revisada: ${d.version.etiqueta}${d.version_final && d.version_final.id !== d.version.id ? ` · versión final: ${d.version_final.etiqueta}` : ""}`),
+    p(`Abierta el ${fechaDe(d.ronda.abierta_en)}${d.ronda.cerrada_en ? ` · cerrada el ${fechaDe(d.ronda.cerrada_en)}` : ""}`),
+    p(`Huella SHA-256 de la versión ${vf.etiqueta}: ${vf.hash}`, { size: 16, color: GRIS }),
+    ...(d.ronda.estado === "cerrada" && d.ronda.resultado === "validada" ? [p(`El comité directivo valida el entregable en su versión ${vf.etiqueta} para su presentación a Presidencia.`, { bold: true })] : []),
+    ...(d.ronda.estado === "cerrada" && d.ronda.resultado === "no_validada" ? [p("La ronda cerró sin validar el entregable.", { bold: true })] : []),
+    ...(d.ronda.estado !== "cerrada" ? [p("Borrador del acta: la ronda no ha cerrado.", { bold: true, color: "92400E" })] : []),
+    h2("Integrantes"),
+    ...d.integrantes.map((x) => p(`${x.nombre} · ${ESTADOS_VALIDACION[x.estado].label}${x.enviada_en ? ` · envió el ${fechaDe(x.enviada_en)}` : ""}${x.confirmada_en ? ` · confirmó el ${fechaDe(x.confirmada_en)}` : ""}`)),
+    h2("Veredictos por sección"),
+    new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE },
+      borders: { top: borde, bottom: borde, left: borde, right: borde, insideHorizontal: borde, insideVertical: borde },
+      rows: [
+        new TableRow({ tableHeader: true, children: [celda("Sección", true), ...d.integrantes.map((x) => celda(x.nombre.split(" ")[0], true)), celda("Consolidado", true), celda("Notas", true)] }),
+        ...secs.map((s) => new TableRow({ children: [
+          celda(`${s.codigo}. ${s.titulo}`),
+          ...d.integrantes.map((x) => { const v = enviado(x.estado) ? x.veredictos[s.codigo] : undefined; return celda(v ? VEREDICTOS[v].corto : "—"); }),
+          celda(CONSOLIDADO[d.consolidado[s.codigo] ?? "en_validacion"].label),
+          celda(String(d.notas.filter((n) => n.seccion === s.codigo && n.estado !== "borrador").length)),
+        ] })),
+      ],
+    }),
+    h2("Notas y respuestas"),
+    ...secs.flatMap((s) => {
+      const ns = d.notas.filter((n) => n.seccion === s.codigo && n.estado !== "borrador");
+      return ns.length ? [p(`${s.codigo}. ${s.titulo}`, { bold: true }), ...ns.flatMap((n) => [
+        p(`${n.autor} · ${ESTADOS_NOTA[n.estado].label}${n.tipo === "consulta" ? " · consulta" : ""} · sobre ${n.version}`, { size: 16, color: GRIS }),
+        ...(n.ancla_texto ? [new Paragraph({ indent: { left: 400 }, children: [new TextRun({ text: `«${n.ancla_texto}»`, italics: true, size: 18, color: GRIS })] })] : []),
+        p(n.texto),
+        ...(n.respuesta ? [new Paragraph({ indent: { left: 400 }, spacing: { after: 120 }, children: [new TextRun({ text: `Respuesta de UCAB: ${n.respuesta}`, size: 20 })] })] : []),
+      ])] : [];
+    }),
+    ...(d.ronda.resumen ? [h2("Resumen ejecutivo"), ...md(d.ronda.resumen)] : []),
+    h2("Historial"),
+    ...d.historia.map((x) => p(`${fechaDe(x.en)} · ${x.actor ?? "—"} ${HISTORIA[x.accion] ?? x.accion}${typeof x.detalle.version === "string" ? ` ${x.detalle.version}` : ""}`, { size: 18 })),
+    p("La confirmación con sesión reciente deja constancia electrónica de aceptación (quién y cuándo). No es una firma electrónica certificada.", { size: 16, color: GRIS }),
+  ];
+  const doc = { ...(d.documento_final ?? d.documento), etiqueta: vf.etiqueta, hash: vf.hash, congelado_en: vf.congelado_en };
+  const titulo = conDocumento ? `Paquete para Presidencia · ${d.entregable.titulo}` : `Acta de validación · ${d.entregable.titulo}`;
+  return empaquetar(titulo, [
+    ...portadaDe(conDocumento ? "Paquete para Presidencia" : "Acta de validación", [d.entregable.titulo, d.proyecto.cliente, `${d.entregable.codigo} · ${vf.etiqueta}`]),
+    ...acta,
+    ...(conDocumento ? [new Paragraph({ children: [new PageBreak()] }), ...cuerpoDe(doc)] : []),
+  ], o);
 }
 
 export function nombreArchivo(doc: DocVersion) {

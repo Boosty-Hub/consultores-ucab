@@ -19,7 +19,7 @@ export default async function LayoutPortal({ children, params }: LayoutProps<"/p
   const [{ data: aviso }, { data: sol }, { data: infs }] = await Promise.all([
     s.schema("portal").from("aceptacion_aviso").select("version").eq("perfil_id", yo.id).maybeSingle(),
     s.schema("portal").rpc("mis_solicitudes", { p_proyecto: proyecto.proyecto_id }),
-    veInforme ? s.schema("portal").rpc("mis_entregables", { p_proyecto: proyecto.proyecto_id }) : Promise.resolve({ data: null }),
+    veInforme ? s.schema("portal").rpc("mis_rondas", { p_proyecto: proyecto.proyecto_id }) : Promise.resolve({ data: null }),
     s.schema("portal").rpc("registrar_visita", { p_proyecto: proyecto.proyecto_id }),
   ]);
   // Pendiente = solicitado y sin un archivo en revisión por UCAB (la misma regla que «Te toca a ti»).
@@ -41,7 +41,8 @@ export default async function LayoutPortal({ children, params }: LayoutProps<"/p
           </div>
         </div>
         <NavPortal base={base} agenda={proyecto.roles.includes("enlace")} pendientes={proyecto.roles.some((r) => r === "enlace" || r === "colaborador") ? pendientes : null}
-          informe={veInforme ? (proyecto.roles.includes("comite") ? ((infs ?? []) as { recibe_observaciones: boolean; secciones: number; validadas: number }[]).filter((x) => x.recibe_observaciones).reduce((a, x) => a + x.secciones - x.validadas, 0) : 0) : null} />
+          informe={veInforme ? 0 : null}
+          validacion={veInforme ? ((infs ?? []) as { estado: string; mi_estado: string | null }[]).filter((x) => (x.estado === "abierta" && (x.mi_estado === "pendiente" || x.mi_estado === "borrador")) || (x.estado === "en_confirmacion" && x.mi_estado === "enviada")).length : null} />
       </header>
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 pb-16 pt-5">
         {aviso?.version === VERSION_AVISO ? children : (

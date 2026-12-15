@@ -195,6 +195,9 @@ export async function publicarVersion(form: FormData) {
   const { data: v } = await e.from("version").select("id, entregable_id, etiqueta, contenido").eq("id", vid).eq("proyecto_id", pid).single();
   if (!v) volver(ruta, "error", "Versión no encontrada.");
   const conCitas = form.get("con_citas") === "on";
+  // Con una ronda abierta (el comité está revisando) no se cambia la versión publicada; en revisión de UCAB sí (es la versión con los ajustes).
+  const { data: abierta } = await e.from("ronda").select("numero").eq("entregable_id", v.entregable_id).eq("estado", "abierta").maybeSingle();
+  if (abierta) volver(ruta, "error", `La ronda ${abierta.numero} está abierta: espera a que el comité envíe o cancélala antes de publicar otra versión.`);
   // Guardia de publicación: revisa lo que el cliente vería. Lo que bloquea no sale; los nombres del directorio los confirma quien publica.
   const g = revisarGuardia(v.contenido as EntregableR, conCitas, await contextoGuardia(s, pid));
   if (g.bloquea) {
@@ -216,21 +219,12 @@ export async function publicarVersion(form: FormData) {
 export async function cambiarPublicacion(form: FormData) {
   const ruta = texto(form, "ruta"), pid = texto(form, "proyecto_id"), id = texto(form, "id"), accion = texto(form, "accion");
   if (!(await esPm(pid))) volver(ruta, "error", "Lo hace un socio o el PM.");
-  const cambios = accion === "retirar" ? { retirada_en: new Date().toISOString() } : accion === "cerrar" ? { recibe_observaciones: false } : { recibe_observaciones: true };
+  if (accion !== "retirar") volver(ruta, "error", "Acción no válida.");
+  const cambios = { retirada_en: new Date().toISOString() };
   const { error } = await (await ent()).from("publicacion").update(cambios).eq("id", id);
   if (error) volver(ruta, "error", mensajeError(error));
   await auditar(pid, `informe_publicacion_${accion}`, "publicacion", id, {});
-  fin(ruta, accion === "retirar" ? "Retirada del portal." : accion === "cerrar" ? "Ya no recibe observaciones." : "Vuelve a recibir observaciones.");
-}
-
-export async function responderObservacion(form: FormData) {
-  const ruta = texto(form, "ruta"), pid = texto(form, "proyecto_id"), id = texto(form, "id"), estado = texto(form, "estado");
-  const respuesta = texto(form, "respuesta");
-  if (estado !== "abierta" && respuesta.length < 2) volver(ruta, "error", "Escribe la respuesta para el cliente.");
-  const { error } = await (await ent()).from("observacion").update({ estado, respuesta: respuesta.slice(0, 3000) || null }).eq("id", id);
-  if (error) volver(ruta, "error", mensajeError(error));
-  await auditar(pid, "informe_responder_observacion", "observacion", id, { estado });
-  fin(ruta, estado === "abierta" ? "Observación reabierta." : "Respuesta guardada: el cliente la ve en el portal.");
+  fin(ruta, "Retirada del portal.");
 }
 
 /** D9: la enlace y el comité descargan el Word solo si el PM lo activa y el comité ya validó todas las secciones. */
@@ -240,7 +234,7 @@ export async function permitirWord(form: FormData) {
   const s = await supa();
   if (activar) {
     const { data: ok } = await s.schema("entregables").rpc("publicacion_validada", { p_publicacion: id });
-    if (!ok) volver(ruta, "error", "El Word se habilita cuando el comité validó todas las secciones y no quedan observaciones por responder.");
+    if (!ok) volver(ruta, "error", "El Word se habilita cuando una ronda de validación cierra con esta versión validada.");
   }
   const { error } = await s.schema("entregables").from("publicacion").update({ permite_docx: activar }).eq("id", id);
   if (error) volver(ruta, "error", mensajeError(error));

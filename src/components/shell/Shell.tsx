@@ -66,7 +66,7 @@ export async function Shell({ children, proyecto }: Props) {
       s.schema("gestion").from("fuente").select("entidad, filas").eq("proyecto_id", p.id),
       s.schema("org").from("decision_pendiente").select("asignada_a").eq("proyecto_id", p.id).eq("estado", "abierta"),
       veEvidencia ? s.schema("entregables").from("entregable").select("id", { count: "exact", head: true }).eq("proyecto_id", p.id) : Promise.resolve({ count: 0 }),
-      veEvidencia ? s.schema("entregables").from("observacion").select("id", { count: "exact", head: true }).eq("proyecto_id", p.id).eq("estado", "abierta") : Promise.resolve({ count: 0 }),
+      veEvidencia ? s.schema("entregables").from("nota").select("id", { count: "exact", head: true }).eq("proyecto_id", p.id).eq("estado", "por_revisar") : Promise.resolve({ count: 0 }),
     ]);
     const dudasMias = (dudasA.data ?? []).filter((d) => d.asignada_a === yo?.id).length;
     const filasDe = (...es: string[]) => (gestionF.data ?? []).filter((f) => es.includes(f.entidad)).reduce((a, f) => a + (f.filas ?? 0), 0) || null;
@@ -111,7 +111,8 @@ export async function Shell({ children, proyecto }: Props) {
         { href: `${base}/referentes`, label: "Referentes", cuenta: filasDe("referente", "condicionante") },
       ] },
       { titulo: "Entregables", items: [
-        ...(veEvidencia ? [{ href: `${base}/informe`, label: "Informe", cuenta: observacionesN.count ? `${observacionesN.count} obs.` : entregablesN.count || null, alerta: !!observacionesN.count }] : []),
+        ...(veEvidencia ? [{ href: `${base}/informe`, label: "Informe", cuenta: entregablesN.count || null }] : []),
+        ...(veEvidencia ? [{ href: `${base}/validacion`, label: "Validación del comité", cuenta: observacionesN.count ? `${observacionesN.count} notas` : null, alerta: !!observacionesN.count }] : []),
         { href: "#", label: "Publicado al cliente", futuro: "F3" },
       ] },
       { titulo: "Configuración", items: [{ href: `${base}/ficha`, label: "Ficha del proyecto" }, { href: `${base}/catalogos`, label: "Catálogos" }] },

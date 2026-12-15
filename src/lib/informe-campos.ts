@@ -43,10 +43,12 @@ export type TablaDato = { titulo: string; columnas: string[]; filas: (string | n
 /** Contenido resuelto de un entregable (vista previa y versión congelada usan la misma forma). */
 /** `fuente` es la referencia interna (código y minuto); `cliente` es la atribución que ve el cliente, según la regla del proyecto. */
 export type CitaR = { fuente: string; texto: string; cliente?: string };
-export type BloqueR =
+/** `id`: id estable del bloque (desde el 15-dic-2026): ancla las notas del comité y permite calcular diferencias entre versiones. */
+export type BloqueR = (
   | { tipo: "texto"; md: string; hallazgos: { codigo: string; titulo: string }[] }
   | { tipo: "hallazgo"; codigo: string; titulo: string; enunciado: string; dimension: string; citas: CitaR[]; sensible: boolean }
   | { tipo: "dato"; tabla: TablaDato }
-  | { tipo: "nota_interna"; md: string };
+  | { tipo: "nota_interna"; md: string }
+) & { id?: string };
 export type SeccionR = { codigo: string; titulo: string; proposito: string | null; estado: EstadoSeccion; bloques: BloqueR[] };
 export type EntregableR = { codigo: string; titulo: string; proyecto: string; cliente: string | null; secciones: SeccionR[] };

@@ -35,7 +35,7 @@ La plataforma gestiona proyectos de consultoría organizacional de Consultores U
 | **F2 · Organizativo actual** | **Siguiente** | Escenario actual, importador de estructura y conteo de personal, unidades, cargos patrón, plazas, mapa de procesos actual |
 | P1 · Publicar y descargar | En curso | Hecho: guardia de publicación, versión congelada con huella, visor en el portal, Word con pie rastreable y bitácora de descargas (15-dic). Falta: PDF generado con marca de agua, nota de avance semanal, notificaciones |
 | F3 · Informe | Pendiente | Constructor del informe (D7: núcleo antes del 11-ene, Word de respaldo) |
-| P2 · Validar | Pendiente | Rondas del comité, veredictos por sección, acta |
+| P2 · Validar | Hecha (15-dic) | Rondas del comité, veredicto por sección, notas ancladas, respuestas de UCAB, diferencias entre versiones, confirmación con sesión reciente, acta y paquete para Presidencia. Falta: recordatorios (Resend), notas dictadas, registro en mesa a nombre de una integrante |
 
 ## Entornos
 
@@ -69,6 +69,7 @@ La plataforma gestiona proyectos de consultoría organizacional de Consultores U
 | `20261215010000_b4_gestion.sql` | Esquema `gestion` (expuesto en PostgREST): `fuente` y `registro` para indicadores, cartera, demanda, normativa, estudios de carga, referentes y condicionantes; plantillas tipo `tabla_registros` |
 | `20261215020000_b5_informe_dudas.sql` | `entregables.entregable` (código `<PROY>-ENT-NN`), `seccion`, `bloque` (texto, hallazgo, dato, nota interna; `hallazgo_ids`), `version` (congelada, inmutable, huella sha-256); `org.decision_pendiente` (dudas y decisiones, código `<PROY>-DP-NN`) |
 | `20261215030000_b6_revision_cliente.sql` | `entregables.publicacion` (versión publicada en el portal, con o sin citas) y `entregables.observacion` (el comité valida u observa por sección; el equipo responde); funciones `portal.mis_entregables`, `portal.entregable_publicado`, `portal.observar` |
+| `20261215060000_p2_validacion.sql` | Rondas de validación: `entregables.ronda`, `validacion`, `nota` (sin escritura directa: todo por funciones), `consolidado()`, `version_validada()`, `core.autenticado_hace()`; equipo: `entregables.ronda_abrir/nota_responder/ronda_a_confirmacion/ronda_cerrar/ronda_resumen/ronda_cancelar/validacion_reabrir`; portal: `ronda_datos`, `mis_rondas`, `veredicto_guardar`, `nota_guardar/borrar`, `validacion_enviar/confirmar`, `descargar_paquete`, `ve_publicacion` (el lector solo ve lo validado) |
 | `20261215050000_b7_guardia_word.sql` | Guardia y Word: `publicacion.guardia` y `permite_docx`, `entregables.para_cliente()` (sin notas internas; citas atribuidas por la regla del proyecto, nunca con código ni minuto), `publicacion_validada()`, bitácora `entregables.descarga`, `portal.descargar_docx()` |
 | `20261215040000_d11_agenda_portal.sql` | `portal.agenda()`: la enlace ve fecha, duración, área y estado de las entrevistas (sin código, nivel, consultores ni contenido) |
 
@@ -147,7 +148,7 @@ Se aplican por la Management API (`POST /v1/projects/{ref}/database/query`) con 
 - **Dudas y decisiones** (`/p/[codigo]/dudas`, `org.decision_pendiente`): lo que el equipo no cierra con la evidencia, con contexto, opciones, quién decide (equipo o cliente), a quién le toca y el enlace al dato. Se responde (queda quién y cuándo), se descarta o se reabre. Aparece en Mi semana y en el Panorama de quien la tiene asignada, y en el menú. Desde una alerta de cruce, «Registrar como duda» llega con el formulario lleno.
 - **CCC:** 10 dudas (CCC-DP-01 a 10) asignadas a Clemencia Abad: Comité de Compras activo o suprimido; qué mide la rotación 2,5 %; nombres de los 26 proyectos PMO 2026; criterio de holgura en capacidad; plantilla de Cuentas por Cobrar (Gerencia frente a Talento Humano); dueño de los 37 documentos «Seguridad»; umbral de 5 años de la normativa; quién asigna los 89 nombres de la bandeja; qué fuente de procesos manda; si el benchmark entra como referentes. Aún no hay entregables ni hallazgos validados en CCC.
 
-## Revisión del informe por el cliente (14-dic-2026)
+## Revisión del informe por el cliente (14-dic-2026; reemplazada por las rondas el 15-dic)
 
 - Desde una versión congelada (`/informe/[id]/v/[n]`) un socio o el PM la **publica en el portal**; al publicar otra versión del mismo entregable, la anterior se retira (lo observado se conserva). Por defecto el cliente ve los hallazgos **sin las citas textuales**; mostrarlas es una casilla al publicar.
 - En el portal (pestaña «Informe», y «Te toca a ti» en el inicio) el **comité** valida cada sección o deja observaciones; la enlace y los lectores leen y ven el avance. Todo pasa por funciones del esquema `portal` que revisan el rol y registran en auditoría; el cliente no lee las tablas.
@@ -168,6 +169,19 @@ Se aplican por la Management API (`POST /v1/projects/{ref}/database/query`) con 
   - La enlace y el comité lo bajan desde el portal solo si el PM lo activa y el comité validó todas las secciones (D9); el lector no, ni por la API.
   - La plantilla es neutra hasta que UCAB entregue la oficial (logo, tipografía, colores): se cambia en `documentoWord()`.
 - Pendiente de P1: PDF generado con marca de agua diagonal (hoy el PDF sale de la impresión del navegador), nota de avance y notificaciones.
+
+## Validación del comité por rondas · P2 (15-dic-2026)
+
+Reemplaza la validación simple por sección del 14-dic (la tabla `entregables.observacion` queda solo como historia).
+
+- **Abrir**: en la versión publicada (`/informe/[id]/v/[n]`) el PM elige secciones, pregunta guía por sección y plazos (propuestos: 5 y 10 días hábiles; las pausas del proyecto no cuentan). Integrantes = usuarios del cliente con rol «comité» al abrir. Una ronda en curso por entregable; con la ronda abierta no se publica otra versión.
+- **Comité** (`/portal/[codigo]/validacion/[ronda]`, pensada para el teléfono): veredicto por sección (valida · con ajustes · no valida), «Anotar» en cada bloque (la nota guarda el id estable del bloque, el extracto y la versión), nota de sección, resumen antes de enviar. Notas privadas hasta enviar. La base rechaza: enviar sin veredicto en todas las secciones, «con ajustes»/«no valida» sin nota, y editar lo enviado (probado por RPC directa).
+- **UCAB** (`/p/[codigo]/validacion/[ronda]`): matriz sección × integrante, notas con respuesta (se incorpora · no se incorpora con motivo · requiere consulta), reabrir lo enviado por una integrante, cancelar con motivo, resumen ejecutivo.
+- **Cierre**: todo «valida» → se cierra validada con la misma versión. Con ajustes → se congela y publica la versión siguiente (pasa la guardia) y la ronda pasa a confirmación: el comité ve las diferencias solo en las secciones con ajustes (bloques cambiados, nuevos y quitados, emparejados por id) y pulsa «Confirmo», que exige haber entrado hace menos de 30 minutos (si no, recibe un enlace al correo y vuelve a la ronda). Con todas las confirmaciones la ronda se cierra sola. Alguna «no valida» → se cierra como no validada y se abre otra ronda con la versión corregida.
+- **Acta** (pantalla imprimible y Word): versión, huella, integrantes con fechas, matriz, consolidado, notas y respuestas, resumen ejecutivo, historial (de `auditoria.evento` con objeto `ronda`). **Paquete para Presidencia** (Word: acta + entregable validado) para enlace y comité, en la bitácora de descargas.
+- El **lector** ve un entregable y su acta solo cuando la ronda cerró validada. El Word del cliente (D9) se habilita con la versión validada por una ronda.
+- Prueba de punta a punta (`scratchpad/pw/b9.js`): 3 integrantes y un lector temporales, borrados al terminar; diferencias v1→v3 con un bloque cambiado: 1 marcado, 0 falsos.
+- Fuera por ahora: recordatorios por correo (Resend), notas dictadas, registro en mesa a nombre de una integrante (Fase 2), quórum parcial (pregunta abierta 4: hoy deben emitir todas).
 
 ## Datos de prueba
 

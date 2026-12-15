@@ -1,4 +1,5 @@
 "use server";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { supa } from "@/lib/supabase/server";
@@ -14,5 +15,9 @@ export async function confirmarAcceso(form: FormData) {
   if (error) {
     redirect(`/auth/confirmar?error=${encodeURIComponent("El enlace venció o ya se usó. Pide uno nuevo.")}`);
   }
-  redirect("/");
+  // Vuelta a la pantalla que pidió el enlace (p. ej., confirmar una ronda de validación). Solo rutas propias.
+  const jar = await cookies();
+  const siguiente = jar.get("siguiente")?.value ?? "";
+  if (siguiente) jar.delete("siguiente");
+  redirect(/^\/portal\/[A-Za-z0-9/_-]+$/.test(siguiente) ? siguiente : "/");
 }

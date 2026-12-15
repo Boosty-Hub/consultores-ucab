@@ -22,7 +22,7 @@ export default async function MiSemana() {
     ev.from("pregunta").select("id, texto, proyecto_id, guion_seccion:seccion_id(guion_id)").eq("critica", true),
     ev.from("entrevista_cobertura").select("entrevista_id, pregunta_id, estado"),
   ]);
-  const { data: obsCli } = await s.schema("entregables").from("observacion").select("proyecto_id").eq("estado", "abierta");
+  const { data: obsCli } = await s.schema("entregables").from("nota").select("proyecto_id").eq("estado", "por_revisar");
   const { data: dudas } = await s.schema("org").from("decision_pendiente").select("id, codigo, proyecto_id, pregunta, creado_en").eq("asignada_a", yo.id).eq("estado", "abierta");
   const P = proyectos ?? [];
   const roles = new Map(await Promise.all(P.map(async (p) => [p.id, ((await s.schema("core").rpc("rol_en_proyecto", { p_proyecto: p.id })).data as string | null) ?? null] as const)));
@@ -55,7 +55,7 @@ export default async function MiSemana() {
     const hv = porValidar.filter((h) => h.proyecto_id === p.id);
     if (hv.length) items.push({ tono: "info", titulo: `Validar ${hv.length} hallazgo(s)`, detalle: `${hv.filter((h) => h.origen === "ia").length} propuestos por la IA`, href: `/p/${p.codigo}/hallazgos?estado=propuesto`, accion: "Validar", peso: 5, proyecto: p.codigo });
     const oc = (obsCli ?? []).filter((o) => o.proyecto_id === p.id).length;
-    if (oc) items.push({ tono: "bad", titulo: `Responder ${oc} observación(es) del cliente al informe`, detalle: "Las dejó el comité en el portal", href: `/p/${p.codigo}/informe`, accion: "Responder", peso: 9, proyecto: p.codigo });
+    if (oc) items.push({ tono: "bad", titulo: `Responder ${oc} nota(s) del comité`, detalle: "Las dejó en su ronda de validación", href: `/p/${p.codigo}/validacion`, accion: "Responder", peso: 9, proyecto: p.codigo });
     const rv = vencidos.filter((r) => r.proyecto_id === p.id);
     if (rv.length) items.push({ tono: "bad", titulo: `${rv.length} documento(s) del cliente con más de 14 días`, detalle: `Bloques ${[...new Set(rv.map((r) => r.bloque))].sort().join(", ")}`, href: `/p/${p.codigo}/documentos`, accion: "Recordar", peso: 7, proyecto: p.codigo });
     const sinGuion = E.filter((e) => e.proyecto_id === p.id && e.estado === "agendada" && !e.guion_id && e.fecha && dias(hoy, diaCaracas(e.fecha)) <= 7 && diaCaracas(e.fecha) >= hoy && !mias.includes(e));
