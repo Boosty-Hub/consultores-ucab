@@ -69,3 +69,16 @@ export async function asignarBloques(form: FormData) {
   revalidatePath(ruta);
   volver(ruta, "ok", "Bloques asignados.");
 }
+
+/** El comité valida una sección del informe publicado o deja una observación (la función revisa el rol). */
+export async function observarSeccion(form: FormData) {
+  await requerirCliente();
+  const ruta = texto(form, "ruta");
+  const s = await supa();
+  const { data, error } = await s.schema("portal").rpc("observar", {
+    p_publicacion: texto(form, "publicacion"), p_seccion: texto(form, "seccion"), p_tipo: texto(form, "tipo"), p_texto: texto(form, "texto"),
+  });
+  if (error) volver(ruta, "error", error.message);
+  revalidatePath(ruta);
+  volver(`${ruta}#s-${texto(form, "seccion")}`, "ok", String(data));
+}

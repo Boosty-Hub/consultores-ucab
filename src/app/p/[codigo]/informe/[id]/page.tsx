@@ -28,7 +28,7 @@ export default async function EditorInforme({ params, searchParams }: PageProps<
   const [{ data: secs }, { data: bls }, { data: vers }, { data: hs }, { data: als }, { data: fs }, { data: perfiles }, { count: dudas }, mascara] = await Promise.all([
     e.from("seccion").select("id, codigo, titulo, proposito, estado, responsable_id, dimensiones").eq("entregable_id", id).order("orden").order("codigo"),
     e.from("bloque").select("id, seccion_id, tipo, contenido, hallazgo_ids").eq("proyecto_id", p.id).order("orden").order("creado_en").limit(5000),
-    e.from("version").select("numero, etiqueta, motivo, congelado_en, hash").eq("entregable_id", id).order("numero", { ascending: false }),
+    e.from("version").select("id, numero, etiqueta, motivo, congelado_en, hash").eq("entregable_id", id).order("numero", { ascending: false }),
     s.schema("evidencia").from("hallazgo").select("id, codigo, titulo, dimension").eq("proyecto_id", p.id).eq("estado", "validado").order("codigo"),
     s.schema("evidencia").from("alerta").select("id, titulo, modulo").eq("proyecto_id", p.id).eq("estado", "abierta").order("detectada_en", { ascending: false }).limit(60),
     s.schema("gestion").from("fuente").select("id, nombre, entidad").eq("proyecto_id", p.id).in("entidad", ["demanda", "carga"]).order("nombre"),
@@ -36,6 +36,13 @@ export default async function EditorInforme({ params, searchParams }: PageProps<
     s.schema("org").from("decision_pendiente").select("id", { count: "exact", head: true }).eq("proyecto_id", p.id).eq("estado", "abierta"),
     mascaraDe(p),
   ]);
+  const idsVer = (vers ?? []).map((v) => v.id);
+  const [{ data: pubs }, { data: obsA }] = idsVer.length ? await Promise.all([
+    e.from("publicacion").select("id, version_id, retirada_en").in("version_id", idsVer),
+    e.from("observacion").select("publicacion_id").eq("proyecto_id", p.id).eq("estado", "abierta"),
+  ]) : [{ data: [] }, { data: [] }];
+  const pubDe = new Map((pubs ?? []).map((x) => [x.version_id as string, x]));
+  const abiertasDe = (pubId: string) => (obsA ?? []).filter((o) => o.publicacion_id === pubId).length;
   const S = (secs ?? []) as Sec[];
   const idsSec = new Set(S.map((x) => x.id));
   const B = ((bls ?? []) as Blo[]).filter((b) => idsSec.has(b.seccion_id));
@@ -199,7 +206,7 @@ export default async function EditorInforme({ params, searchParams }: PageProps<
           </Seccion>
           <Seccion titulo={`Versiones (${vers?.length ?? 0})`}>
             <div className="card flex flex-col gap-2 p-3 text-sm">
-              {(vers ?? []).map((v) => <Link key={v.numero} href={`${ruta}/v/${v.numero}`} className="flex flex-col hover:text-accent"><span><b>{v.etiqueta}</b> · {fechaCorta(diaCaracas(v.congelado_en))}</span><span className="truncate text-xs text-muted">{v.motivo}</span></Link>)}
+              {(vers ?? []).map((v) => { const pu = pubDe.get(v.id); const ab = pu ? abiertasDe(pu.id) : 0; return <Link key={v.numero} href={`${ruta}/v/${v.numero}`} className="flex flex-col hover:text-accent"><span><b>{v.etiqueta}</b> · {fechaCorta(diaCaracas(v.congelado_en))} {pu && !pu.retirada_en && <Chip tono="info">en el portal</Chip>} {ab > 0 && <Chip tono="warn">{ab} observación(es)</Chip>}</span><span className="truncate text-xs text-muted">{v.motivo}</span></Link>; })}
               {!vers?.length && <p className="text-xs text-muted">Aún no hay versiones congeladas.</p>}
               {esPm && (
                 <form action={congelarVersion} className="flex flex-col gap-2 border-t border-line pt-2">

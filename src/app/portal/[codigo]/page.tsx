@@ -30,9 +30,10 @@ export default async function InicioPortal({ params }: PageProps<"/portal/[codig
   const { data: mios } = await s.schema("portal").rpc("mis_proyectos");
   const pid = ((mios ?? []) as { proyecto_id: string; codigo: string }[]).find((p) => p.codigo === codigo.toUpperCase())?.proyecto_id;
   if (!pid) notFound();
-  const [{ data: ini }, { data: sols }] = await Promise.all([
+  const [{ data: ini }, { data: sols }, { data: infs }] = await Promise.all([
     s.schema("portal").rpc("inicio", { p_proyecto: pid }),
     s.schema("portal").rpc("mis_solicitudes", { p_proyecto: pid }),
+    s.schema("portal").rpc("mis_entregables", { p_proyecto: pid }),
   ]);
   const d = ini as Inicio;
   const S = (sols ?? []) as Sol[];
@@ -57,6 +58,13 @@ export default async function InicioPortal({ params }: PageProps<"/portal/[codig
     if (d.roles.includes("enlace") && prop.length) toca.push({ tono: "info", titulo: `${prop.length} propuesta(s) de tu equipo por confirmar`, detalle: "Marcadas como «no existe» o «entrega física» por un colaborador", href: `${base}/solicitudes`, accion: "Revisar" });
   }
 
+  // Informe publicado para revisión: el comité valida u observa cada sección.
+  for (const x of (infs ?? []) as { publicacion_id: string; codigo: string; titulo: string; etiqueta: string; recibe_observaciones: boolean; secciones: number; validadas: number }[]) {
+    const faltan = x.secciones - x.validadas;
+    if (d.roles.includes("comite") && x.recibe_observaciones && faltan > 0) toca.push({ tono: "warn", titulo: `Revisar «${x.titulo}» (${x.etiqueta})`, detalle: `${faltan} de ${x.secciones} secciones sin validar`, href: `${base}/informe/${x.publicacion_id}`, accion: "Revisar" });
+    else if (!d.roles.includes("comite")) toca.push({ tono: "info", titulo: `Disponible: «${x.titulo}» (${x.etiqueta})`, detalle: `${x.validadas} de ${x.secciones} secciones validadas por el comité`, href: `${base}/informe/${x.publicacion_id}`, accion: "Leer" });
+  }
+
   // Barra de fases
   const ini0 = [d.proyecto.inicio, ...d.fases.map((f) => f.inicio)].filter(Boolean).sort()[0] as string | undefined;
   const fin0 = [d.proyecto.fin, ...d.fases.map((f) => f.fin)].filter(Boolean).sort().reverse()[0] as string | undefined;
@@ -79,9 +87,9 @@ export default async function InicioPortal({ params }: PageProps<"/portal/[codig
         <div className="flex flex-wrap gap-1.5">{d.roles.map((r) => <Chip key={r} tono="acc">{ROLES_CLIENTE[r]?.label ?? r}</Chip>)}</div>
       </section>
 
-      {entrega && (
+      {(entrega || toca.length > 0) && (
         <section className="flex flex-col gap-2">
-          <h2 className="font-mono text-xs uppercase tracking-wide text-muted">Te toca a ti · {toca.length}</h2>
+          <h2 className="font-mono text-xs uppercase tracking-wide text-muted">{entrega || d.roles.includes("comite") ? "Te toca a ti" : "Para leer"} · {toca.length}</h2>
           {toca.map((x, i) => (
             <Link key={i} href={x.href} className={`alerta-fila ${x.tono}`}>
               <span className="min-w-0"><b className="font-semibold">{x.titulo}</b><span className="block truncate text-xs text-muted">{x.detalle}</span></span>

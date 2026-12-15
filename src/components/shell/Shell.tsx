@@ -46,7 +46,7 @@ export async function Shell({ children, proyecto }: Props) {
     const veEvidencia = rol !== "coordinacion";
     const esPm = rol === "socio_admin" || rol === "pm";
     const hoy = hoyCaracas();
-    const [ents, reqs, hall, pgs, guiones, areas, semana, totalSemanas, fase, entrega, alertas, unidades, cargos, tablas, fuentesProc, comitesN, gestionF, dudasA, entregablesN] = await Promise.all([
+    const [ents, reqs, hall, pgs, guiones, areas, semana, totalSemanas, fase, entrega, alertas, unidades, cargos, tablas, fuentesProc, comitesN, gestionF, dudasA, entregablesN, observacionesN] = await Promise.all([
       s.schema("evidencia").from("entrevista").select("codigo, serie, area, estado").eq("proyecto_id", p.id).order("codigo"),
       s.schema("evidencia").from("requerimiento").select("estado").eq("proyecto_id", p.id),
       veEvidencia ? s.schema("evidencia").from("hallazgo").select("id, codigo, titulo, estado").eq("proyecto_id", p.id).order("numero", { ascending: false }).limit(400) : Promise.resolve({ data: [] as { id: string; codigo: string; titulo: string; estado: string }[] }),
@@ -66,6 +66,7 @@ export async function Shell({ children, proyecto }: Props) {
       s.schema("gestion").from("fuente").select("entidad, filas").eq("proyecto_id", p.id),
       s.schema("org").from("decision_pendiente").select("asignada_a").eq("proyecto_id", p.id).eq("estado", "abierta"),
       veEvidencia ? s.schema("entregables").from("entregable").select("id", { count: "exact", head: true }).eq("proyecto_id", p.id) : Promise.resolve({ count: 0 }),
+      veEvidencia ? s.schema("entregables").from("observacion").select("id", { count: "exact", head: true }).eq("proyecto_id", p.id).eq("estado", "abierta") : Promise.resolve({ count: 0 }),
     ]);
     const dudasMias = (dudasA.data ?? []).filter((d) => d.asignada_a === yo?.id).length;
     const filasDe = (...es: string[]) => (gestionF.data ?? []).filter((f) => es.includes(f.entidad)).reduce((a, f) => a + (f.filas ?? 0), 0) || null;
@@ -110,7 +111,7 @@ export async function Shell({ children, proyecto }: Props) {
         { href: `${base}/referentes`, label: "Referentes", cuenta: filasDe("referente", "condicionante") },
       ] },
       { titulo: "Entregables", items: [
-        ...(veEvidencia ? [{ href: `${base}/informe`, label: "Informe", cuenta: entregablesN.count || null }] : []),
+        ...(veEvidencia ? [{ href: `${base}/informe`, label: "Informe", cuenta: observacionesN.count ? `${observacionesN.count} obs.` : entregablesN.count || null, alerta: !!observacionesN.count }] : []),
         { href: "#", label: "Publicado al cliente", futuro: "F3" },
       ] },
       { titulo: "Configuración", items: [{ href: `${base}/ficha`, label: "Ficha del proyecto" }, { href: `${base}/catalogos`, label: "Catálogos" }] },

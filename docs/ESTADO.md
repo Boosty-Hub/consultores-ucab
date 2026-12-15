@@ -68,6 +68,7 @@ La plataforma gestiona proyectos de consultoría organizacional de Consultores U
 | `20261214060000_b3_procesos_gobierno.sql` | Esquema `procesos` (expuesto en PostgREST): `fuente`, `proceso`, `asignacion`, `aplicar_duenos()`; plantillas tipo `tabla_procesos`; `org.comite`, `org.comite_miembro`, `org.nivel_aprobacion` |
 | `20261215010000_b4_gestion.sql` | Esquema `gestion` (expuesto en PostgREST): `fuente` y `registro` para indicadores, cartera, demanda, normativa, estudios de carga, referentes y condicionantes; plantillas tipo `tabla_registros` |
 | `20261215020000_b5_informe_dudas.sql` | `entregables.entregable` (código `<PROY>-ENT-NN`), `seccion`, `bloque` (texto, hallazgo, dato, nota interna; `hallazgo_ids`), `version` (congelada, inmutable, huella sha-256); `org.decision_pendiente` (dudas y decisiones, código `<PROY>-DP-NN`) |
+| `20261215030000_b6_revision_cliente.sql` | `entregables.publicacion` (versión publicada en el portal, con o sin citas) y `entregables.observacion` (el comité valida u observa por sección; el equipo responde); funciones `portal.mis_entregables`, `portal.entregable_publicado`, `portal.observar` |
 
 Se aplican por la Management API (`POST /v1/projects/{ref}/database/query`) con el token de `.env.local`. PostgREST expone: `core, evidencia, ia, auditoria, portal, entregables`.
 
@@ -144,6 +145,13 @@ Se aplican por la Management API (`POST /v1/projects/{ref}/database/query`) con 
 - **Dudas y decisiones** (`/p/[codigo]/dudas`, `org.decision_pendiente`): lo que el equipo no cierra con la evidencia, con contexto, opciones, quién decide (equipo o cliente), a quién le toca y el enlace al dato. Se responde (queda quién y cuándo), se descarta o se reabre. Aparece en Mi semana y en el Panorama de quien la tiene asignada, y en el menú. Desde una alerta de cruce, «Registrar como duda» llega con el formulario lleno.
 - **CCC:** 10 dudas (CCC-DP-01 a 10) asignadas a Clemencia Abad: Comité de Compras activo o suprimido; qué mide la rotación 2,5 %; nombres de los 26 proyectos PMO 2026; criterio de holgura en capacidad; plantilla de Cuentas por Cobrar (Gerencia frente a Talento Humano); dueño de los 37 documentos «Seguridad»; umbral de 5 años de la normativa; quién asigna los 89 nombres de la bandeja; qué fuente de procesos manda; si el benchmark entra como referentes. Aún no hay entregables ni hallazgos validados en CCC.
 
+## Revisión del informe por el cliente (14-dic-2026)
+
+- Desde una versión congelada (`/informe/[id]/v/[n]`) un socio o el PM la **publica en el portal**; al publicar otra versión del mismo entregable, la anterior se retira (lo observado se conserva). Por defecto el cliente ve los hallazgos **sin las citas textuales**; mostrarlas es una casilla al publicar.
+- En el portal (pestaña «Informe», y «Te toca a ti» en el inicio) el **comité** valida cada sección o deja observaciones; la enlace y los lectores leen y ven el avance. Todo pasa por funciones del esquema `portal` que revisan el rol y registran en auditoría; el cliente no lee las tablas.
+- El equipo responde cada observación (atendida o no procede) en la misma página de la versión; el cliente ve la respuesta. Las observaciones abiertas avisan en el Panorama, en Mi semana (PM) y en el menú.
+- Probado con usuarios temporales comité y lector (borrados): el lector no puede observar ni por la API, el cliente no ve notas internas ni lee tablas.
+
 ## Datos de prueba
 
 Borrados el 14-dic-2026 (proyectos PRB y TST, sus clientes y los usuarios `prueba.*`). Para volver a probar reglas con `.prueba/` hay que crear usuarios temporales y borrarlos al terminar.
@@ -154,7 +162,7 @@ Borrados el 14-dic-2026 (proyectos PRB y TST, sus clientes y los usuarios `prueb
 - Notificaciones (correo y en la app) esperan a Resend.
 - Cobertura de preguntas, extracción de hallazgos y la propuesta de matriz con IA (`matriz`) esperan la API key de Anthropic (secreto `ANTHROPIC_API_KEY` en Supabase; modelo en `MODELO_MATRIZ`, por defecto `claude-opus-5-5`).
 - Procesos: la matriz de CCC está toda en propuesta; la confirma el equipo. Los mapas en PDF se cargan como lista (no hay lector de diagramas).
-- Informe: no hay exportación a Word; el PDF sale de la impresión del navegador. Falta redactar con IA (espera la clave) y que el comité del cliente valide secciones desde el portal.
+- Informe: no hay exportación a Word; el PDF sale de la impresión del navegador. Falta redactar con IA (espera la clave). CCC no tiene todavía usuarios del cliente: para que el comité revise hay que crearlos en Usuarios con el rol «Comité validador».
 - La vista en teléfono del admin no se probó en un dispositivo real.
 - Rotar el token de Supabase usado en la configuración inicial y la contraseña de Gabriel enviada por Telegram.
 - Cargos: los PDF escaneados (sin texto) no se leen; falta OCR.

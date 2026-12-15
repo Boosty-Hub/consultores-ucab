@@ -19,10 +19,18 @@ export default async function Informe({ params, searchParams }: PageProps<"/p/[c
   const [{ data: ents }, { data: secs }, { data: vers }, { data: hitos }, { data: cat }] = await Promise.all([
     e.from("entregable").select("id, codigo, titulo, estado, actualizado_en, hito_id").eq("proyecto_id", p.id).order("numero"),
     e.from("seccion").select("entregable_id, estado").eq("proyecto_id", p.id),
-    e.from("version").select("entregable_id, etiqueta, congelado_en").eq("proyecto_id", p.id).order("numero", { ascending: false }),
+    e.from("version").select("id, entregable_id, etiqueta, congelado_en").eq("proyecto_id", p.id).order("numero", { ascending: false }),
     s.schema("core").from("hito").select("id, titulo, fecha").eq("proyecto_id", p.id).order("fecha"),
     s.schema("core").from("catalogo_proyecto").select("nombre").eq("proyecto_id", p.id).eq("tipo", "seccion_informe").eq("activo", true).order("orden"),
   ]);
+  const [{ data: pubs }, { data: obs }] = await Promise.all([
+    e.from("publicacion").select("id, version_id, retirada_en").eq("proyecto_id", p.id),
+    e.from("observacion").select("publicacion_id").eq("proyecto_id", p.id).eq("estado", "abierta"),
+  ]);
+  const entDeVer = new Map((vers ?? []).map((v) => [v.id, v.entregable_id]));
+  const entDePub = new Map((pubs ?? []).map((x) => [x.id, entDeVer.get(x.version_id)]));
+  const enPortal = new Set((pubs ?? []).filter((x) => !x.retirada_en).map((x) => entDeVer.get(x.version_id)));
+  const obsDe = (eid: string) => (obs ?? []).filter((o) => entDePub.get(o.publicacion_id) === eid).length;
   const base = `/p/${p.codigo}`;
   const hito = new Map((hitos ?? []).map((h) => [h.id, h]));
   return (
@@ -45,6 +53,8 @@ export default async function Informe({ params, searchParams }: PageProps<"/p/[c
               <span className="font-mono text-xs text-muted">{x.codigo}</span>
               <b className="min-w-0 flex-1">{x.titulo}</b>
               <Chip tono={st.tono}>{st.label}</Chip>
+              {enPortal.has(x.id) && <Chip tono="info">En el portal</Chip>}
+              {obsDe(x.id) > 0 && <Chip tono="bad">{obsDe(x.id)} observación(es) del cliente</Chip>}
               <span className="text-xs text-muted">{ss.filter((y) => y.estado === "validado").length} de {ss.length} secciones validadas · {v ? `última versión ${v.etiqueta} (${fechaCorta(diaCaracas(v.congelado_en))})` : "sin versiones"}{x.hito_id && hito.get(x.hito_id) ? ` · hito: ${hito.get(x.hito_id)!.titulo}` : ""}</span>
             </Link>
           );

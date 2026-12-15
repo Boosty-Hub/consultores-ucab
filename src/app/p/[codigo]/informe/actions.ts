@@ -184,3 +184,42 @@ export async function congelarVersion(form: FormData) {
   await auditar(pid, "informe_congelar", "entregable", id, { version: data.numero, motivo });
   fin(ruta, `Versión ${data.etiqueta} congelada.`);
 }
+
+/** Publica una versión congelada en el portal para que el comité del cliente la revise. */
+export async function publicarVersion(form: FormData) {
+  const ruta = texto(form, "ruta"), pid = texto(form, "proyecto_id"), vid = texto(form, "version_id");
+  if (!(await esPm(pid))) volver(ruta, "error", "Publicar en el portal lo hace un socio o el PM.");
+  const s = await supa();
+  const e = s.schema("entregables");
+  const { data: v } = await e.from("version").select("id, entregable_id, etiqueta").eq("id", vid).eq("proyecto_id", pid).single();
+  if (!v) volver(ruta, "error", "Versión no encontrada.");
+  // Una sola versión vigente por entregable en el portal: las anteriores se retiran (lo observado se conserva).
+  const { data: otras } = await e.from("version").select("id").eq("entregable_id", v.entregable_id).neq("id", vid);
+  if (otras?.length) await e.from("publicacion").update({ retirada_en: new Date().toISOString() }).in("version_id", otras.map((x) => x.id)).is("retirada_en", null);
+  const { data: ya } = await e.from("publicacion").select("id").eq("version_id", vid).maybeSingle();
+  const cambios = { con_citas: form.get("con_citas") === "on", recibe_observaciones: true, retirada_en: null };
+  const { error } = ya ? await e.from("publicacion").update(cambios).eq("id", ya.id) : await e.from("publicacion").insert({ proyecto_id: pid, version_id: vid, ...cambios });
+  if (error) volver(ruta, "error", mensajeError(error));
+  await auditar(pid, "informe_publicar", "version", vid, { etiqueta: v.etiqueta, con_citas: cambios.con_citas, retiradas: otras?.length ?? 0 });
+  fin(ruta, `${v.etiqueta} publicada en el portal del cliente.`);
+}
+
+export async function cambiarPublicacion(form: FormData) {
+  const ruta = texto(form, "ruta"), pid = texto(form, "proyecto_id"), id = texto(form, "id"), accion = texto(form, "accion");
+  if (!(await esPm(pid))) volver(ruta, "error", "Lo hace un socio o el PM.");
+  const cambios = accion === "retirar" ? { retirada_en: new Date().toISOString() } : accion === "cerrar" ? { recibe_observaciones: false } : { recibe_observaciones: true };
+  const { error } = await (await ent()).from("publicacion").update(cambios).eq("id", id);
+  if (error) volver(ruta, "error", mensajeError(error));
+  await auditar(pid, `informe_publicacion_${accion}`, "publicacion", id, {});
+  fin(ruta, accion === "retirar" ? "Retirada del portal." : accion === "cerrar" ? "Ya no recibe observaciones." : "Vuelve a recibir observaciones.");
+}
+
+export async function responderObservacion(form: FormData) {
+  const ruta = texto(form, "ruta"), pid = texto(form, "proyecto_id"), id = texto(form, "id"), estado = texto(form, "estado");
+  const respuesta = texto(form, "respuesta");
+  if (estado !== "abierta" && respuesta.length < 2) volver(ruta, "error", "Escribe la respuesta para el cliente.");
+  const { error } = await (await ent()).from("observacion").update({ estado, respuesta: respuesta.slice(0, 3000) || null }).eq("id", id);
+  if (error) volver(ruta, "error", mensajeError(error));
+  await auditar(pid, "informe_responder_observacion", "observacion", id, { estado });
+  fin(ruta, estado === "abierta" ? "Observación reabierta." : "Respuesta guardada: el cliente la ve en el portal.");
+}

@@ -15,9 +15,11 @@ export default async function LayoutPortal({ children, params }: LayoutProps<"/p
   const { data: mios } = await s.schema("portal").rpc("mis_proyectos");
   const proyecto = ((mios ?? []) as { proyecto_id: string; codigo: string; nombre: string; cliente: string; roles: string[] }[]).find((p) => p.codigo === codigo.toUpperCase());
   if (!proyecto) notFound();
-  const [{ data: aviso }, { data: sol }] = await Promise.all([
+  const veInforme = proyecto.roles.some((r) => ["comite", "enlace", "lector"].includes(r));
+  const [{ data: aviso }, { data: sol }, { data: infs }] = await Promise.all([
     s.schema("portal").from("aceptacion_aviso").select("version").eq("perfil_id", yo.id).maybeSingle(),
     s.schema("portal").rpc("mis_solicitudes", { p_proyecto: proyecto.proyecto_id }),
+    veInforme ? s.schema("portal").rpc("mis_entregables", { p_proyecto: proyecto.proyecto_id }) : Promise.resolve({ data: null }),
     s.schema("portal").rpc("registrar_visita", { p_proyecto: proyecto.proyecto_id }),
   ]);
   // Pendiente = solicitado y sin un archivo en revisión por UCAB (la misma regla que «Te toca a ti»).
@@ -27,7 +29,7 @@ export default async function LayoutPortal({ children, params }: LayoutProps<"/p
 
   return (
     <div className="min-h-screen bg-bg">
-      <header className="sticky top-0 z-20 border-b border-line bg-surface">
+      <header className="no-imprimir sticky top-0 z-20 border-b border-line bg-surface">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3">
           <Link href={base} className="min-w-0">
             <span className="block text-xs text-muted">Consultores UCAB · Portal del cliente</span>
@@ -38,7 +40,8 @@ export default async function LayoutPortal({ children, params }: LayoutProps<"/p
             <form action="/auth/salir" method="post"><button className="btn-ghost py-1" type="submit">Salir</button></form>
           </div>
         </div>
-        <NavPortal base={base} pendientes={proyecto.roles.some((r) => r === "enlace" || r === "colaborador") ? pendientes : null} />
+        <NavPortal base={base} pendientes={proyecto.roles.some((r) => r === "enlace" || r === "colaborador") ? pendientes : null}
+          informe={veInforme ? (proyecto.roles.includes("comite") ? ((infs ?? []) as { recibe_observaciones: boolean; secciones: number; validadas: number }[]).filter((x) => x.recibe_observaciones).reduce((a, x) => a + x.secciones - x.validadas, 0) : 0) : null} />
       </header>
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 pb-16 pt-5">
         {aviso?.version === VERSION_AVISO ? children : (
