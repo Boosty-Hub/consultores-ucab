@@ -57,8 +57,16 @@ async function imagenesDe(doc: EntregableR): Promise<Imagenes> {
   const svgs = doc.secciones.flatMap((s) => s.bloques).flatMap((b) => (b.tipo === "dato" && b.tabla.dibujo && svgSeguro(b.tabla.dibujo.svg) ? [b.tabla.dibujo.svg] : []));
   if (!svgs.length) return m;
   try {
-    const sharp = (await import("sharp")).default;
-    for (const s of svgs) if (!m.has(s)) m.set(s, await sharp(Buffer.from(s), { density: 144 }).png().toBuffer());
+    // resvg con las fuentes incrustadas: el servidor no tiene fuentes del sistema y sin ellas el texto sale en cuadros.
+    const [{ Resvg }, { GEIST_REGULAR, GEIST_SEMIBOLD }] = await Promise.all([import("@resvg/resvg-js"), import("@/lib/fuentes-png")]);
+    // resvg (nativo) lee las fuentes de archivos: se escriben una vez en la carpeta temporal.
+    const [{ writeFile, stat }, { tmpdir }, { join }] = await Promise.all([import("node:fs/promises"), import("node:os"), import("node:path")]);
+    const fontFiles = await Promise.all([["Geist-Regular.ttf", GEIST_REGULAR], ["Geist-SemiBold.ttf", GEIST_SEMIBOLD]].map(async ([n, b64]) => {
+      const f = join(tmpdir(), n);
+      if (!(await stat(f).catch(() => null))) await writeFile(f, Buffer.from(b64, "base64"));
+      return f;
+    }));
+    for (const s of svgs) if (!m.has(s)) m.set(s, Buffer.from(new Resvg(s, { fitTo: { mode: "zoom", value: 1.5 }, font: { fontFiles, loadSystemFonts: false, defaultFontFamily: "Geist", sansSerifFamily: "Geist" } }).render().asPng()));
   } catch (e) { console.error("organigrama a PNG", e); }
   return m;
 }

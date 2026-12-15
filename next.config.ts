@@ -5,7 +5,7 @@ const nextConfig: NextConfig = {
   // App autenticada y 100 % dinámica (sesión y RLS en cada petición): sin caché de componentes.
   cacheComponents: false,
   // Lector de PDF (pdf.js sin navegador): se deja como paquete de Node, sin empaquetar.
-  serverExternalPackages: ["unpdf"],
+  serverExternalPackages: ["unpdf", "@resvg/resvg-js"],
   turbopack: {
     rules: {
       "*.css": {
