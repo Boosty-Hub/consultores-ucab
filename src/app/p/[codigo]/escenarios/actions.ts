@@ -107,3 +107,15 @@ export async function eliminarUnidadEscenario(form: FormData) {
   await cambio(form, "escenario_eliminar", { p_unidad: texto(form, "unidad_id"), p_nota: texto(form, "nota") },
     "escenario_eliminar_unidad", "Unidad eliminada del escenario: lo que dependía de ella subió a su superior.", uuid(texto(form, "padre_actual")));
 }
+
+/** El PM convierte una hipótesis de sesión en escenario propuesto (toma el siguiente PROP-x). */
+export async function promoverEscenario(form: FormData) {
+  const ruta = texto(form, "ruta");
+  const id = texto(form, "escenario_id");
+  const s = await supa();
+  const { data, error } = await s.schema("org").rpc("escenario_promover", { p_esc: id });
+  if (error) volver(ruta, "error", mensajeError(error));
+  await auditar(texto(form, "proyecto_id"), "promover_escenario", "escenario", id, { codigo: data });
+  revalidatePath(ruta.split("?")[0]);
+  volver(ruta, "ok", `La hipótesis es ahora el escenario ${data}: entra al tablero y al comparador.`);
+}

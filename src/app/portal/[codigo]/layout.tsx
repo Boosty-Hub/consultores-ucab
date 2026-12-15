@@ -16,12 +16,15 @@ export default async function LayoutPortal({ children, params }: LayoutProps<"/p
   const proyecto = ((mios ?? []) as { proyecto_id: string; codigo: string; nombre: string; cliente: string; roles: string[] }[]).find((p) => p.codigo === codigo.toUpperCase());
   if (!proyecto) notFound();
   const veInforme = proyecto.roles.some((r) => ["comite", "enlace", "lector"].includes(r));
-  const [{ data: aviso }, { data: sol }, { data: infs }] = await Promise.all([
+  const veMesas = proyecto.roles.some((r) => r === "comite" || r === "enlace");
+  const [{ data: aviso }, { data: sol }, { data: infs }, { data: mesas }] = await Promise.all([
     s.schema("portal").from("aceptacion_aviso").select("version").eq("perfil_id", yo.id).maybeSingle(),
     s.schema("portal").rpc("mis_solicitudes", { p_proyecto: proyecto.proyecto_id }),
     veInforme ? s.schema("portal").rpc("mis_rondas", { p_proyecto: proyecto.proyecto_id }) : Promise.resolve({ data: null }),
+    veMesas ? s.schema("portal").rpc("mis_mesas", { p_proyecto: proyecto.proyecto_id }) : Promise.resolve({ data: null }),
     s.schema("portal").rpc("registrar_visita", { p_proyecto: proyecto.proyecto_id }),
   ]);
+  const mesasPendientes = proyecto.roles.includes("comite") ? ((mesas ?? []) as { mi_veredicto: string | null }[]).filter((x) => !x.mi_veredicto).length : 0;
   // Pendiente = solicitado y sin un archivo en revisión por UCAB (la misma regla que «Te toca a ti»).
   const pendientes = ((sol ?? []) as { estado: string; entregas: { estado: string }[] }[])
     .filter((x) => x.estado === "solicitado" && !x.entregas.some((e) => e.estado === "recibida")).length;
@@ -41,7 +44,7 @@ export default async function LayoutPortal({ children, params }: LayoutProps<"/p
           </div>
         </div>
         <NavPortal base={base} agenda={proyecto.roles.includes("enlace")} pendientes={proyecto.roles.some((r) => r === "enlace" || r === "colaborador") ? pendientes : null}
-          informe={veInforme ? 0 : null}
+          informe={veInforme ? 0 : null} mesas={veMesas && ((mesas ?? []) as unknown[]).length ? mesasPendientes : null}
           validacion={veInforme ? ((infs ?? []) as { estado: string; mi_estado: string | null }[]).filter((x) => (x.estado === "abierta" && (x.mi_estado === "pendiente" || x.mi_estado === "borrador")) || (x.estado === "en_confirmacion" && x.mi_estado === "enviada")).length : null} />
       </header>
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 pb-16 pt-5">

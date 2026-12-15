@@ -94,3 +94,20 @@ export function metricas(nodos: NodoOrg[], cfg: ConfigEstructura, catalogo: Set<
     sinTipo: activos.filter((n) => !n.tipo).length, fueraCatalogo: activos.filter((n) => n.tipo && !catalogo.has(n.tipo)).length, tramoMax,
   };
 }
+
+/** Marcas del lado «antes» al poner dos organigramas lado a lado: lo que sale, se fusiona o se mueve. */
+export const MARCAS_ANTES: Record<"sale" | "fusiona" | "mueve", MarcaCaja> = {
+  sale: { etiqueta: "Sale", color: "#ec4647" },
+  fusiona: { etiqueta: "Se fusiona", color: "#6a4ce2" },
+  mueve: { etiqueta: "Se mueve", color: "#f2a600", texto: "#2b1d00" },
+};
+
+export function marcasAntes(difs: Diferencia[]) {
+  const m: Record<string, MarcaCaja> = {};
+  for (const d of difs) {
+    if (d.tipo === "eliminada") m[d.a.id] = MARCAS_ANTES.sale;
+    else if (d.tipo === "fusionada") m[d.a.id] = MARCAS_ANTES.fusiona;
+    else if (d.tipo === "movida") m[d.a.id] = MARCAS_ANTES.mueve;
+  }
+  return m;
+}

@@ -10,8 +10,15 @@ type Props = {
   nodos: NodoOrg[]; tipos: { clave: string; nombre: string }[]; cfg: ConfigEstructura; apilarInicial: number; base: string; titulo: string; pie: string; archivo: string;
   /** Escenarios: marca por caja (nueva, movida…), su leyenda, acciones en la ficha y a dónde lleva «Abrir la unidad» (null = no se muestra). */
   marcas?: Record<string, MarcaCaja>; leyendaMarcas?: MarcaCaja[]; ficha?: (u: NodoOrg) => ReactNode; enlaceUnidad?: (u: NodoOrg) => string | null; seleccionInicial?: string | null;
+  /** Texto en diagonal sobre el dibujo (p. ej., «Borrador de sesión»). */
+  marcaAgua?: string;
+  /** Sin ficha lateral ni indicadores: para poner dos organigramas lado a lado. */
+  compacto?: boolean;
+  /** Encuadre controlado desde afuera (zoom y desplazamiento sincronizados entre dos organigramas). */
+  vistaExterna?: VistaOrg; onVista?: (v: VistaOrg | ((v: VistaOrg) => VistaOrg)) => void;
 };
-type Vista = { x: number; y: number; k: number };
+export type VistaOrg = { x: number; y: number; k: number };
+type Vista = VistaOrg;
 
 function descargar(nombre: string, blob: Blob) {
   const a = document.createElement("a");
@@ -21,7 +28,7 @@ function descargar(nombre: string, blob: Blob) {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
-export function Organigrama({ nodos, tipos, cfg, apilarInicial, base, titulo, pie, archivo, marcas, leyendaMarcas, ficha, enlaceUnidad, seleccionInicial }: Props) {
+export function Organigrama({ nodos, tipos, cfg, apilarInicial, base, titulo, pie, archivo, marcas, leyendaMarcas, ficha, enlaceUnidad, seleccionInicial, marcaAgua, compacto, vistaExterna, onVista }: Props) {
   const [inactivas, setInactivas] = useState(false);
   const visibles = useMemo(() => (inactivas ? nodos : nodos.filter((n) => n.activa)), [nodos, inactivas]);
   const hijos = useMemo(() => hijosDe(visibles), [visibles]);
@@ -44,7 +51,9 @@ export function Organigrama({ nodos, tipos, cfg, apilarInicial, base, titulo, pi
   const [q, setQ] = useState("");
   const [marcarTramo, setMarcarTramo] = useState(true);
   const [oscuro, setOscuro] = useState(false);
-  const [vista, setVista] = useState<Vista>({ x: 0, y: 20, k: 0.8 });
+  const [vistaLocal, setVistaLocal] = useState<Vista>({ x: 0, y: 20, k: 0.8 });
+  const vista = vistaExterna ?? vistaLocal;
+  const setVista = useCallback((v: Vista | ((v: Vista) => Vista)) => (onVista ? onVista(v) : setVistaLocal(v)), [onVista]);
   const [centrar, setCentrar] = useState<string | "ajustar" | null>(() => (seleccionInicial && nodos.some((n) => n.id === seleccionInicial) ? seleccionInicial : "inicio"));
   const caja = useRef<HTMLDivElement>(null);
   const arrastre = useRef<{ x: number; y: number; vx: number; vy: number; movio: boolean } | null>(null);
@@ -95,7 +104,7 @@ export function Organigrama({ nodos, tipos, cfg, apilarInicial, base, titulo, pi
       if (b) setVista((v) => { const k = Math.max(v.k, 0.7); return { k, x: cw / 2 - (b.x + CAJA.w / 2) * k, y: ch / 3 - (b.y + CAJA.h / 2) * k }; });
     }
     setCentrar(null);
-  }, [centrar, plano]);
+  }, [centrar, plano, setVista]);
 
   // Rueda = zoom alrededor del cursor (el listener no es pasivo para no desplazar la página).
   useEffect(() => {
@@ -112,7 +121,7 @@ export function Organigrama({ nodos, tipos, cfg, apilarInicial, base, titulo, pi
     };
     el.addEventListener("wheel", f, { passive: false });
     return () => el.removeEventListener("wheel", f);
-  }, []);
+  }, [setVista]);
 
   const zoom = (f: number) => {
     const el = caja.current;
@@ -159,7 +168,7 @@ export function Organigrama({ nodos, tipos, cfg, apilarInicial, base, titulo, pi
 
   const exportar = async (formato: "svg" | "png") => {
     const n = raiz ? porId.get(raiz)?.nombre : null;
-    const svg = svgCompleto(plano, { ...opciones, colores: COLORES_CLAROS, seleccion: null, resaltadas: new Set(), titulo: n ? `${titulo} · ${n}` : titulo, pie });
+    const svg = svgCompleto(plano, { ...opciones, colores: COLORES_CLAROS, seleccion: null, resaltadas: new Set(), titulo: `${marcaAgua ? `${marcaAgua.toUpperCase()} · ` : ""}${n ? `${titulo} · ${n}` : titulo}`, pie });
     if (formato === "svg") return descargar(`${archivo}.svg`, new Blob([svg], { type: "image/svg+xml" }));
     const img = new Image();
     const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
@@ -232,13 +241,18 @@ export function Organigrama({ nodos, tipos, cfg, apilarInicial, base, titulo, pi
         </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <div className={compacto ? "grid gap-4" : "grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]"}>
         <div className="relative">
           <div ref={caja} className="h-[65vh] min-h-[420px] touch-none select-none overflow-hidden rounded-lg border border-line bg-surface" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp}
             style={{ cursor: "grab" }}>
             <svg width="100%" height="100%" role="img" aria-label={`Organigrama: ${plano.cajas.length} unidades visibles`} fontFamily="Helvetica, Arial, sans-serif">
               <g transform={`translate(${vista.x} ${vista.y}) scale(${vista.k})`} dangerouslySetInnerHTML={{ __html: markup }} />
             </svg>
+            {marcaAgua && (
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden" aria-hidden>
+                <span className="-rotate-12 whitespace-nowrap font-display text-[clamp(1.6rem,5vw,4rem)] font-bold uppercase tracking-widest text-warn opacity-20">{marcaAgua}</span>
+              </div>
+            )}
           </div>
           <div className="absolute right-2 top-2 flex flex-col gap-1">
             <button type="button" className="btn-ghost h-8 w-8 bg-surface p-0" onClick={() => zoom(1.25)} aria-label="Acercar">+</button>
@@ -253,7 +267,7 @@ export function Organigrama({ nodos, tipos, cfg, apilarInicial, base, titulo, pi
           </div>
         </div>
 
-        <aside className="card flex flex-col gap-3 p-4 text-sm" aria-live="polite">
+        {!compacto && <aside className="card flex flex-col gap-3 p-4 text-sm" aria-live="polite">
           {u ? (
             <>
               <div className="flex flex-col gap-1">
@@ -282,10 +296,10 @@ export function Organigrama({ nodos, tipos, cfg, apilarInicial, base, titulo, pi
           ) : (
             <p className="text-muted">Toca una caja para ver su ficha: dónde está, cuántos le reportan, cuánto cuelga de ella y sus cargos descritos. El «+» bajo una caja despliega sus dependientes.</p>
           )}
-        </aside>
+        </aside>}
       </div>
 
-      <Indicadores ind={ind} cfg={cfg} porId={porId} ir={ir} />
+      {!compacto && <Indicadores ind={ind} cfg={cfg} porId={porId} ir={ir} />}
     </div>
   );
 }

@@ -34,7 +34,7 @@ export default async function Mesas({ params, searchParams }: PageProps<"/p/[cod
   const cuenta = (f: (d: (typeof decisiones)[number]) => boolean) => decisiones.filter(f).length;
   const porAplicar = cuenta((d) => d.clase === "decision" && d.estado === "acordada" && !d.escenario_aplicado);
   const escala = decisiones.filter((d) => d.estado === "escala");
-  const escs = escenarios.filter((e) => e.estado !== "descartado").map((e) => ({ id: e.id, codigo: e.codigo, nombre: e.nombre, estado: e.estado }));
+  const escs = escenarios.filter((e) => e.estado !== "descartado" && !e.rama).map((e) => ({ id: e.id, codigo: e.codigo, nombre: e.nombre, estado: e.estado }));
   const halls = hallazgos.map((h) => ({ id: h.id, codigo: h.codigo, titulo: m(h.titulo) }));
 
   return (

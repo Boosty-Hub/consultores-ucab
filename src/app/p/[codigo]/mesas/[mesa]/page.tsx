@@ -4,12 +4,15 @@ import { Aviso } from "@/components/Aviso";
 import { Modal } from "@/components/Modal";
 import { Chip, Seccion } from "@/components/ui";
 import { supa } from "@/lib/supabase/server";
-import { proyectoPorCodigo, rolEnProyecto } from "@/lib/datos";
+import { hoyCaracas, proyectoPorCodigo, rolEnProyecto } from "@/lib/datos";
+import { contextoGuardia, revisarGuardia, CONTROLES } from "@/lib/guardia";
+import type { EntregableR } from "@/lib/informe-campos";
+import { fechaHora } from "@/lib/usuarios";
 import { mascaraDe } from "@/lib/nombres";
 import { escenariosDe } from "@/lib/escenarios-datos";
-import { CLASES_DECISION, ESTADOS_DECISION, ESTADOS_MESA, TIPOS_VISTA, fechaMesa, tituloVista, type Decision } from "@/lib/mesas";
+import { CLASES_DECISION, ESTADOS_DECISION, ESTADOS_ESCENARIO_RAMA, ESTADOS_MESA, TIPOS_VISTA, VEREDICTOS_MINUTA, fechaMesa, sumarHabiles, tituloVista, type Decision } from "@/lib/mesas";
 import { decisionesDe, enlacesHallazgos, hallazgosParaEnlazar, mesaPorId } from "@/lib/mesas-datos";
-import { aplicarDecision, eliminarDecision, eliminarMesa, estadoMesa, moverVista, quitarVista } from "../actions";
+import { aplicarDecision, eliminarDecision, eliminarMesa, estadoMesa, moverVista, publicarMinuta, quitarVista, retirarMinuta } from "../actions";
 import { FormDecision, FormResultado, FormVista } from "../Formularios";
 import { FormMesa } from "../FormMesa";
 
@@ -34,7 +37,7 @@ export default async function MesaPagina({ params, searchParams }: PageProps<"/p
   const st = ESTADOS_MESA[mesa.estado];
   const escDe = new Map(escenarios.map((e) => [e.id, e]));
   const decDe = new Map(decisiones.map((d) => [d.id, d]));
-  const escs = escenarios.filter((e) => e.estado !== "descartado").map((e) => ({ id: e.id, codigo: e.codigo, nombre: e.nombre, estado: e.estado }));
+  const escs = escenarios.filter((e) => e.estado !== "descartado" && !e.rama).map((e) => ({ id: e.id, codigo: e.codigo, nombre: e.nombre, estado: e.estado }));
   const halls = hallazgos.map((h) => ({ id: h.id, codigo: h.codigo, titulo: m(h.titulo) }));
   const codigoHall = new Map(hallazgos.map((h) => [h.id, h.codigo]));
   const nombres = {
@@ -49,6 +52,33 @@ export default async function MesaPagina({ params, searchParams }: PageProps<"/p
     <form action={estadoMesa}>{comunes}{oculto("estado", estado)}<button className={`${principal ? "btn" : "btn-ghost"} py-1 text-xs`}>{texto}</button></form>
   );
   const cerrada = mesa.estado === "cerrada";
+  const publicada = !!mesa.minuta_publicada_en;
+  const ramas = escenarios.filter((e) => e.rama && e.mesa_id === mesa.id);
+
+  // Minuta al comité: confirmaciones, integrantes y guardia de publicación (lo mismo que verá el cliente).
+  const [{ data: confs }, { data: comiteRoles }] = await Promise.all([
+    s.schema("entregables").from("minuta_confirmacion").select("perfil_id, veredicto, comentario, en").eq("mesa_id", mesa.id).order("en"),
+    s.schema("core").from("rol_cliente_proyecto").select("usuario_cliente_id").eq("proyecto_id", p.id).eq("activo", true).contains("roles", ["comite"]),
+  ]);
+  const idsConf = (confs ?? []).map((c) => c.perfil_id as string);
+  const { data: perfConf } = idsConf.length ? await s.schema("core").from("perfil").select("id, nombre").in("id", idsConf) : { data: [] };
+  const nombreConf = new Map((perfConf ?? []).map((x) => [x.id as string, x.nombre as string]));
+  const integrantes = comiteRoles?.length ?? 0;
+  const guardia = esPm && cerrada && !publicada && mesa.minuta ? await (async () => {
+    const doc: EntregableR = {
+      codigo: mesa.codigo, titulo: mesa.titulo, proyecto: p.nombre, cliente: null,
+      secciones: [
+        { codigo: "1", titulo: "Minuta", proposito: mesa.objetivo, estado: "validado", bloques: [{ tipo: "texto", md: mesa.minuta ?? "", hallazgos: [] }] },
+        { codigo: "2", titulo: "Registro de la mesa", proposito: null, estado: "validado", bloques: decisiones.filter((d) => d.estado !== "descartada").map((d) => ({ tipo: "texto" as const, hallazgos: [],
+            md: [d.tema, d.pregunta, ...d.opciones.map((o) => o.texto), d.resultado, d.criterio_comite, d.responsable].filter(Boolean).join("\n") })) },
+      ],
+    };
+    const g = revisarGuardia(doc, false, await contextoGuardia(s, p.id));
+    return { ...g, fallas: g.fallas.filter((f) => f.control !== "completitud") };
+  })() : null;
+  const bloquea = guardia?.fallas.filter((f) => f.nivel === "bloquea").length ?? 0;
+  const confirmar = guardia?.fallas.filter((f) => f.nivel === "confirmar").length ?? 0;
+  const vencido = publicada && mesa.plazo_confirmacion && mesa.plazo_confirmacion < hoyCaracas();
 
   const tarjeta = (d: Decision) => {
     const ed = ESTADOS_DECISION[d.estado];
@@ -141,6 +171,7 @@ export default async function MesaPagina({ params, searchParams }: PageProps<"/p
           <span className="text-xs text-muted">{fechaMesa(mesa.fecha)}{mesa.lugar ? ` · ${mesa.lugar}` : ""}{mesa.cerrada_en ? ` · cerrada el ${fechaMesa(mesa.cerrada_en)}` : ""}</span>
           <span className="flex-1" />
           {mesa.guion.length > 0 && <a href={`/presentar/${p.codigo}/${mesa.id}`} target="_blank" rel="noopener" className="btn py-1 text-xs">Presentar</a>}
+          {mesa.guion.length > 0 && <a href={`/presentar/${p.codigo}/${mesa.id}?modo=imprimir`} target="_blank" rel="noopener" className="btn-ghost py-1 text-xs" title="Todo el guion en láminas, para guardarlo como PDF por si falla la red">Respaldo en PDF</a>}
           {puedeEditar && mesa.estado === "preparacion" && botonEstado("lista", "Marcar lista")}
           {puedeEditar && mesa.estado === "lista" && botonEstado("preparacion", "Volver a preparación")}
           {puedeEditar && ["preparacion", "lista"].includes(mesa.estado) && botonEstado("en_curso", "Iniciar la mesa")}
@@ -154,7 +185,7 @@ export default async function MesaPagina({ params, searchParams }: PageProps<"/p
               </form>
             </Modal>
           )}
-          {esPm && cerrada && botonEstado("en_curso", "Reabrir")}
+          {esPm && cerrada && !publicada && botonEstado("en_curso", "Reabrir")}
           {puedeEditar && (
             <Modal boton="Editar datos" titulo={`Datos de ${mesa.codigo}`} principal={false} claseBoton="py-1 text-xs" ancho="md">
               <FormMesa ruta={ruta} proyecto={p.id} hitos={(hitos.data ?? []) as { id: string; titulo: string; fecha: string }[]} m={mesa} />
@@ -212,9 +243,53 @@ export default async function MesaPagina({ params, searchParams }: PageProps<"/p
           : <div className="card p-5 text-sm text-muted">Prepara aquí las preguntas de decisión con sus opciones y la recomendación del equipo; durante la mesa se registran los acuerdos, acciones y pendientes.</div>}
       </Seccion>
 
+      {ramas.length > 0 && (
+        <Seccion titulo={`Hipótesis de sesión (${ramas.length})`}>
+          <div className="card divide-y divide-line">
+            {ramas.map((e) => (
+              <Link key={e.id} href={`${base}/escenarios/${e.id}`} className="flex flex-wrap items-center gap-2 px-4 py-2.5 text-sm hover:bg-surface-2">
+                <span className="font-mono text-xs text-accent">{e.codigo}</span><span className="font-medium">{e.nombre}</span>
+                <span className="text-xs text-muted">desde {escDe.get(e.base_id ?? "")?.codigo ?? "—"}</span>
+                <Chip tono={ESTADOS_ESCENARIO_RAMA[e.estado]?.tono ?? "muted"}>{ESTADOS_ESCENARIO_RAMA[e.estado]?.label ?? e.estado}</Chip>
+              </Link>
+            ))}
+          </div>
+          <p className="text-xs text-muted">Las hipótesis no entran al tablero. Si la mesa adopta una, el PM la convierte en escenario desde su página.</p>
+        </Seccion>
+      )}
+
       {mesa.minuta && (
-        <Seccion titulo="Minuta">
+        <Seccion titulo="Minuta" accion={
+          esPm && cerrada && !publicada ? (
+            <Modal boton="Publicar al comité" titulo={`Publicar la minuta de ${mesa.codigo}`} ancho="md">
+              <form action={publicarMinuta} className="flex flex-col gap-3 text-sm">
+                {comunes}{oculto("guardia_ok", bloquea ? "0" : "1")}{oculto("requiere_confirmar", confirmar ? "1" : "0")}
+                <p>El comité verá la minuta y lo registrado en la mesa (sin hallazgos ni recomendaciones internas; lo sensible, solo el comité) y la confirmará: valida, valida con ajustes o no valida. Publicada, la minuta ya no se edita.</p>
+                {guardia && guardia.fallas.length > 0 ? (
+                  <ul className="flex flex-col gap-1.5 rounded-md border border-line p-3 text-xs">
+                    {guardia.fallas.map((f, i) => <li key={i}><Chip tono={f.nivel === "bloquea" ? "bad" : f.nivel === "confirmar" ? "warn" : "muted"}>{f.nivel === "bloquea" ? "Bloquea" : f.nivel === "confirmar" ? "Confirmar" : "Aviso"}</Chip> <b>{CONTROLES[f.control] ?? f.control}</b> · {f.seccion ?? ""} {f.donde}: <span className="text-muted">{f.fragmento}</span></li>)}
+                  </ul>
+                ) : <p className="rounded-md bg-ok-soft p-2 text-xs text-ok">La guardia de publicación no encontró nada que impida publicarla.</p>}
+                {bloquea > 0 && <p className="text-xs text-bad">Corrige la minuta o el registro antes de publicar (reabre la mesa para editar la minuta).</p>}
+                {confirmar > 0 && <label className="flex items-start gap-2 text-xs"><input type="checkbox" name="confirmo" className="mt-0.5" /> Confirmo que los nombres señalados pueden ir en la minuta.</label>}
+                <label className="flex flex-col gap-1 text-xs text-muted">Plazo para confirmar<input type="date" name="plazo" required min={hoyCaracas()} defaultValue={sumarHabiles(hoyCaracas(), 3)} className="input" /></label>
+                <button className="btn self-start" disabled={bloquea > 0}>Publicar en el portal</button>
+              </form>
+            </Modal>
+          ) : esPm && publicada && !idsConf.length ? (
+            <form action={retirarMinuta}>{comunes}<button className="btn-ghost py-1 text-xs">Retirar del portal</button></form>
+          ) : undefined
+        }>
           <div className="card whitespace-pre-line p-5 text-sm">{m(mesa.minuta)}</div>
+          {publicada ? (
+            <div className="card flex flex-col gap-2 p-4 text-sm">
+              <p><b>Publicada al comité</b> el {fechaHora(mesa.minuta_publicada_en)} · plazo {mesa.plazo_confirmacion} · {idsConf.length} de {integrantes} integrante(s) respondieron.</p>
+              {(confs ?? []).map((c) => (
+                <p key={c.perfil_id as string} className="flex flex-wrap items-center gap-2"><Chip tono={VEREDICTOS_MINUTA[c.veredicto as string].tono}>{VEREDICTOS_MINUTA[c.veredicto as string].label}</Chip><span>{nombreConf.get(c.perfil_id as string) ?? "Integrante del comité"}</span><span className="text-xs text-muted">{fechaHora(c.en as string)}</span>{c.comentario && <span className="w-full text-xs">«{c.comentario as string}»</span>}</p>
+              ))}
+              {vencido && idsConf.length < integrantes && <p className="text-xs text-muted">Venció el plazo: para quien no respondió vale lo registrado, y el acta lo dice así («registrado en sesión del {fechaMesa(mesa.fecha)}»).</p>}
+            </div>
+          ) : cerrada && <p className="text-xs text-muted">{esPm ? "Revísala y publícala al comité para que la confirme en el portal." : "El PM la revisa y la publica al comité."}</p>}
         </Seccion>
       )}
     </>

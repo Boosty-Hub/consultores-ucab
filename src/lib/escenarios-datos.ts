@@ -6,14 +6,14 @@ import type { NodoOrg } from "@/lib/organigrama";
 
 export type Escenario = {
   id: string; numero: number; codigo: string; nombre: string; descripcion: string | null; base_id: string | null; estado: string;
-  congelado_en: string | null; creado_en: string; actualizado_en: string;
+  congelado_en: string | null; creado_en: string; actualizado_en: string; mesa_id: string | null; rama: boolean;
 };
 type FilaEsc = { id: string; ref: string; padre_id: string | null; nombre: string; codigo: string | null; tipo: string | null; activa: boolean; nota: string | null; orden: number };
 export type Cambio = { id: number; ref: string; accion: string; nombre: string; detalle: Record<string, unknown>; nota: string | null; por: string | null; en: string };
 
 export async function escenariosDe(proyectoId: string) {
   const s = await supa();
-  const { data } = await s.schema("org").from("escenario").select("id, numero, codigo, nombre, descripcion, base_id, estado, congelado_en, creado_en, actualizado_en").eq("proyecto_id", proyectoId).order("numero");
+  const { data } = await s.schema("org").from("escenario").select("id, numero, codigo, nombre, descripcion, base_id, estado, congelado_en, creado_en, actualizado_en, mesa_id, rama").eq("proyecto_id", proyectoId).order("numero");
   return (data ?? []) as Escenario[];
 }
 

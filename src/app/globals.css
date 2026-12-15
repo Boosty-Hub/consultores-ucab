@@ -175,3 +175,12 @@ dialog.modal::backdrop { background: rgb(15 22 29 / .45); }
   .informe-seccion:first-of-type { break-before: auto; }
   .informe-dato, .informe-hallazgo { break-inside: avoid; }
 }
+
+/* Respaldo imprimible del guion de una mesa: una lámina horizontal por vista. */
+.laminas { page: horizontal; }
+@page horizontal { size: A4 landscape; margin: 12mm; }
+.lamina svg.estatico { width: 100%; height: auto; max-height: 150mm; }
+@media print {
+  .lamina { break-after: page; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+  .lamina:last-child { break-after: auto; }
+}

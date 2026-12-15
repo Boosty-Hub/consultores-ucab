@@ -4,7 +4,9 @@ import { requerirEquipo } from "@/lib/sesion";
 import { proyectoPorCodigo, rolEnProyecto } from "@/lib/datos";
 import { mascaraDe } from "@/lib/nombres";
 import { catalogosDe } from "@/lib/catalogos";
-import { apilarSugerido, configEstructura } from "@/lib/organigrama";
+import { COLORES_CLAROS, apilarSugerido, armar, configEstructura, hijosDe, indicadores, niveles, svgCompleto, type MarcaCaja, type NodoOrg } from "@/lib/organigrama";
+import { Imprimir } from "@/components/Imprimir";
+import Link from "next/link";
 import { MARCAS, comparar, marcasDe, type Diferencia } from "@/lib/escenarios";
 import { cadena, cambiosDe, cargosPorUnidad, filasEscenario, fusionesDe, nodosDe, refsDe } from "@/lib/escenarios-datos";
 import { tableroEscenarios } from "@/lib/escenarios-tablero";
@@ -39,8 +41,11 @@ export default async function Presentar({ params, searchParams }: PageProps<"/pr
   const decDe = new Map(decisiones.map((d) => [d.id, d]));
   const metr = new Map(datos.columnas.map((c) => [c.id, c.m]));
 
-  // Escenarios que usa el guion: se leen una sola vez.
-  const usados = [...new Set(mesa.guion.flatMap((v) => [v.escenario_id, v.con && v.con !== "actual" ? v.con : undefined]).filter((x): x is string => !!x && escDe.has(x)))];
+  const imprimir = sp.modo === "imprimir";
+  const ramas = todos.filter((e) => e.rama && e.mesa_id === mesa.id && e.estado !== "descartado");
+  const rama = sp.modo === "proyeccion" && typeof sp.rama === "string" ? ramas.find((e) => e.id === sp.rama) ?? null : null;
+  // Escenarios que usa el guion (y la hipótesis proyectada con su base): se leen una sola vez.
+  const usados = [...new Set([...mesa.guion.flatMap((v) => [v.escenario_id, v.con && v.con !== "actual" ? v.con : undefined]), rama?.id, rama?.base_id ?? undefined].filter((x): x is string => !!x && escDe.has(x)))];
   const filas = new Map(await Promise.all(usados.map(async (id) => [id, await filasEscenario(id)] as const)));
   const cambios = await cambiosDe([...new Set(usados.flatMap((id) => cadena(id, todos)))]);
   const diferencias = (id: string, con: string) => {
@@ -50,6 +55,18 @@ export default async function Presentar({ params, searchParams }: PageProps<"/pr
   };
   const motivo = (id: string, ref: string) => [...cambios].reverse().find((c) => c.escenario_id === id && c.ref === ref && c.nota)?.nota ?? null;
   const cliente = (p.cliente as unknown as { nombre: string } | null)?.nombre ?? p.nombre;
+  const nombreTipo = new Map(tipos.map((t) => [t.clave, t.nombre]));
+  /** Organigrama fijo (SVG) para imprimir: tres niveles abiertos más el camino hasta cada unidad marcada. */
+  const svgEstatico = (nodos: NodoOrg[], marcas: Record<string, MarcaCaja>, titulo: string) => {
+    const activos = nodos.filter((n) => n.activa);
+    const porId = new Map(activos.map((n) => [n.id, n]));
+    const nivel = niveles(hijosDe(activos));
+    const abiertas = new Set([...nivel].filter(([, d]) => d < 2).map(([id]) => id));
+    for (const id of Object.keys(marcas)) for (let c = porId.get(id), k = 0; c?.padre_id && k < 40; c = porId.get(c.padre_id), k++) abiertas.add(c.padre_id);
+    const plano = armar(activos, { raiz: null, abiertas, apilar: apilarSugerido(activos) });
+    return svgCompleto(plano, { colores: COLORES_CLAROS, tipos: tipos.map((t) => t.clave), nombreTipo, ind: indicadores(activos, cfg), cfg, marcas, titulo, pie: `Mesa ${mesa.codigo} · Consultores UCAB` })
+      .replace("<svg ", '<svg class="estatico" ');
+  };
   const nombres = {
     escenario: (id?: string) => { const e = id ? escDe.get(id) : null; return e ? `${e.codigo} · ${e.nombre}` : "Escenario borrado"; },
     decision: (id?: string) => { const d = id ? decDe.get(id) : null; return d ? `${d.codigo} · ${d.pregunta}` : "Pregunta borrada"; },
@@ -70,6 +87,7 @@ export default async function Presentar({ params, searchParams }: PageProps<"/pr
         const { B, difs } = diferencias(e.id, "actual");
         const nodos = nodosDe(filas.get(e.id)!, cargos).map((n) => ({ ...n, nota: null }));
         const marcas = marcasDe(difs, B);
+        if (imprimir) return <div className="flex flex-col gap-3"><Encabezado titulo={v.titulo ?? `${e.codigo} · ${e.nombre}`} sub={`${difs.length} diferencia(s) frente a la estructura actual`} /><Estatico svg={svgEstatico(nodos, marcas, `${e.codigo} · ${e.nombre}`)} /></div>;
         return (
           <div className="flex flex-col gap-3">
             <Encabezado titulo={v.titulo ?? `${e.codigo} · ${e.nombre}`} sub={`${difs.length} diferencia(s) frente a la estructura actual`} />
@@ -155,10 +173,49 @@ export default async function Presentar({ params, searchParams }: PageProps<"/pr
     }
   };
 
+  // Respaldo sin conexión: todo el guion en láminas, con los organigramas como dibujo fijo.
+  if (imprimir) {
+    return (
+      <main className="laminas mx-auto flex w-full max-w-6xl flex-col gap-6 p-6">
+        <div className="no-imprimir flex flex-wrap items-center gap-3">
+          <Link href={`/p/${p.codigo}/mesas/${mesa.id}`} className="text-xs text-muted">← {mesa.codigo} · {mesa.titulo}</Link>
+          <span className="flex-1" />
+          <span className="text-xs text-muted">{mesa.guion.length} lámina(s) · sin notas de quien presenta</span>
+          <Imprimir />
+        </div>
+        {mesa.guion.map((v, i) => (
+          <section key={v.id} className="lamina card flex flex-col gap-4 p-8">
+            {contenido(v)}
+            <footer className="mt-auto flex justify-between text-xs text-muted"><span>{mesa.codigo} · {mesa.titulo} · Consultores UCAB</span><span className="tabular">{i + 1} / {mesa.guion.length}</span></footer>
+          </section>
+        ))}
+      </main>
+    );
+  }
+
+  // Hipótesis de sesión proyectada: su organigrama frente al escenario del que nace, con marca de agua.
+  let contenidoRama: ReactNode = null;
+  if (rama) {
+    const base = rama.base_id ? escDe.get(rama.base_id) : null;
+    const B = refsDe(filas.get(rama.id) ?? []);
+    const A = base && filas.has(base.id) ? refsDe(filas.get(base.id)!) : actual.refs;
+    const difs = comparar(A, B, fusionesDe(cambios));
+    const nodos = nodosDe(filas.get(rama.id) ?? [], cargos).map((n) => ({ ...n, nota: null }));
+    const marcas = marcasDe(difs, B);
+    contenidoRama = (
+      <div className="flex flex-col gap-3">
+        <Encabezado titulo={`${rama.codigo} · ${rama.nombre}`} sub={`Borrador de sesión · ${difs.length} cambio(s) frente a ${base ? base.codigo : "la estructura actual"}`} />
+        <VistaOrganigrama key={Object.keys(marcas).join()} nodos={nodos} tipos={tipos} cfg={cfg} apilarInicial={apilarSugerido(nodos.filter((n) => n.activa))} base={`/p/${p.codigo}`}
+          titulo={`${rama.codigo} · ${rama.nombre}`} pie={`Borrador de sesión · Mesa ${mesa.codigo}`} archivo={`mesa-${mesa.codigo}-${rama.codigo}`}
+          marcas={marcas} leyendaMarcas={Object.values(MARCAS)} seleccionInicial={Object.keys(marcas)[0] ?? null} marcaAgua="Borrador de sesión" />
+      </div>
+    );
+  }
+
   const vistas: VistaLista[] = mesa.guion.map((v) => {
     const d = v.tipo === "decision" && v.decision_id ? decDe.get(v.decision_id) : null;
     return {
-      id: v.id, titulo: tituloVista(v, nombres), minutos: v.minutos ?? null, nota: v.nota ? m(v.nota) : null, contenido: contenido(v),
+      id: v.id, titulo: tituloVista(v, nombres), escenario: v.escenario_id && escDe.has(v.escenario_id) ? v.escenario_id : null, minutos: v.minutos ?? null, nota: v.nota ? m(v.nota) : null, contenido: contenido(v),
       decision: d ? { id: d.id, codigo: d.codigo, clase: d.clase, estado: d.estado, opciones: d.opciones.map((o) => o.texto), opcion_elegida: d.opcion_elegida, resultado: d.resultado, criterio_comite: d.criterio_comite } : null,
     };
   });
@@ -172,6 +229,9 @@ export default async function Presentar({ params, searchParams }: PageProps<"/pr
       vistas={vistas} inicial={Number.isFinite(v) ? Math.max(0, Math.min(v, vistas.length - 1)) : 0}
       proyeccion={sp.modo === "proyeccion"} puedeRegistrar={rol !== "coordinacion"} checklist={checklist} capturas={capturas}
       ok={typeof sp.ok === "string" ? sp.ok : null} error={typeof sp.error === "string" ? sp.error : null}
+      rama={rama ? { id: rama.id, codigo: rama.codigo, contenido: contenidoRama } : null}
+      ramas={ramas.map((e) => ({ id: e.id, codigo: e.codigo, nombre: e.nombre, base: e.base_id ? escDe.get(e.base_id)?.codigo ?? "—" : "actual", enlace: `/p/${p.codigo}/escenarios/${e.id}` }))}
+      bases={todos.filter((e) => !e.rama && e.estado !== "descartado").map((e) => ({ id: e.id, codigo: e.codigo, nombre: e.nombre }))}
     />
   );
 }
@@ -187,4 +247,9 @@ function Encabezado({ titulo, sub }: { titulo: string; sub?: string }) {
 
 function Faltante() {
   return <p className="text-lg text-muted">Esta vista apunta a algo que ya no existe. Quítala del guion.</p>;
+}
+
+/** SVG generado aquí mismo (textos escapados por svgCompleto). */
+function Estatico({ svg }: { svg: string }) {
+  return <div className="overflow-hidden rounded-md border border-line bg-white" dangerouslySetInnerHTML={{ __html: svg }} />;
 }

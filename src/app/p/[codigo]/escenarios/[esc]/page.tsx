@@ -7,10 +7,12 @@ import { supa } from "@/lib/supabase/server";
 import { proyectoPorCodigo, rolEnProyecto } from "@/lib/datos";
 import { catalogosDe } from "@/lib/catalogos";
 import { apilarSugerido, configEstructura } from "@/lib/organigrama";
-import { ACCIONES_CAMBIO, ESTADOS_ESCENARIO, MARCAS, comparar, marcasDe, type Diferencia } from "@/lib/escenarios";
+import { ACCIONES_CAMBIO, ESTADOS_ESCENARIO, MARCAS, MARCAS_ANTES, comparar, marcasAntes, marcasDe, type Diferencia } from "@/lib/escenarios";
 import { cadena, cambiosDe, cargosPorUnidad, escenariosDe, estructuraActual, filasEscenario, fusionesDe, nodosDe, refsDe } from "@/lib/escenarios-datos";
 import { fechaHora } from "@/lib/usuarios";
-import { editarEscenario, eliminarEscenario, estadoEscenario } from "../actions";
+import { editarEscenario, eliminarEscenario, estadoEscenario, promoverEscenario } from "../actions";
+import { AvisoProyeccion } from "./AvisoProyeccion";
+import { LadoALado } from "./LadoALado";
 import { Editor } from "./Editor";
 
 export default async function EscenarioPagina({ params, searchParams }: PageProps<"/p/[codigo]/escenarios/[esc]">) {
@@ -23,7 +25,9 @@ export default async function EscenarioPagina({ params, searchParams }: PageProp
   const todos = await escenariosDe(p.id);
   const e = todos.find((x) => x.id === esc);
   if (!e) notFound();
-  const con = typeof sp.con === "string" && todos.some((x) => x.id === sp.con && x.id !== e.id) ? sp.con : "actual";
+  // Una hipótesis de sesión se compara, por omisión, con el escenario del que nace.
+  const con = typeof sp.con === "string" && (sp.con === "actual" || todos.some((x) => x.id === sp.con && x.id !== e.id)) ? sp.con : e.rama && e.base_id ? e.base_id : "actual";
+  const lado = sp.vista === "lado";
   const s = await supa();
   const [filas, actual, cats, cargos, cambios] = await Promise.all([
     filasEscenario(e.id), estructuraActual(p.id), catalogosDe(p.id, ["tipo_unidad"]), cargosPorUnidad(p.id),
@@ -34,12 +38,14 @@ export default async function EscenarioPagina({ params, searchParams }: PageProp
   const A = filasCon ? refsDe(filasCon) : actual.refs;
   const difs = comparar(A, B, fusionesDe(cambios));
   const marcas = marcasDe(difs, B);
+  const nodosA = !lado ? [] : filasCon ? nodosDe(filasCon, cargos) : actual.unidades.map((u) => ({ id: u.id, nombre: u.nombre, codigo: u.codigo, tipo: u.tipo, padre_id: u.padre_id, activa: u.activa, cargos: cargos.get(u.id) ?? 0 }));
+  const { data: mesaRama } = e.rama && e.mesa_id ? await s.schema("entregables").from("mesa").select("id, codigo").eq("id", e.mesa_id).maybeSingle() : { data: null };
   const nodos = nodosDe(filas, cargos);
   const tipos = (cats.tipo_unidad ?? []).filter((t) => t.activo).map((t) => ({ clave: t.clave, nombre: t.nombre }));
   const cfg = configEstructura(p.config as Record<string, unknown>);
   const abierto = e.estado === "borrador" || e.estado === "en_revision";
   const base = `/p/${p.codigo}`;
-  const ruta = `${base}/escenarios/${e.id}${con !== "actual" ? `?con=${con}` : ""}`;
+  const ruta = `${base}/escenarios/${e.id}?con=${con}${lado ? "&vista=lado" : ""}`;
   const nombreCon = con === "actual" ? "la estructura actual" : todos.find((x) => x.id === con)!.codigo;
   const st = ESTADOS_ESCENARIO[e.estado];
   const baseNombre = e.base_id ? todos.find((x) => x.id === e.base_id) : null;
@@ -85,9 +91,10 @@ export default async function EscenarioPagina({ params, searchParams }: PageProp
           <Chip tono={st.tono}>{st.label}</Chip>
           <span className="text-xs text-muted">copia de {baseNombre ? `${baseNombre.codigo} · ${baseNombre.nombre}` : "la estructura actual"}{e.congelado_en ? ` · congelado el ${fechaHora(e.congelado_en)}` : ""}</span>
           <span className="flex-1" />
-          {puedeEditar && e.estado === "borrador" && botonEstado("en_revision", "Pasar a revisión")}
-          {puedeEditar && e.estado === "en_revision" && botonEstado("borrador", "Volver a borrador")}
-          {esPm && abierto && botonEstado("congelado", "Congelar", true)}
+          {e.rama && esPm && e.estado !== "descartado" && <form action={promoverEscenario}>{comunes}<button className="btn py-1 text-xs">Convertir en escenario</button></form>}
+          {!e.rama && puedeEditar && e.estado === "borrador" && botonEstado("en_revision", "Pasar a revisión")}
+          {!e.rama && puedeEditar && e.estado === "en_revision" && botonEstado("borrador", "Volver a borrador")}
+          {!e.rama && esPm && abierto && botonEstado("congelado", "Congelar", true)}
           {esPm && !abierto && botonEstado("borrador", "Reabrir")}
           {esPm && e.estado !== "descartado" && botonEstado("descartado", "Descartar")}
           {puedeEditar && abierto && (
@@ -111,6 +118,13 @@ export default async function EscenarioPagina({ params, searchParams }: PageProp
           )}
         </div>
         <h2 className="font-display text-xl font-semibold">{e.nombre}</h2>
+        {e.rama && (
+          <p className="rounded-md bg-warn-soft px-3 py-2 text-sm text-warn">
+            Borrador de sesión{mesaRama ? <> de la mesa <Link href={`${base}/mesas/${mesaRama.id}`} className="font-semibold underline">{mesaRama.codigo}</Link></> : ""}: no es un escenario oficial ni entra al tablero.
+            {" "}Lo que cambies aquí se ve en la proyección de la mesa si está abierta en este navegador.{esPm ? " Si la mesa lo adopta, «Convertir en escenario»." : ""}
+          </p>
+        )}
+        {e.rama && e.mesa_id && <AvisoProyeccion mesa={e.mesa_id} marca={`${sp.ok ?? ""}${sp.error ?? ""}`} />}
         {e.descripcion && <p className="max-w-3xl whitespace-pre-line text-sm text-muted">{e.descripcion}</p>}
       </div>
 
@@ -120,7 +134,11 @@ export default async function EscenarioPagina({ params, searchParams }: PageProp
           <option value="actual">La estructura actual</option>
           {todos.filter((x) => x.id !== e.id).map((x) => <option key={x.id} value={x.id}>{x.codigo} · {x.nombre}</option>)}
         </select>
-        <button className="btn-ghost py-1">Comparar</button>
+        <select name="vista" defaultValue={lado ? "lado" : ""} className="input w-auto" aria-label="Cómo verlo">
+          <option value="">Un organigrama con marcas</option>
+          <option value="lado">Lado a lado</option>
+        </select>
+        <button className="btn-ghost py-1">Ver</button>
       </form>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
@@ -131,10 +149,14 @@ export default async function EscenarioPagina({ params, searchParams }: PageProp
         <Kpi valor={cuenta("renombrada") + cuenta("cambia_tipo")} etiqueta="Renombradas o de otro tipo" />
       </div>
 
-      <Editor nodos={nodos} tipos={tipos} cfg={cfg} apilar={apilarSugerido(nodos.filter((n) => n.activa))} base={base}
+      {lado ? (
+        <LadoALado tipos={tipos} cfg={cfg} base={base} pie={`${e.codigo} frente a ${nombreCon} · Consultores UCAB · ${hoy} · Uso interno`}
+          antes={{ nodos: nodosA, titulo: con === "actual" ? "Estructura actual" : `${nombreCon} · ${todos.find((x) => x.id === con)?.nombre ?? ""}`, marcas: marcasAntes(difs), leyenda: Object.values(MARCAS_ANTES), apilar: apilarSugerido(nodosA.filter((n) => n.activa)), archivo: `lado-${p.codigo}-antes` }}
+          despues={{ nodos, titulo: `${e.codigo} · ${e.nombre}`, marcas, leyenda: Object.values(MARCAS), apilar: apilarSugerido(nodos.filter((n) => n.activa)), archivo: `lado-${p.codigo}-${e.codigo}`, marcaAgua: e.rama ? "Borrador de sesión" : undefined }} />
+      ) : <Editor nodos={nodos} tipos={tipos} cfg={cfg} apilar={apilarSugerido(nodos.filter((n) => n.activa))} base={base}
         titulo={`${e.codigo} · ${e.nombre} · ${cliente}`} pie={`Escenario propuesto ${e.codigo} (${st.label.toLowerCase()}) frente a ${nombreCon} · Consultores UCAB · ${hoy} · Uso interno`} archivo={`escenario-${p.codigo}-${e.codigo}`}
         marcas={marcas} leyenda={Object.values(MARCAS)} editable={puedeEditar && abierto} escenarioId={e.id} proyectoId={p.id} ruta={ruta}
-        refsActual={actual.refs.map((u) => u.ref)} sel={typeof sp.sel === "string" ? sp.sel : null} />
+        refsActual={actual.refs.map((u) => u.ref)} sel={typeof sp.sel === "string" ? sp.sel : null} marcaAgua={e.rama ? "Borrador de sesión" : undefined} />}
 
       <Seccion titulo={`Diferencias con ${nombreCon} (${difs.length})`}>
         {difs.length ? (

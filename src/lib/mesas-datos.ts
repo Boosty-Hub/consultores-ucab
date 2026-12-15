@@ -2,7 +2,7 @@
 import { supa } from "@/lib/supabase/server";
 import { guionDe, type Decision, type Mesa } from "@/lib/mesas";
 
-const COLS_MESA = "id, numero, codigo, titulo, objetivo, fecha, lugar, hito_id, estado, guion, minuta, cerrada_en, creado_en";
+const COLS_MESA = "id, numero, codigo, titulo, objetivo, fecha, lugar, hito_id, estado, guion, minuta, cerrada_en, creado_en, minuta_publicada_en, plazo_confirmacion";
 const COLS_DEC = "id, codigo, numero, mesa_id, clase, tema, pregunta, contexto, opciones, recomendacion, opcion_elegida, resultado, criterio_comite, estado, responsable, vence, sensible, registrado_en_mesa, escenario_aplicado, aplicada_en, creado_en, actualizado_en";
 
 const aMesa = (m: Record<string, unknown>) => ({ ...m, guion: guionDe(m.guion) }) as Mesa;

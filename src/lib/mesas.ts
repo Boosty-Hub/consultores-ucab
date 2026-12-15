@@ -34,7 +34,7 @@ export type Decision = {
 
 export type Mesa = {
   id: string; numero: number; codigo: string; titulo: string; objetivo: string | null; fecha: string | null; lugar: string | null; hito_id: string | null;
-  estado: string; guion: Vista[]; minuta: string | null; cerrada_en: string | null; creado_en: string;
+  estado: string; guion: Vista[]; minuta: string | null; cerrada_en: string | null; creado_en: string; minuta_publicada_en: string | null; plazo_confirmacion: string | null;
 };
 
 /** Una vista del guion de la mesa: se arma con datos vivos al presentar, no es una lámina estática. */
@@ -72,3 +72,23 @@ export const localCaracas = (iso: string | null) => (iso ? new Date(new Date(iso
 /** Fecha y hora de la mesa, legible y en hora de Caracas. */
 export const fechaMesa = (iso: string | null) =>
   iso ? new Intl.DateTimeFormat("es-VE", { timeZone: "America/Caracas", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(iso)) : "Sin fecha";
+
+export const VEREDICTOS_MINUTA: Record<string, { label: string; tono: string }> = {
+  valida: { label: "Valida", tono: "ok" },
+  ajustes: { label: "Valida con ajustes", tono: "warn" },
+  no_valida: { label: "No valida", tono: "bad" },
+};
+
+/** Suma días hábiles (lunes a viernes) a una fecha AAAA-MM-DD. */
+export function sumarHabiles(fecha: string, n: number) {
+  const d = new Date(`${fecha}T12:00:00Z`);
+  for (let k = 0; k < n; ) { d.setUTCDate(d.getUTCDate() + 1); if (d.getUTCDay() % 6 !== 0) k++; }
+  return d.toISOString().slice(0, 10);
+}
+
+export const ESTADOS_ESCENARIO_RAMA: Record<string, { label: string; tono: string }> = {
+  borrador: { label: "Borrador de sesión", tono: "warn" },
+  en_revision: { label: "En revisión", tono: "info" },
+  congelado: { label: "Congelada", tono: "ok" },
+  descartado: { label: "Descartada", tono: "muted" },
+};

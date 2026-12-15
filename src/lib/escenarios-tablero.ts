@@ -11,7 +11,7 @@ export async function tableroEscenarios(p: { id: string; config: unknown }, o: {
   const [todos, actual, cats] = await Promise.all([escenariosDe(p.id), estructuraActual(p.id), catalogosDe(p.id, ["tipo_unidad"])]);
   const cfg = configEstructura(p.config as Record<string, unknown>);
   const catalogo = new Set((cats.tipo_unidad ?? []).filter((t) => t.activo).map((t) => t.clave));
-  const visibles = o.ids?.length ? o.ids.map((id) => todos.find((e) => e.id === id)).filter((e): e is Escenario => !!e) : todos.filter(o.incluir ?? ((e) => e.estado !== "descartado"));
+  const visibles = o.ids?.length ? o.ids.map((id) => todos.find((e) => e.id === id)).filter((e): e is Escenario => !!e) : todos.filter((e) => !e.rama).filter(o.incluir ?? ((e) => e.estado !== "descartado"));
   const [filas, cambios] = await Promise.all([Promise.all(visibles.map((e) => filasEscenario(e.id))), cambiosDe(todos.map((e) => e.id))]);
   const nodosActual: NodoOrg[] = actual.unidades.map((u) => ({ id: u.id, nombre: u.nombre, codigo: u.codigo, tipo: u.tipo, padre_id: u.padre_id, activa: u.activa, cargos: 0 }));
   const columnas: ColumnaTablero[] = [

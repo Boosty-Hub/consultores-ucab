@@ -10,7 +10,7 @@ type Nodo = NodoOrg & { ref: string; nota: string | null };
 /** Organigrama del escenario con las marcas de la comparación y, si está abierto, las acciones de edición en la ficha. */
 export function Editor(o: {
   nodos: Nodo[]; tipos: { clave: string; nombre: string }[]; cfg: ConfigEstructura; apilar: number; base: string; titulo: string; pie: string; archivo: string;
-  marcas: Record<string, MarcaCaja>; leyenda: MarcaCaja[]; editable: boolean; escenarioId: string; proyectoId: string; ruta: string; refsActual: string[]; sel: string | null;
+  marcas: Record<string, MarcaCaja>; leyenda: MarcaCaja[]; editable: boolean; escenarioId: string; proyectoId: string; ruta: string; refsActual: string[]; sel: string | null; marcaAgua?: string;
 }) {
   const porId = useMemo(() => new Map(o.nodos.map((n) => [n.id, n])), [o.nodos]);
   const hijos = useMemo(() => {
@@ -129,7 +129,7 @@ export function Editor(o: {
 
   return (
     <Organigrama nodos={o.nodos} tipos={o.tipos} cfg={o.cfg} apilarInicial={o.apilar} base={o.base} titulo={o.titulo} pie={o.pie} archivo={o.archivo}
-      marcas={o.marcas} leyendaMarcas={o.leyenda} ficha={ficha} seleccionInicial={o.sel}
+      marcas={o.marcas} leyendaMarcas={o.leyenda} ficha={ficha} seleccionInicial={o.sel} marcaAgua={o.marcaAgua}
       enlaceUnidad={(n) => { const u = porId.get(n.id); return u && enActual.has(u.ref) ? `${o.base}/unidades/${u.ref}` : null; }} />
   );
 }

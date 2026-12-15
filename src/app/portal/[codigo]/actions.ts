@@ -120,3 +120,14 @@ export async function pedirEnlaceConfirmar(form: FormData) {
   if (error) volver(ruta, "error", "No se pudo enviar el enlace. Intenta en unos minutos.");
   volver(ruta, "ok", "Te enviamos un enlace a tu correo. Ábrelo en este navegador y volverás aquí para confirmar.");
 }
+
+/** El comité confirma la minuta de una mesa: valida, valida con ajustes (con comentario) o no valida (con comentario). */
+export async function confirmarMinuta(form: FormData) {
+  await requerirCliente();
+  const ruta = texto(form, "ruta");
+  const s = await supa();
+  const { error } = await s.schema("portal").rpc("minuta_confirmar", { p_mesa: texto(form, "mesa"), p_veredicto: texto(form, "veredicto"), p_comentario: texto(form, "comentario") });
+  if (error) volver(ruta, "error", error.message);
+  revalidatePath(ruta, "layout");
+  volver(ruta, "ok", "Respuesta registrada. Gracias.");
+}

@@ -3,10 +3,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ESTADOS_DECISION } from "@/lib/mesas";
-import { crearDecision, registrarResultado } from "@/app/p/[codigo]/mesas/actions";
+import { crearDecision, crearRama, registrarResultado } from "@/app/p/[codigo]/mesas/actions";
 
 export type VistaLista = {
-  id: string; titulo: string; minutos: number | null; nota: string | null; contenido: ReactNode;
+  id: string; titulo: string; minutos: number | null; nota: string | null; contenido: ReactNode; escenario: string | null;
   decision: { id: string; codigo: string; clase: string; estado: string; opciones: string[]; opcion_elegida: number | null; resultado: string | null; criterio_comite: string | null } | null;
 };
 type Props = {
@@ -14,8 +14,12 @@ type Props = {
   vistas: VistaLista[]; inicial: number; proyeccion: boolean; puedeRegistrar: boolean;
   checklist: { codigo: string; pregunta: string; estado: string }[]; capturas: { codigo: string; clase: string; pregunta: string }[];
   ok: string | null; error: string | null;
+  /** Hipótesis que la proyección está mostrando (solo en la proyección). */
+  rama: { id: string; codigo: string; contenido: ReactNode } | null;
+  ramas: { id: string; codigo: string; nombre: string; base: string; enlace: string }[];
+  bases: { id: string; codigo: string; nombre: string }[];
 };
-type Mensaje = { v?: number; recargar?: boolean; hola?: boolean };
+type Mensaje = { v?: number; recargar?: boolean; hola?: boolean; rama?: string | null };
 
 const reloj = (ms: number) => {
   const s = Math.max(0, Math.floor(ms / 1000));
@@ -27,12 +31,13 @@ const enCampo = (t: EventTarget | null) => t instanceof HTMLElement && (["INPUT"
  * Modo presentación de una mesa. Dos ventanas del mismo navegador: la de quien presenta (vista, notas, temporizador,
  * siguiente, checklist y captura rápida) y la proyección (solo la vista). Se sincronizan con BroadcastChannel.
  */
-export function Presentacion({ mesa, vistas, inicial, proyeccion, puedeRegistrar, checklist, capturas, ok, error }: Props) {
+export function Presentacion({ mesa, vistas, inicial, proyeccion, puedeRegistrar, checklist, capturas, ok, error, rama, ramas, bases }: Props) {
   const router = useRouter();
   const [i, setI] = useState(inicial);
   const [tiempo, setTiempo] = useState({ ahora: 0, mesa: 0, vista: 0 });
   const canal = useRef<BroadcastChannel | null>(null);
   const iRef = useRef(i);
+  const [proyectada, setProyectada] = useState<string | null>(null);
   const n = vistas.length;
 
   const ir = useCallback((j: number, avisar = true) => {
@@ -44,6 +49,7 @@ export function Presentacion({ mesa, vistas, inicial, proyeccion, puedeRegistrar
     u.searchParams.set("v", String(k));
     u.searchParams.delete("ok"); u.searchParams.delete("error");
     window.history.replaceState(null, "", u);
+    setProyectada(null);
     if (avisar) canal.current?.postMessage({ v: k } satisfies Mensaje);
   }, [n]);
 
@@ -52,7 +58,22 @@ export function Presentacion({ mesa, vistas, inicial, proyeccion, puedeRegistrar
     canal.current = c;
     c.onmessage = (e: MessageEvent<Mensaje>) => {
       if (e.data.hola && !proyeccion) c.postMessage({ v: iRef.current } satisfies Mensaje);
-      if (typeof e.data.v === "number" && proyeccion) ir(e.data.v, false);
+      if (proyeccion && e.data.rama !== undefined) {
+        const u = new URL(window.location.href);
+        if (e.data.rama) u.searchParams.set("rama", e.data.rama); else u.searchParams.delete("rama");
+        router.replace(`${u.pathname}${u.search}`);
+        return;
+      }
+      if (typeof e.data.v === "number" && proyeccion) {
+        if (new URL(window.location.href).searchParams.has("rama")) {
+          // Salir de la hipótesis: navegar sin «rama» (sin tocar el historial a mano mientras el router navega).
+          const u = new URL(window.location.href);
+          u.searchParams.delete("rama"); u.searchParams.set("v", String(e.data.v));
+          iRef.current = e.data.v;
+          setI(e.data.v);
+          router.replace(`${u.pathname}${u.search}`);
+        } else ir(e.data.v, false);
+      }
       if (e.data.recargar && proyeccion) router.refresh();
     };
     if (proyeccion) c.postMessage({ hola: true } satisfies Mensaje);
@@ -89,9 +110,9 @@ export function Presentacion({ mesa, vistas, inicial, proyeccion, puedeRegistrar
   if (proyeccion) {
     return (
       <main className="flex min-h-screen flex-col bg-bg">
-        <div className="flex-1 overflow-auto p-[3vw]">{v.contenido}</div>
+        <div className="flex-1 overflow-auto p-[3vw]">{rama ? rama.contenido : v.contenido}</div>
         <footer className="flex items-center gap-3 px-[3vw] pb-3 text-xs text-muted">
-          <span>{mesa.codigo} · {mesa.titulo}</span><span className="flex-1" /><span className="tabular">{i + 1} / {n}</span>
+          <span>{mesa.codigo} · {mesa.titulo}</span><span className="flex-1" /><span className="tabular">{rama ? `Hipótesis ${rama.codigo}` : `${i + 1} / ${n}`}</span>
           <button type="button" className="btn-ghost py-0.5 text-xs" onClick={() => void document.documentElement.requestFullscreen?.()}>Pantalla completa (F)</button>
         </footer>
       </main>
@@ -162,6 +183,29 @@ export function Presentacion({ mesa, vistas, inicial, proyeccion, puedeRegistrar
         )}
         {puedeRegistrar && (
           <CapturaRapida ruta={ruta} proyecto={mesa.proyecto} mesa={mesa.id} tema={v.titulo} etiqueta={etiqueta} />
+        )}
+        {puedeRegistrar && (
+          <div className="card flex flex-col gap-2 p-3">
+            <span className="text-xs font-medium text-muted">Hipótesis en vivo (borrador de sesión)</span>
+            {ramas.map((r) => (
+              <div key={r.id} className="flex flex-wrap items-center gap-1.5 text-xs">
+                <span className="font-mono text-accent">{r.codigo}</span><span className="min-w-0 flex-1 truncate" title={r.nombre}>{r.nombre} <span className="text-muted">· desde {r.base}</span></span>
+                <a href={r.enlace} target={`hipotesis-${r.id}`} className="btn-ghost px-2 py-0.5 text-xs">Editar</a>
+                {proyectada === r.id
+                  ? <button type="button" className="btn px-2 py-0.5 text-xs" onClick={() => { setProyectada(null); canal.current?.postMessage({ rama: null } satisfies Mensaje); }}>Volver al guion</button>
+                  : <button type="button" className="btn-ghost px-2 py-0.5 text-xs" onClick={() => { setProyectada(r.id); canal.current?.postMessage({ rama: r.id } satisfies Mensaje); }}>Proyectar</button>}
+              </div>
+            ))}
+            <form key={v.id} action={crearRama} className="flex flex-col gap-2">
+              <input type="hidden" name="ruta" value={ruta} /><input type="hidden" name="proyecto_id" value={mesa.proyecto} /><input type="hidden" name="mesa_id" value={mesa.id} />
+              <select name="base_id" required defaultValue={v.escenario ?? ""} className="input py-1 text-xs" aria-label="Escenario de partida">
+                <option value="" disabled>Desde el escenario…</option>
+                {bases.map((b) => <option key={b.id} value={b.id}>{b.codigo} · {b.nombre}</option>)}
+              </select>
+              <input name="nombre" maxLength={120} className="input py-1 text-xs" placeholder="Nombre (opcional)" />
+              <button className="btn-ghost self-start py-0.5 text-xs">Nueva hipótesis</button>
+            </form>
+          </div>
         )}
         {capturas.length > 0 && (
           <div className="card flex flex-col gap-1 p-3">

@@ -229,3 +229,43 @@ export async function eliminarDecision(form: FormData) {
   revalidatePath(ruta.split("?")[0]);
   volver(ruta, "ok", `${data[0].codigo} borrada.`);
 }
+
+// ───────────── hipótesis de sesión y minuta ─────────────
+
+/** Rama de sesión: copia de un escenario para probar cambios en vivo, sin tocar el oficial. */
+export async function crearRama(form: FormData) {
+  const ruta = texto(form, "ruta");
+  const mesa = texto(form, "mesa_id");
+  const base = uuid(texto(form, "base_id"));
+  if (!base) volver(ruta, "error", "Elige el escenario de partida.");
+  const s = await supa();
+  const { data, error } = await s.schema("org").rpc("escenario_rama", { p_mesa: mesa, p_base: base, p_nombre: texto(form, "nombre") || null });
+  if (error) volver(ruta, "error", mensajeError(error));
+  await auditar(texto(form, "proyecto_id"), "crear_rama", "escenario", data, { mesa, base });
+  revalidatePath(ruta.split("?")[0]);
+  volver(ruta, "ok", "Hipótesis creada: ábrela para editarla y proyéctala desde aquí.");
+}
+
+export async function publicarMinuta(form: FormData) {
+  const ruta = texto(form, "ruta");
+  const id = texto(form, "mesa_id");
+  if (texto(form, "guardia_ok") !== "1") volver(ruta, "error", "La minuta tiene algo que no puede salir al cliente: corrígelo primero.");
+  if (texto(form, "requiere_confirmar") === "1" && form.get("confirmo") !== "on") volver(ruta, "error", "Confirma que los nombres señalados pueden ir en la minuta.");
+  const s = await supa();
+  const { error } = await s.schema("entregables").rpc("publicar_minuta", { p_mesa: id, p_plazo: texto(form, "plazo") || null });
+  if (error) volver(ruta, "error", mensajeError(error));
+  await auditar(texto(form, "proyecto_id"), "publicar_minuta", "mesa", id, { plazo: texto(form, "plazo") });
+  revalidatePath(ruta.split("?")[0]);
+  volver(ruta, "ok", "Minuta publicada en el portal: el comité ya puede confirmarla.");
+}
+
+export async function retirarMinuta(form: FormData) {
+  const ruta = texto(form, "ruta");
+  const id = texto(form, "mesa_id");
+  const s = await supa();
+  const { error } = await s.schema("entregables").rpc("retirar_minuta", { p_mesa: id });
+  if (error) volver(ruta, "error", mensajeError(error));
+  await auditar(texto(form, "proyecto_id"), "retirar_minuta", "mesa", id);
+  revalidatePath(ruta.split("?")[0]);
+  volver(ruta, "ok", "Minuta retirada del portal.");
+}
