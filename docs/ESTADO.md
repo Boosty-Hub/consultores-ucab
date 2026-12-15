@@ -69,6 +69,7 @@ La plataforma gestiona proyectos de consultoría organizacional de Consultores U
 | `20261215010000_b4_gestion.sql` | Esquema `gestion` (expuesto en PostgREST): `fuente` y `registro` para indicadores, cartera, demanda, normativa, estudios de carga, referentes y condicionantes; plantillas tipo `tabla_registros` |
 | `20261215020000_b5_informe_dudas.sql` | `entregables.entregable` (código `<PROY>-ENT-NN`), `seccion`, `bloque` (texto, hallazgo, dato, nota interna; `hallazgo_ids`), `version` (congelada, inmutable, huella sha-256); `org.decision_pendiente` (dudas y decisiones, código `<PROY>-DP-NN`) |
 | `20261215030000_b6_revision_cliente.sql` | `entregables.publicacion` (versión publicada en el portal, con o sin citas) y `entregables.observacion` (el comité valida u observa por sección; el equipo responde); funciones `portal.mis_entregables`, `portal.entregable_publicado`, `portal.observar` |
+| `20261215080000_cita_marcadores.sql` | `evidencia.verificar_cita()` salta los marcadores de nombres ocultos ([Persona], [Consultor]) y [...] al comprobar una cita |
 | `20261215070000_p1_pdf.sql` | PDF con marca por descarga: `entregables.validada_en()`, `portal.descargar_pdf()` (informe), `portal.descargar_acta_pdf()` (acta y paquete); cada descarga queda en `entregables.descarga` con su id impreso en el pie |
 | `20261215060000_p2_validacion.sql` | Rondas de validación: `entregables.ronda`, `validacion`, `nota` (sin escritura directa: todo por funciones), `consolidado()`, `version_validada()`, `core.autenticado_hace()`; equipo: `entregables.ronda_abrir/nota_responder/ronda_a_confirmacion/ronda_cerrar/ronda_resumen/ronda_cancelar/validacion_reabrir`; portal: `ronda_datos`, `mis_rondas`, `veredicto_guardar`, `nota_guardar/borrar`, `validacion_enviar/confirmar`, `descargar_paquete`, `ve_publicacion` (el lector solo ve lo validado) |
 | `20261215050000_b7_guardia_word.sql` | Guardia y Word: `publicacion.guardia` y `permite_docx`, `entregables.para_cliente()` (sin notas internas; citas atribuidas por la regla del proyecto, nunca con código ni minuto), `publicacion_validada()`, bitácora `entregables.descarga`, `portal.descargar_docx()` |
@@ -183,6 +184,13 @@ Reemplaza la validación simple por sección del 14-dic (la tabla `entregables.o
 - El **lector** ve un entregable y su acta solo cuando la ronda cerró validada. El Word del cliente (D9) se habilita con la versión validada por una ronda.
 - Prueba de punta a punta (`scratchpad/pw/b9.js`): 3 integrantes y un lector temporales, borrados al terminar; diferencias v1→v3 con un bloque cambiado: 1 marcado, 0 falsos.
 - Fuera por ahora: recordatorios por correo (Resend), notas dictadas, registro en mesa a nombre de una integrante (Fase 2), quórum parcial (pregunta abierta 4: hoy deben emitir todas).
+
+## Lector de la transcripción y hallazgos desde la cita (15-dic-2026)
+
+- `/p/[codigo]/entrevistas/[ent]/transcripcion` (botón «Leer la transcripción y crear hallazgos» en la entrevista, cuando la ingesta está mapeada): todas las frases con minuto y hablante (S1, S2…; la persona entrevistada resaltada), con la máscara de nombres; búsqueda sin tildes con resaltado y filtro por hablante. Se elige una frase o un tramo seguido (Mayús + clic) y «Crear hallazgo con esta cita» abre el formulario con la entrevista, el minuto y la cita precargados; con hasta 3 frases se ancla al segmento (la base comprueba contra ese segmento y sus vecinos), con más, por minuto (±90 s). Cada frase muestra los hallazgos que ya la citan.
+- La cita se guarda como se ve (con [Persona] / [Consultor]): `evidencia.verificar_cita()` salta esos marcadores al comprobarla (migración `20261215080000_cita_marcadores.sql`).
+- PostgREST entrega como mucho 1000 filas por consulta: la transcripción y la dotación por unidad se leen por páginas (`range`). Quedan con `limit()` alto, sin paginar, consultas que hoy están lejos del tope (comités, niveles de aprobación, asignaciones del informe): paginar si crecen.
+- Estado de CCC al 15-dic: 6 entrevistas revisadas, **0 hallazgos** (las minutas se cargaron a mano, sin hallazgos propuestos, y la IA no tiene clave). E06 sin área ni fecha. En el bucket `evidencia` hay un PDF guardado como `.json` (3-dic, primer intento de E01) que nada usa: borrar solo con orden explícita.
 
 ## Organigrama e indicadores de estructura (15-dic-2026)
 

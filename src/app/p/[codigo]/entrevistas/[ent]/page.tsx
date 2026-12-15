@@ -173,6 +173,9 @@ export default async function Entrevista({ params, searchParams }: PageProps<"/p
           <div className="card flex flex-col gap-4 p-5">
             <p className="text-sm text-muted">Sube la transcripción tal como sale de la plataforma de grabación: el JSON de Fireflies o un archivo de texto, Word o subtítulos (.txt, .docx, .vtt, .srt) de Teams, Meet, Zoom u Otter. La plataforma la valida antes de usar IA, descarta los nombres de los hablantes y anonimiza el texto.</p>
             <CargaTranscripcion entrevistaId={e.id} proyectoId={p.id} ruta={ruta} />
+            {ingVigente?.estado === "mapeada" && veEvidencia && (
+              <Link href={`${ruta}/transcripcion`} className="btn self-start">Leer la transcripción y crear hallazgos</Link>
+            )}
             {(ings ?? []).length > 0 && (
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">

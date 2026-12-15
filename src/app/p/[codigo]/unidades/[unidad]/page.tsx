@@ -25,7 +25,16 @@ export default async function UnidadDetalle({ params, searchParams }: PageProps<
     s.schema("org").from("alias").select("id, texto, fuente, creado_en").eq("unidad_id", u.id).order("texto"),
     s.schema("core").from("area").select("id, codigo, nombre").eq("proyecto_id", p.id).order("orden"),
     s.schema("org").from("cargo").select("id, titulo, estado").eq("unidad_id", u.id).neq("estado", "descartado").order("titulo"),
-    s.schema("org").from("dato_dotacion").select("importacion_id, unidad_id, periodo, medida, valor").eq("proyecto_id", p.id).not("unidad_id", "is", null).limit(20000),
+    (async () => {
+      // PostgREST entrega como mucho 1000 filas por consulta: se lee por páginas (el conteo de personal tendrá miles).
+      const out: { importacion_id: string; unidad_id: string | null; periodo: string | null; medida: string; valor: number }[] = [];
+      for (let desde = 0; desde < 200000; desde += 1000) {
+        const { data } = await s.schema("org").from("dato_dotacion").select("importacion_id, unidad_id, periodo, medida, valor").eq("proyecto_id", p.id).not("unidad_id", "is", null).order("id").range(desde, desde + 999);
+        out.push(...(data ?? []));
+        if ((data ?? []).length < 1000) break;
+      }
+      return { data: out };
+    })(),
     s.schema("org").from("importacion_tabla").select("id, hojas, documento:documento_id(titulo)").eq("proyecto_id", p.id),
   ]);
   const tipos = cats.tipo_unidad ?? [];

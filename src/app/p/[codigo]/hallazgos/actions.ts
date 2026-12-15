@@ -18,7 +18,8 @@ function fuenteDe(form: FormData): Fuente | string {
     const minuto = texto(form, "minuto");
     if (!entrevista_id) return "Elige la entrevista de la que sale la cita.";
     if (!/^\d{1,3}:\d{2}(:\d{2})?$/.test(minuto)) return "Indica el minuto de la cita como mm:ss (p. ej. 23:10).";
-    return { tipo, entrevista_id, t_inicio_s: aSegundos(minuto), cita_textual: cita };
+    const seg = Number(texto(form, "segmento_id"));
+    return { tipo, entrevista_id, t_inicio_s: aSegundos(minuto), cita_textual: cita, ...(Number.isInteger(seg) && seg > 0 ? { segmento_id: seg } : {}) };
   }
   const documento_id = texto(form, "documento_id");
   const pagina = Number(texto(form, "pagina")) || undefined;
