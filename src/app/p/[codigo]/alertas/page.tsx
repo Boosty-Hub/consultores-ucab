@@ -41,7 +41,7 @@ export default async function Alertas({ params, searchParams }: PageProps<"/p/[c
   const base = `/p/${p.codigo}`;
   const ruta = `${base}/alertas${estado !== "abierta" ? `?estado=${estado}` : ""}`;
   const enlace = (r: Referencia) =>
-    r.tipo === "unidad" ? `${base}/unidades/${r.id}` : r.tipo === "entrevista" ? `${base}/entrevistas/${r.id}` : r.tipo === "cargo" ? `${base}/cargos/${r.id}` : r.tipo === "tabla" ? `${base}/dotacion#t-${r.id}` : r.tipo === "proceso" ? `${base}/procesos?ver=${r.id}` : r.tipo === "fuente_procesos" ? `${base}/procesos#f-${r.id}` : r.tipo === "comite" ? `${base}/gobierno#c-${r.id}` : r.tipo === "aprobacion" ? `${base}/gobierno#aprobaciones` : r.tipo === "registro" ? `${base}/${r.id.replace("/", "#r-")}` : r.tipo === "fuente_registros" ? `${base}/${r.id.replace("/", "#f-")}` : `${base}/unidades#pendientes`;
+    r.tipo === "unidad" ? `${base}/unidades/${r.id}` : r.tipo === "entrevista" ? `${base}/entrevistas/${r.id}` : r.tipo === "cargo" ? `${base}/cargos/${r.id}` : r.tipo === "tabla" ? `${base}/dotacion#t-${r.id}` : r.tipo === "proceso" ? `${base}/procesos?ver=${r.id}` : r.tipo === "fuente_procesos" ? `${base}/procesos#f-${r.id}` : r.tipo === "comite" ? `${base}/gobierno#c-${r.id}` : r.tipo === "aprobacion" ? `${base}/gobierno#aprobaciones` : r.tipo === "registro" ? `${base}/${r.id.replace("/", "#r-")}` : r.tipo === "fuente_registros" ? `${base}/${r.id.replace("/", "#f-")}` : r.tipo === "entregable" ? `${base}/informe/${r.id}` : r.tipo === "bloque" ? `${base}/informe/${r.id.replace("/", "#b-")}` : r.tipo === "hallazgo" ? `${base}/hallazgos/${r.id}` : `${base}/unidades#pendientes`;
 
   return (
     <>
@@ -81,7 +81,7 @@ export default async function Alertas({ params, searchParams }: PageProps<"/p/[c
             <Seccion key={modulo} titulo={`${modulo} (${lista.length})`}>
               <div className="flex flex-col gap-3">
                 {lista.map((a) => (
-                  <article key={a.id} className="card flex flex-col gap-2 p-4" style={{ borderLeft: `3px solid var(--${ESTADOS[a.estado].tono === "muted" ? "line" : ESTADOS[a.estado].tono})` }}>
+                  <article key={a.id} id={`a-${a.id}`} className="card flex flex-col gap-2 p-4" style={{ borderLeft: `3px solid var(--${ESTADOS[a.estado].tono === "muted" ? "line" : ESTADOS[a.estado].tono})` }}>
                     <div className="flex flex-wrap items-center gap-2">
                       <Chip>{nombreRegla.get(a.regla) ?? a.regla}</Chip>
                       <span className="text-xs text-muted">desde {fechaCorta(diaCaracas(a.detectada_en))}</span>
@@ -100,6 +100,7 @@ export default async function Alertas({ params, searchParams }: PageProps<"/p/[c
                     {a.estado === "abierta" ? (
                       <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
                         <Link href={`${base}/hallazgos?alerta=${a.id}#nuevo`} className="btn-ghost py-1">Convertir en hallazgo</Link>
+                        <Link href={`${base}/dudas?${new URLSearchParams({ pregunta: `¿Cómo se resuelve? ${a.titulo}`.slice(0, 900), contexto: (a.detalle ?? "").slice(0, 1500), modulo: a.modulo, enlace: `/alertas#a-${a.id}` }).toString()}#registrar`} className="btn-ghost py-1">Registrar como duda</Link>
                         <form action={descartarAlerta} className="flex min-w-0 flex-1 gap-2">
                           <input type="hidden" name="ruta" value={ruta} />
                           <input type="hidden" name="id" value={a.id} />

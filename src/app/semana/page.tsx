@@ -22,6 +22,7 @@ export default async function MiSemana() {
     ev.from("pregunta").select("id, texto, proyecto_id, guion_seccion:seccion_id(guion_id)").eq("critica", true),
     ev.from("entrevista_cobertura").select("entrevista_id, pregunta_id, estado"),
   ]);
+  const { data: dudas } = await s.schema("org").from("decision_pendiente").select("id, codigo, proyecto_id, pregunta, creado_en").eq("asignada_a", yo.id).eq("estado", "abierta");
   const P = proyectos ?? [];
   const roles = new Map(await Promise.all(P.map(async (p) => [p.id, ((await s.schema("core").rpc("rol_en_proyecto", { p_proyecto: p.id })).data as string | null) ?? null] as const)));
   const esPmDe = (pid: string) => ["socio_admin", "pm"].includes(roles.get(pid) ?? "");
@@ -56,6 +57,10 @@ export default async function MiSemana() {
     if (rv.length) items.push({ tono: "bad", titulo: `${rv.length} documento(s) del cliente con más de 14 días`, detalle: `Bloques ${[...new Set(rv.map((r) => r.bloque))].sort().join(", ")}`, href: `/p/${p.codigo}/documentos`, accion: "Recordar", peso: 7, proyecto: p.codigo });
     const sinGuion = E.filter((e) => e.proyecto_id === p.id && e.estado === "agendada" && !e.guion_id && e.fecha && dias(hoy, diaCaracas(e.fecha)) <= 7 && diaCaracas(e.fecha) >= hoy && !mias.includes(e));
     if (sinGuion.length) items.push({ tono: "warn", titulo: `${sinGuion.length} entrevista(s) de esta semana sin guion`, detalle: sinGuion.map((e) => e.codigo).join(", "), href: `/p/${p.codigo}/entrevistas`, accion: "Asignar", peso: 6, proyecto: p.codigo });
+  }
+  for (const d of dudas ?? []) {
+    if (!cod.has(d.proyecto_id)) continue;
+    items.push({ tono: dias(diaCaracas(d.creado_en), hoy) >= 3 ? "bad" : "warn", titulo: `Responder ${d.codigo}`, detalle: d.pregunta, href: `/p/${cod.get(d.proyecto_id)}/dudas?ver=mias#d-${d.id}`, accion: "Responder", peso: 9, proyecto: cod.get(d.proyecto_id)! });
   }
   items.sort((a, b) => b.peso - a.peso);
 

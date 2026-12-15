@@ -155,3 +155,17 @@ body {
   .panel-lateral { position: static; max-height: none; }
 }
 @media (prefers-reduced-motion: reduce) { .menu { transition: none; } }
+
+/* Informe: la vista de impresión deja solo el documento. */
+.informe { max-width: 820px; line-height: 1.6; }
+.informe-texto p + p { margin-top: .5rem; }
+@media print {
+  .menu, .menu-toggle, .menu-velo, .topbar, .no-imprimir { display: none !important; }
+  .app-shell { display: block !important; }
+  .app-contenido { padding: 0 !important; }
+  body { background: #fff !important; color: #000 !important; }
+  .informe { max-width: none; font-size: 11pt; }
+  .informe-seccion { break-before: page; }
+  .informe-seccion:first-of-type { break-before: auto; }
+  .informe-dato, .informe-hallazgo { break-inside: avoid; }
+}

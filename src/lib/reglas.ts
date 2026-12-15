@@ -12,8 +12,8 @@ import { calcularMedida, faltantes, limiteAntiguedad, personasRequeridas } from 
  * (core.proyecto.config.reglas_cruce = { clave: { activa, umbral } }).
  * Agregar una regla = agregar una entrada aquí; el resto (bandeja, configuración) la toma sola.
  */
-// «registro» y «fuente_registros» llevan en el id la ruta del módulo: «indicadores/<uuid>».
-export type Referencia = { tipo: "unidad" | "entrevista" | "pendiente" | "cargo" | "tabla" | "proceso" | "fuente_procesos" | "comite" | "aprobacion" | "registro" | "fuente_registros"; id: string; etiqueta: string };
+// «registro» y «fuente_registros» llevan en el id la ruta del módulo: «indicadores/<uuid>»; «bloque», «<entregable>/<bloque>».
+export type Referencia = { tipo: "unidad" | "entrevista" | "pendiente" | "cargo" | "tabla" | "proceso" | "fuente_procesos" | "comite" | "aprobacion" | "registro" | "fuente_registros" | "entregable" | "bloque" | "hallazgo"; id: string; etiqueta: string };
 export type Caso = { clave: string; titulo: string; detalle?: string; referencias: Referencia[] };
 type Ctx = { s: SupabaseClient; proyectoId: string; umbral: number; cache: Map<string, unknown> };
 
@@ -795,6 +795,55 @@ export const REGLAS: Regla[] = [
       const { rs } = await registros(c);
       const malos = rs.filter((x) => x.entidad === "referente" && !/descart/i.test(x.estado ?? "") && (!String(x.datos.fuente ?? "").trim() || !/^verificad/i.test(normalizar(x.estado ?? ""))));
       return malos.length ? [{ clave: "total", titulo: `${malos.length} dato(s) de referentes sin fuente o sin verificar`, detalle: `${lista(malos.map((r) => `${r.nombre}: ${String(r.datos.dato ?? r.valor_texto ?? "")}`.trim()))}.`, referencias: malos.slice(0, 10).map(refRegistro) }] : [];
+    },
+  },
+  // ───────────── Informe ─────────────
+  {
+    clave: "informe_sin_evidencia",
+    modulo: "Informe",
+    nombre: "Párrafos del informe sin hallazgo que los sostenga",
+    descripcion: "Texto de una sección en revisión o validada que no cita ningún hallazgo validado. Lo que se afirma en el informe tiene que poder rastrearse hasta la evidencia.",
+    async evaluar(c) {
+      const e = c.s.schema("entregables");
+      const [{ data: ents }, { data: secs }, { data: bls }, { data: hs }] = await Promise.all([
+        e.from("entregable").select("id, codigo, titulo").eq("proyecto_id", c.proyectoId),
+        e.from("seccion").select("id, entregable_id, codigo, titulo, estado").eq("proyecto_id", c.proyectoId).in("estado", ["revision", "validado"]),
+        e.from("bloque").select("id, seccion_id, contenido, hallazgo_ids").eq("proyecto_id", c.proyectoId).eq("tipo", "texto").limit(5000),
+        c.s.schema("evidencia").from("hallazgo").select("id").eq("proyecto_id", c.proyectoId).eq("estado", "validado"),
+      ]);
+      const validos = new Set((hs ?? []).map((h) => h.id as string));
+      const secDe = new Map((secs ?? []).map((x) => [x.id as string, x]));
+      const casos: Caso[] = [];
+      for (const en of ents ?? []) {
+        const malos = (bls ?? []).filter((b) => secDe.get(b.seccion_id)?.entregable_id === en.id && !((b.hallazgo_ids ?? []) as string[]).some((x) => validos.has(x)));
+        if (!malos.length) continue;
+        const porSec = new Map<string, number>();
+        for (const b of malos) { const sx = secDe.get(b.seccion_id)!; porSec.set(`${sx.codigo}. ${sx.titulo}`, (porSec.get(`${sx.codigo}. ${sx.titulo}`) ?? 0) + 1); }
+        casos.push({
+          clave: en.id, titulo: `${en.codigo}: ${malos.length} párrafo(s) sin hallazgo validado que los sostenga`,
+          detalle: `${lista([...porSec].map(([s, n]) => `${s} (${n})`))}.`,
+          referencias: [{ tipo: "entregable", id: en.id, etiqueta: en.codigo }, ...malos.slice(0, 5).map((b) => ({ tipo: "bloque" as const, id: `${en.id}/${b.id}`, etiqueta: String((b.contenido as { md?: string }).md ?? "").slice(0, 40) + "…" }))],
+        });
+      }
+      return casos;
+    },
+  },
+  {
+    clave: "hallazgo_validado_sin_usar",
+    modulo: "Informe",
+    nombre: "Hallazgos validados que no aparecen en ningún entregable",
+    descripcion: "Hallazgos ya validados que ningún párrafo ni bloque del informe usa. Se evalúa solo cuando el proyecto tiene al menos un entregable con secciones en revisión o validadas.",
+    async evaluar(c) {
+      const e = c.s.schema("entregables");
+      const { count } = await e.from("seccion").select("id", { count: "exact", head: true }).eq("proyecto_id", c.proyectoId).in("estado", ["revision", "validado"]);
+      if (!count) return [];
+      const [{ data: bls }, { data: hs }] = await Promise.all([
+        e.from("bloque").select("hallazgo_ids").eq("proyecto_id", c.proyectoId).limit(5000),
+        c.s.schema("evidencia").from("hallazgo").select("id, codigo, titulo").eq("proyecto_id", c.proyectoId).eq("estado", "validado").order("codigo"),
+      ]);
+      const usados = new Set((bls ?? []).flatMap((b) => (b.hallazgo_ids ?? []) as string[]));
+      const libres = (hs ?? []).filter((h) => !usados.has(h.id));
+      return libres.length ? [{ clave: "total", titulo: `${libres.length} hallazgo(s) validado(s) fuera del informe`, detalle: `${lista(libres.map((h) => h.codigo))}. O se incorporan o se deja constancia de por qué no.`, referencias: libres.slice(0, 8).map((h) => ({ tipo: "hallazgo" as const, id: h.id, etiqueta: h.codigo })) }] : [];
     },
   },
 ];
