@@ -184,6 +184,13 @@ Reemplaza la validación simple por sección del 14-dic (la tabla `entregables.o
 - Prueba de punta a punta (`scratchpad/pw/b9.js`): 3 integrantes y un lector temporales, borrados al terminar; diferencias v1→v3 con un bloque cambiado: 1 marcado, 0 falsos.
 - Fuera por ahora: recordatorios por correo (Resend), notas dictadas, registro en mesa a nombre de una integrante (Fase 2), quórum parcial (pregunta abierta 4: hoy deben emitir todas).
 
+## Organigrama e indicadores de estructura (15-dic-2026)
+
+- `/p/[codigo]/organigrama` (menú Diseño → Organigrama), armado desde `org.unidad` (no se copia nada: lo que se corrige en Unidades se ve aquí). Dibujo propio en SVG (`src/lib/organigrama.ts`, sin librerías): arriba las unidades a lo ancho; desde el nivel «apilar» (sugerido: el primero cuyo nivel siguiente tiene más de 30 unidades; se cambia en pantalla) los dependientes se apilan con sangría. Plegar y desplegar, buscar, ver una sola rama, zoom y arrastre, ficha lateral (ruta, reportes directos, dependientes, cargos descritos) y descarga en PNG y SVG con leyenda y pie «Uso interno». Color por tipo de unidad en el orden del catálogo (8 colores; el resto en gris).
+- Indicadores: V-E3 tramo de control (histograma con la banda objetivo y listas de unidades por debajo y por encima) y V-E4 profundidad por rama (bajo la unidad de la cúpula con más dependientes directos). Criterios en `config.estructura` (`tramo` [4, 7] por defecto, `tipos_staff` que no suman al tramo, `profundidad_max` opcional), editables por la PM al pie de la página.
+- CCC con los criterios por defecto: 16 de 86 unidades con dependientes dentro de 4–7, 69 por debajo (45 con 2 reportes) y 1 por encima (Presidencia Ejecutiva, 13). Secretaría y Oficialía cuentan como línea mientras no se marquen como staff.
+- Sin dotación en las cajas: hoy solo hay rotación y vacantes de pocas unidades; entra con el conteo de personal. Falta: escenarios (declarado / real / propuesto, F2), llevar el organigrama al informe como vista viva y exportarlo en PDF.
+
 ## PDF con marca de agua (15-dic-2026)
 
 - Se arma en el servidor con `pdf-lib` (`src/lib/pdf.ts`), sin navegador: texto real, seleccionable y buscable; fuentes estándar (Helvetica), sin archivos que empaquetar. Tablas, hallazgos con citas atribuidas, listas y negritas; portada, contenido, encabezado y «Página n de m».

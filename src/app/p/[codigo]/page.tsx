@@ -16,7 +16,7 @@ const ACCIONES: Record<string, string> = {
   crear_hallazgo: "registró un hallazgo", promover_hallazgo: "llevó un hallazgo al banco", hallazgo_validado: "validó un hallazgo", hallazgo_descartado: "descartó un hallazgo",
   hallazgo_fusionado: "fusionó hallazgos", editar_hallazgo: "editó un hallazgo", estado_requerimiento: "cambió un requerimiento", agregar_requerimientos: "agregó requerimientos",
   sesion_semanal: "actualizó la sesión semanal", crear_hito: "agregó un hito", editar_hito: "actualizó un hito", cobertura_entrevista: "marcó cobertura de preguntas",
-  ficha_entrevista: "actualizó la ficha de una entrevista", crear_guion: "creó un guion", editar_ficha: "editó la ficha del proyecto", copiar_plantillas: "copió plantillas",
+  ficha_entrevista: "actualizó la ficha de una entrevista", crear_guion: "creó un guion", editar_ficha: "editó la ficha del proyecto", editar_criterios_estructura: "cambió los criterios de estructura", copiar_plantillas: "copió plantillas",
   agregar_preguntas_guia: "agregó preguntas guía", estado_guion: "cambió el estado de un guion", crear_usuario: "creó una cuenta", roles_cliente: "cambió roles del cliente", asignar_proyecto: "asignó un miembro", crear_area: "agregó un área", crear_proyecto: "creó el proyecto", regenerar_semanas: "regeneró el calendario",
 };
 
