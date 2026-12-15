@@ -1,12 +1,16 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   CAJA, COLORES_CLAROS, COLORES_OSCUROS, armar, colorTipo, dibujar, hijosDe, indicadores, niveles, normalizar, svgCompleto,
-  type ConfigEstructura, type NodoOrg,
+  type ConfigEstructura, type MarcaCaja, type NodoOrg,
 } from "@/lib/organigrama";
 
-type Props = { nodos: NodoOrg[]; tipos: { clave: string; nombre: string }[]; cfg: ConfigEstructura; apilarInicial: number; base: string; titulo: string; pie: string; archivo: string };
+type Props = {
+  nodos: NodoOrg[]; tipos: { clave: string; nombre: string }[]; cfg: ConfigEstructura; apilarInicial: number; base: string; titulo: string; pie: string; archivo: string;
+  /** Escenarios: marca por caja (nueva, movida…), su leyenda, acciones en la ficha y a dónde lleva «Abrir la unidad» (null = no se muestra). */
+  marcas?: Record<string, MarcaCaja>; leyendaMarcas?: MarcaCaja[]; ficha?: (u: NodoOrg) => ReactNode; enlaceUnidad?: (u: NodoOrg) => string | null; seleccionInicial?: string | null;
+};
 type Vista = { x: number; y: number; k: number };
 
 function descargar(nombre: string, blob: Blob) {
@@ -17,7 +21,7 @@ function descargar(nombre: string, blob: Blob) {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
-export function Organigrama({ nodos, tipos, cfg, apilarInicial, base, titulo, pie, archivo }: Props) {
+export function Organigrama({ nodos, tipos, cfg, apilarInicial, base, titulo, pie, archivo, marcas, leyendaMarcas, ficha, enlaceUnidad, seleccionInicial }: Props) {
   const [inactivas, setInactivas] = useState(false);
   const visibles = useMemo(() => (inactivas ? nodos : nodos.filter((n) => n.activa)), [nodos, inactivas]);
   const hijos = useMemo(() => hijosDe(visibles), [visibles]);
@@ -28,15 +32,20 @@ export function Organigrama({ nodos, tipos, cfg, apilarInicial, base, titulo, pi
   const [abiertas, setAbiertas] = useState<Set<string>>(() => {
     const h = hijosDe(nodos.filter((n) => n.activa));
     const nv = niveles(h);
-    return new Set([...nv].filter(([, d]) => d < Math.min(apilarInicial, 4)).map(([id]) => id));
+    const s = new Set([...nv].filter(([, d]) => d < Math.min(apilarInicial, 4)).map(([id]) => id));
+    // con una unidad elegida al entrar (volviendo de una acción), abrir el camino hasta ella
+    const pid = new Map(nodos.map((n) => [n.id, n.padre_id]));
+    let cur = seleccionInicial ? pid.get(seleccionInicial) : null;
+    for (let i = 0; cur && i < 40; i++) { s.add(cur); cur = pid.get(cur) ?? null; }
+    return s;
   });
   const [raiz, setRaiz] = useState<string | null>(null);
-  const [sel, setSel] = useState<string | null>(null);
+  const [sel, setSel] = useState<string | null>(() => (seleccionInicial && nodos.some((n) => n.id === seleccionInicial) ? seleccionInicial : null));
   const [q, setQ] = useState("");
   const [marcarTramo, setMarcarTramo] = useState(true);
   const [oscuro, setOscuro] = useState(false);
   const [vista, setVista] = useState<Vista>({ x: 0, y: 20, k: 0.8 });
-  const [centrar, setCentrar] = useState<string | "ajustar" | null>("inicio");
+  const [centrar, setCentrar] = useState<string | "ajustar" | null>(() => (seleccionInicial && nodos.some((n) => n.id === seleccionInicial) ? seleccionInicial : "inicio"));
   const caja = useRef<HTMLDivElement>(null);
   const arrastre = useRef<{ x: number; y: number; vx: number; vy: number; movio: boolean } | null>(null);
 
@@ -59,7 +68,7 @@ export function Organigrama({ nodos, tipos, cfg, apilarInicial, base, titulo, pi
     return visibles.filter((n) => normalizar(`${n.nombre} ${n.codigo ?? ""}`).includes(k));
   }, [q, visibles]);
   const resaltadas = useMemo(() => new Set(coincidencias.map((n) => n.id)), [coincidencias]);
-  const opciones = { colores, tipos: claves, nombreTipo, ind, cfg, seleccion: sel, resaltadas, marcarTramo };
+  const opciones = { colores, tipos: claves, nombreTipo, ind, cfg, seleccion: sel, resaltadas, marcarTramo, marcas };
   const markup = dibujar(plano, opciones);
 
   const ancestros = useCallback((id: string) => {
@@ -215,6 +224,9 @@ export function Organigrama({ nodos, tipos, cfg, apilarInicial, base, titulo, pi
           {usados.map((t) => (
             <span key={t.clave} className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: color(t.clave) }} />{t.nombre}</span>
           ))}
+          {leyendaMarcas?.map((m) => (
+            <span key={m.etiqueta} className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-5 rounded-full" style={{ background: m.color }} />{m.etiqueta}</span>
+          ))}
           <label className="flex items-center gap-1"><input type="checkbox" checked={marcarTramo} onChange={(e) => setMarcarTramo(e.target.checked)} /> Reportes directos («!» fuera de la banda {cfg.tramo[0]}–{cfg.tramo[1]})</label>
           {nodos.some((n) => !n.activa) && <label className="flex items-center gap-1"><input type="checkbox" checked={inactivas} onChange={(e) => setInactivas(e.target.checked)} /> Incluir inactivas</label>}
         </div>
@@ -262,8 +274,10 @@ export function Organigrama({ nodos, tipos, cfg, apilarInicial, base, titulo, pi
               <div className="flex flex-wrap gap-2">
                 {(hijos.get(u.id) ?? []).length > 0 && <button type="button" className="btn-ghost py-1 text-xs" onClick={() => { setRaiz(u.id); desplegarDebajo(u.id); setCentrar("ajustar"); }}>Ver solo esta rama</button>}
                 {(hijos.get(u.id) ?? []).length > 0 && <button type="button" className="btn-ghost py-1 text-xs" onClick={() => desplegarDebajo(u.id)}>Desplegar todo lo de abajo</button>}
-                <Link href={`${base}/unidades/${u.id}`} className="btn py-1 text-xs">Abrir la unidad</Link>
+                {(() => { const h = enlaceUnidad ? enlaceUnidad(u) : `${base}/unidades/${u.id}`; return h ? <Link href={h} className="btn py-1 text-xs">Abrir la unidad</Link> : null; })()}
               </div>
+              {marcas?.[u.id] && <p className="text-xs"><span className="rounded-full px-2 py-0.5 font-semibold" style={{ background: marcas[u.id].color, color: marcas[u.id].texto ?? "#fff" }}>{marcas[u.id].etiqueta}</span></p>}
+              {ficha?.(u)}
             </>
           ) : (
             <p className="text-muted">Toca una caja para ver su ficha: dónde está, cuántos le reportan, cuánto cuelga de ella y sus cargos descritos. El «+» bajo una caja despliega sus dependientes.</p>

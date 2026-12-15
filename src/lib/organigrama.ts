@@ -186,7 +186,9 @@ export function colorTipo(tipos: string[], c: Colores) {
 }
 
 /** Contenido del SVG (sin la etiqueta <svg>): conectores y cajas, con data-id para la interacción. */
-export function dibujar(p: Plano, o: { colores: Colores; tipos: string[]; nombreTipo: Map<string, string>; ind: Indicadores; cfg: ConfigEstructura; seleccion?: string | null; resaltadas?: Set<string>; marcarTramo?: boolean }) {
+export type MarcaCaja = { etiqueta: string; color: string; texto?: string };
+
+export function dibujar(p: Plano, o: { colores: Colores; tipos: string[]; nombreTipo: Map<string, string>; ind: Indicadores; cfg: ConfigEstructura; seleccion?: string | null; resaltadas?: Set<string>; marcarTramo?: boolean; marcas?: Record<string, MarcaCaja> }) {
   const { w: W, h: H } = CAJA;
   const c = o.colores;
   const color = colorTipo(o.tipos, c);
@@ -197,7 +199,8 @@ export function dibujar(p: Plano, o: { colores: Colores; tipos: string[]; nombre
     const fuera = !!t && t.linea > 0 && (t.linea < o.cfg.tramo[0] || t.linea > o.cfg.tramo[1]);
     out.push(`<g data-id="${b.n.id}" style="cursor:pointer">`);
     out.push(`<title>${esc(b.n.nombre)}</title>`);
-    out.push(`<rect x="${b.x}" y="${b.y}" width="${W}" height="${H}" rx="6" fill="${res ? c.resalte : c.caja}" stroke="${sel ? c.acento : c.borde}" stroke-width="${sel ? 2.5 : 1}"${b.n.activa ? "" : ' stroke-dasharray="4 3"'}/>`);
+    const mc = o.marcas?.[b.n.id];
+    out.push(`<rect x="${b.x}" y="${b.y}" width="${W}" height="${H}" rx="6" fill="${res ? c.resalte : c.caja}" stroke="${sel ? c.acento : mc ? mc.color : c.borde}" stroke-width="${sel ? 2.5 : mc ? 2 : 1}"${b.n.activa ? "" : ' stroke-dasharray="4 3"'}/>`);
     out.push(`<rect x="${b.x}" y="${b.y + 6}" width="4" height="${H - 12}" rx="2" fill="${color(b.n.tipo)}"/>`);
     const tipo = (b.n.tipo && o.nombreTipo.get(b.n.tipo)) || b.n.tipo || "Sin tipo";
     out.push(`<text x="${b.x + 12}" y="${b.y + 15}" font-size="9.5" fill="${c.suave}">${esc(tipo + (b.n.activa ? "" : " · inactiva"))}</text>`);
@@ -205,6 +208,10 @@ export function dibujar(p: Plano, o: { colores: Colores; tipos: string[]; nombre
       out.push(`<text x="${b.x + W - 8}" y="${b.y + 15}" font-size="9.5" text-anchor="end" fill="${fuera ? c.alerta : c.suave}" font-weight="${fuera ? 700 : 400}">${t.linea} rep.${fuera ? " !" : ""}</text>`);
     }
     b.lineas.forEach((l, i) => out.push(`<text x="${b.x + 12}" y="${b.y + 30 + i * 13}" font-size="11" font-weight="600" fill="${c.texto}">${esc(l)}</text>`));
+    if (mc) {
+      const aw = 10 + mc.etiqueta.length * 5.6;
+      out.push(`<rect x="${b.x + W - aw - 6}" y="${b.y - 8}" width="${aw}" height="15" rx="7.5" fill="${mc.color}"/><text x="${b.x + W - 6 - aw / 2}" y="${b.y + 3}" font-size="9" font-weight="700" text-anchor="middle" fill="${mc.texto ?? "#fff"}">${esc(mc.etiqueta)}</text>`);
+    }
     out.push(`</g>`);
     if (b.hijos > 0) {
       const cx = b.x + W / 2, cy = b.y + H;
