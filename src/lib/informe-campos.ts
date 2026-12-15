@@ -20,9 +20,10 @@ export type EstadoEntregable = keyof typeof ESTADOS_ENTREGABLE;
 export type EstadoSeccion = keyof typeof ESTADOS_SECCION;
 
 /** Datos vivos que un bloque puede mostrar. «parametro» dice qué hay que elegir además de la vista. */
-export type Parametro = "ninguno" | "fuente_demanda" | "fuente_carga" | "fuente_cartera" | "alerta";
+export type Parametro = "ninguno" | "fuente_demanda" | "fuente_carga" | "fuente_cartera" | "alerta" | "escenario";
 export const VISTAS: { clave: string; nombre: string; modulo: string; parametro: Parametro }[] = [
   { clave: "unidades_por_tipo", nombre: "Unidades por tipo", modulo: "Unidades", parametro: "ninguno" },
+  { clave: "organigrama", nombre: "Organigrama", modulo: "Organigrama", parametro: "escenario" },
   { clave: "procesos_resumen", nombre: "Mapa de procesos: niveles, dueños y ejecutores", modulo: "Procesos", parametro: "ninguno" },
   { clave: "comites", nombre: "Comités por estado", modulo: "Gobierno", parametro: "ninguno" },
   { clave: "indicadores_resumen", nombre: "Indicadores: completitud por nivel", modulo: "Indicadores", parametro: "ninguno" },
@@ -38,7 +39,18 @@ export const VISTA = new Map(VISTAS.map((v) => [v.clave, v]));
 
 /** Tabla resuelta de un dato vivo (lo que se muestra y lo que se congela). */
 /** `dotacion`: índices de las columnas que cuentan personas (la guardia de publicación les aplica el umbral). */
-export type TablaDato = { titulo: string; columnas: string[]; filas: (string | number)[][]; nota?: string; dotacion?: number[] };
+export type TablaDato = { titulo: string; columnas: string[]; filas: (string | number)[][]; nota?: string; dotacion?: number[]; dibujo?: Dibujo };
+/**
+ * Organigrama fijo de un bloque «dato»: el SVG (pantalla, portal y Word) y sus piezas en coordenadas del plano
+ * (el PDF lo dibuja con texto real). Se congela con la versión como el resto de la tabla.
+ */
+export type Dibujo = {
+  svg: string; w: number; h: number; trazos: string;
+  cajas: { x: number; y: number; color: string; tipo: string; lineas: string[]; hijos: number; abierta: boolean; marca?: { etiqueta: string; color: string; texto?: string } }[];
+  leyenda: { nombre: string; color: string }[];
+};
+/** El SVG lo arma el servidor con el texto escapado; antes de pintarlo se descarta cualquier cosa ejecutable. */
+export const svgSeguro = (svg: string) => (/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/.test(svg) && !/<script|<foreignObject|\son\w+\s*=|javascript:|href=/i.test(svg) ? svg : null);
 
 /** Contenido resuelto de un entregable (vista previa y versión congelada usan la misma forma). */
 /** `fuente` es la referencia interna (código y minuto); `cliente` es la atribución que ve el cliente, según la regla del proyecto. */

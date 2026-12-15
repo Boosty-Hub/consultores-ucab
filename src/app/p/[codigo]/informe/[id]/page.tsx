@@ -26,7 +26,7 @@ export default async function EditorInforme({ params, searchParams }: PageProps<
   const e = s.schema("entregables");
   const { data: ent } = await e.from("entregable").select("id, codigo, titulo, estado, responsable_id").eq("id", id).eq("proyecto_id", p.id).maybeSingle();
   if (!ent) notFound();
-  const [{ data: secs }, { data: bls }, { data: vers }, { data: hs }, { data: als }, { data: fs }, { data: perfiles }, { count: dudas }, mascara] = await Promise.all([
+  const [{ data: secs }, { data: bls }, { data: vers }, { data: hs }, { data: als }, { data: fs }, { data: perfiles }, { data: escs }, { count: dudas }, mascara] = await Promise.all([
     e.from("seccion").select("id, codigo, titulo, proposito, estado, responsable_id, dimensiones").eq("entregable_id", id).order("orden").order("codigo"),
     e.from("bloque").select("id, seccion_id, tipo, contenido, hallazgo_ids").eq("proyecto_id", p.id).order("orden").order("creado_en").limit(5000),
     e.from("version").select("id, numero, etiqueta, motivo, congelado_en, hash").eq("entregable_id", id).order("numero", { ascending: false }),
@@ -34,6 +34,7 @@ export default async function EditorInforme({ params, searchParams }: PageProps<
     s.schema("evidencia").from("alerta").select("id, titulo, modulo").eq("proyecto_id", p.id).eq("estado", "abierta").order("detectada_en", { ascending: false }).limit(60),
     s.schema("gestion").from("fuente").select("id, nombre, entidad").eq("proyecto_id", p.id).in("entidad", ["demanda", "carga"]).order("nombre"),
     s.schema("core").from("perfil").select("id, nombre").eq("tipo", "equipo").eq("activo", true).order("nombre"),
+    s.schema("org").from("escenario").select("id, codigo, nombre").eq("proyecto_id", p.id).eq("rama", false).neq("estado", "descartado").order("numero"),
     s.schema("org").from("decision_pendiente").select("id", { count: "exact", head: true }).eq("proyecto_id", p.id).eq("estado", "abierta"),
     mascaraDe(p),
   ]);
@@ -63,6 +64,7 @@ export default async function EditorInforme({ params, searchParams }: PageProps<
     if (!tablas.has(k)) tablas.set(k, await resolverVista(s, p.id, p.config, String(b.contenido.vista ?? ""), (b.contenido.parametros ?? {}) as Record<string, string>));
   }
   const opcionesDato = VISTAS.flatMap((v) => v.parametro === "ninguno" ? [{ valor: v.clave, label: `${v.modulo} · ${v.nombre}` }]
+    : v.parametro === "escenario" ? [{ valor: `${v.clave}|actual`, label: `${v.modulo} · Estructura actual` }, ...(escs ?? []).map((x) => ({ valor: `${v.clave}|${x.id}`, label: `${v.modulo} · ${x.codigo} · ${x.nombre}`.slice(0, 140) }))]
     : v.parametro === "alerta" ? (als ?? []).map((a) => ({ valor: `${v.clave}|${a.id}`, label: `Alerta · ${a.titulo}`.slice(0, 140) }))
     : (fs ?? []).filter((f) => f.entidad === (v.parametro === "fuente_demanda" ? "demanda" : v.parametro === "fuente_carga" ? "carga" : "cartera")).map((f) => ({ valor: `${v.clave}|${f.id}`, label: `${v.modulo} · ${v.nombre} · ${f.nombre}` })));
   const textos = B.filter((b) => b.tipo === "texto");

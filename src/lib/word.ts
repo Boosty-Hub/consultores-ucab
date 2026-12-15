@@ -1,8 +1,8 @@
 import {
   AlignmentType, BorderStyle, Document, Footer, Header, HeadingLevel, LevelFormat, Packer, PageBreak, PageNumber,
-  Paragraph, ShadingType, Table, TableCell, TableRow, TextRun, WidthType,
+  ImageRun, Paragraph, ShadingType, Table, TableCell, TableRow, TextRun, WidthType,
 } from "docx";
-import type { BloqueR, EntregableR, TablaDato } from "@/lib/informe-campos";
+import { svgSeguro, type BloqueR, type EntregableR, type TablaDato } from "@/lib/informe-campos";
 import { CONSOLIDADO, ESTADOS_NOTA, ESTADOS_VALIDACION, HISTORIA, VEREDICTOS, type RondaDatos } from "@/lib/validacion-campos";
 
 /**
@@ -50,8 +50,29 @@ function md(texto: string): Paragraph[] {
 const numero = (v: string | number) => typeof v === "number" ? v.toLocaleString("es-VE", { maximumFractionDigits: 2 }) : v;
 const borde = { style: BorderStyle.SINGLE, size: 4, color: "D1D5DB" };
 
-function tabla(t: TablaDato): (Paragraph | Table)[] {
+/** PNG de respaldo de cada organigrama (Word moderno pinta el SVG; el PNG es para visores que no lo leen). */
+type Imagenes = Map<string, Buffer>;
+async function imagenesDe(doc: EntregableR): Promise<Imagenes> {
+  const m: Imagenes = new Map();
+  const svgs = doc.secciones.flatMap((s) => s.bloques).flatMap((b) => (b.tipo === "dato" && b.tabla.dibujo && svgSeguro(b.tabla.dibujo.svg) ? [b.tabla.dibujo.svg] : []));
+  if (!svgs.length) return m;
+  try {
+    const sharp = (await import("sharp")).default;
+    for (const s of svgs) if (!m.has(s)) m.set(s, await sharp(Buffer.from(s), { density: 144 }).png().toBuffer());
+  } catch (e) { console.error("organigrama a PNG", e); }
+  return m;
+}
+const ANCHO_UTIL_PX = 624; // 6,5 pulgadas a 96 ppp (carta con márgenes de 1 pulgada)
+
+function tabla(t: TablaDato, imgs: Imagenes): (Paragraph | Table)[] {
   const out: (Paragraph | Table)[] = [new Paragraph({ spacing: { before: 120, after: 60 }, children: [new TextRun({ text: t.titulo, bold: true })] })];
+  const svg = t.dibujo ? svgSeguro(t.dibujo.svg) : null;
+  const png = svg ? imgs.get(svg) : undefined;
+  if (svg && png) {
+    const [, w, h] = svg.match(/width="([\d.]+)" height="([\d.]+)"/)!.map(Number);
+    const k = Math.min(1, ANCHO_UTIL_PX / w);
+    out.push(new Paragraph({ spacing: { after: 120 }, children: [new ImageRun({ type: "svg", data: Buffer.from(svg), fallback: { type: "png", data: png }, transformation: { width: Math.round(w * k), height: Math.round(h * k) }, altText: { name: t.titulo, title: t.titulo, description: t.titulo } })] }));
+  }
   if (t.columnas.length) {
     const celda = (v: string | number, j: number, cabeza: boolean) => new TableCell({
       shading: cabeza ? { type: ShadingType.CLEAR, color: "auto", fill: "F3F4F6" } : undefined,
@@ -71,7 +92,7 @@ function tabla(t: TablaDato): (Paragraph | Table)[] {
   return out;
 }
 
-function bloque(b: BloqueR): (Paragraph | Table)[] {
+function bloque(b: BloqueR, imgs: Imagenes): (Paragraph | Table)[] {
   if (b.tipo === "nota_interna") return [];
   if (b.tipo === "texto") return [
     ...md(b.md),
@@ -84,7 +105,7 @@ function bloque(b: BloqueR): (Paragraph | Table)[] {
     ...b.citas.map((c) => new Paragraph({ indent: { left: 400 }, spacing: { after: 80 }, children: [new TextRun({ text: `«${c.texto}» `, italics: true, color: "374151" }), new TextRun({ text: `(${c.fuente})`, color: GRIS, size: 18 })] })),
     ...(b.sensible ? [new Paragraph({ children: [new TextRun({ text: "Hallazgo sensible: se presenta sin citas textuales.", size: 16, color: GRIS })] })] : []),
   ];
-  return tabla(b.tabla);
+  return tabla(b.tabla, imgs);
 }
 
 type Hijo = Paragraph | Table;
@@ -100,13 +121,13 @@ function portadaDe(titulo: string, sub: (string | null | undefined)[], aviso?: s
 }
 
 /** Índice y secciones del documento (sin portada). */
-function cuerpoDe(doc: DocVersion): Hijo[] {
+function cuerpoDe(doc: DocVersion, imgs: Imagenes): Hijo[] {
   return [
     new Paragraph({ heading: HeadingLevel.HEADING_1, children: [new TextRun("Contenido")] }),
     ...doc.secciones.map((s) => new Paragraph({ children: [new TextRun(`${s.codigo}. ${s.titulo}`)] })),
     ...doc.secciones.flatMap((s) => [
       new Paragraph({ heading: HeadingLevel.HEADING_1, pageBreakBefore: true, children: [new TextRun(`${s.codigo}. ${s.titulo}`)] }),
-      ...(s.bloques.length ? s.bloques.flatMap(bloque) : [new Paragraph({ children: [new TextRun({ text: "Sección sin contenido.", color: GRIS })] })]),
+      ...(s.bloques.length ? s.bloques.flatMap((b) => bloque(b, imgs)) : [new Paragraph({ children: [new TextRun({ text: "Sección sin contenido.", color: GRIS })] })]),
     ]),
     ...(doc.hash ? [new Paragraph({ spacing: { before: 480 }, children: [new TextRun({ text: `Huella de la versión (SHA-256): ${doc.hash}`, size: 14, color: GRIS })] })] : []),
   ];
@@ -139,7 +160,7 @@ async function empaquetar(titulo: string, hijos: Hijo[], o: OpcionesWord): Promi
 
 export async function documentoWord(doc: DocVersion, o: OpcionesWord): Promise<Buffer> {
   const fecha = doc.congelado_en ? FECHA.format(new Date(doc.congelado_en)) : null;
-  return empaquetar(doc.titulo, [...portadaDe(doc.titulo, [doc.cliente, [doc.codigo, doc.etiqueta].filter(Boolean).join(" · "), fecha], o.aviso), ...cuerpoDe(doc)], o);
+  return empaquetar(doc.titulo, [...portadaDe(doc.titulo, [doc.cliente, [doc.codigo, doc.etiqueta].filter(Boolean).join(" · "), fecha], o.aviso), ...cuerpoDe(doc, await imagenesDe(doc))], o);
 }
 
 const p = (text: string, extra: { bold?: boolean; size?: number; color?: string } = {}) => new Paragraph({ spacing: { after: 80 }, children: [new TextRun({ text, ...extra })] });
@@ -197,7 +218,7 @@ export async function actaWord(d: RondaDatos, conDocumento: boolean, o: Opciones
   return empaquetar(titulo, [
     ...portadaDe(conDocumento ? "Paquete para Presidencia" : "Acta de validación", [d.entregable.titulo, d.proyecto.cliente, `${d.entregable.codigo} · ${vf.etiqueta}`]),
     ...acta,
-    ...(conDocumento ? [new Paragraph({ children: [new PageBreak()] }), ...cuerpoDe(doc)] : []),
+    ...(conDocumento ? [new Paragraph({ children: [new PageBreak()] }), ...cuerpoDe(doc, await imagenesDe(doc))] : []),
   ], o);
 }
 

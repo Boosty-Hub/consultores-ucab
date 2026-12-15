@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { BloqueR, EntregableR, TablaDato } from "@/lib/informe-campos";
+import { svgSeguro, type BloqueR, type EntregableR, type TablaDato } from "@/lib/informe-campos";
 
 /**
  * Texto con formato mínimo, sin HTML: párrafos separados por línea en blanco, listas con «- », **negritas** y *cursivas*.
@@ -34,6 +34,9 @@ export function TablaInforme({ t }: { t: TablaDato }) {
   return (
     <figure className="informe-dato flex flex-col gap-1">
       <figcaption className="text-sm font-semibold">{t.titulo}</figcaption>
+      {t.dibujo && svgSeguro(t.dibujo.svg) && (
+        <div className="informe-organigrama overflow-x-auto rounded-md border border-line bg-white [&>svg]:h-auto [&>svg]:max-w-full" dangerouslySetInnerHTML={{ __html: svgSeguro(t.dibujo.svg)! }} />
+      )}
       {t.columnas.length > 0 && (
         <div className="overflow-x-auto">
           <table className={`w-full text-sm ${t.columnas.length > 3 ? "min-w-[34rem]" : ""}`}>

@@ -63,7 +63,7 @@ function textos(doc: EntregableR): Texto[] {
       }
       if (b.tipo === "dato") {
         const t = b.tabla;
-        out.push({ seccion: sec, donde: `${d} (tabla «${t.titulo}»)`, texto: [t.titulo, ...t.columnas, t.nota ?? "", ...t.filas.flat().filter((v) => typeof v === "string")].join("\n") });
+        out.push({ seccion: sec, donde: `${d} (tabla «${t.titulo}»)`, texto: [t.titulo, ...t.columnas, t.nota ?? "", ...t.filas.flat().filter((v) => typeof v === "string"), ...(t.dibujo?.cajas.flatMap((c) => c.lineas) ?? [])].join("\n") });
       }
     });
   }

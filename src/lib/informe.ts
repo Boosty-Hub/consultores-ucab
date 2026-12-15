@@ -6,6 +6,7 @@ import { ENTIDADES } from "@/lib/registros-campos";
 import { calcularMedida, faltantes, limiteAntiguedad, personasRequeridas } from "@/lib/registros-calculo";
 import { configReglas, obligatoriosIndicador } from "@/lib/reglas";
 import { NIVELES } from "@/lib/datos";
+import { organigramaInforme } from "@/lib/organigrama-informe";
 import { VISTA, type BloqueR, type EntregableR, type EstadoSeccion, type SeccionR, type TablaDato } from "@/lib/informe-campos";
 
 /** Resuelve los datos vivos de los bloques y arma el entregable (vista previa y versión congelada). */
@@ -46,6 +47,8 @@ async function resolverVistaBase(s: SupabaseClient, pid: string, config: Record<
   const v = VISTA.get(vista);
   if (!v) return { titulo: "Dato desconocido", columnas: [], filas: [], nota: `La vista «${vista}» ya no existe.` };
   switch (vista) {
+    case "organigrama":
+      return organigramaInforme(pid, config, parametros.escenario || "actual", v.nombre);
     case "unidades_por_tipo": {
       const [us, { data: cat }] = await Promise.all([nombresUnidad(s, pid), s.schema("core").from("catalogo_proyecto").select("clave, nombre").eq("proyecto_id", pid).eq("tipo", "tipo_unidad")]);
       const nombre = new Map((cat ?? []).map((c) => [c.clave as string, c.nombre as string]));

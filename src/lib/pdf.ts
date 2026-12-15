@@ -1,5 +1,6 @@
 import { PDFDocument, StandardFonts, degrees, rgb, type PDFFont, type PDFPage } from "pdf-lib";
-import type { BloqueR, TablaDato } from "@/lib/informe-campos";
+import type { BloqueR, Dibujo, TablaDato } from "@/lib/informe-campos";
+import { CAJA } from "@/lib/organigrama";
 import { CONSOLIDADO, ESTADOS_NOTA, ESTADOS_VALIDACION, HISTORIA, VEREDICTOS, type RondaDatos } from "@/lib/validacion-campos";
 import type { DocVersion } from "@/lib/word";
 
@@ -185,8 +186,61 @@ function md(l: Lienzo, texto: string, e: Estilo = {}) {
   }
 }
 
+const hex = (h: string) => rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255);
+
+/** Escala para que el organigrama quepa a lo ancho y en una página (con su título y su leyenda). */
+function escalaOrganigrama(d: Dibujo, alto = ALTO - ARRIBA - ABAJO - 60) {
+  const k = Math.min(1, UTIL / Math.max(d.w, 1), alto / Math.max(d.h + 10, 1));
+  return { k, h: (d.h + 10) * k };
+}
+
+/** Organigrama con texto real: cajas, conectores y marcas a la escala que quepa en el ancho (y en una página). */
+function organigrama(l: Lienzo, d: Dibujo, alto?: number) {
+  const { w: W, h: H } = CAJA;
+  const { k, h } = escalaOrganigrama(d, alto);
+  let x = IZQ;
+  for (const it of d.leyenda) {
+    const t = limpio(it.nombre), tw = l.f.r.widthOfTextAtSize(t, 7.5) + 18;
+    if (x + tw > ANCHO - DER) { x = IZQ; l.espacio(11); l.asegurar(14); }
+    l.page.drawRectangle({ x, y: l.y - 8, width: 7, height: 7, color: hex(it.color) });
+    l.page.drawText(t, { x: x + 10, y: l.y - 7.5, size: 7.5, font: l.f.r, color: GRIS });
+    x += tw;
+  }
+  l.espacio(16);
+  l.asegurar(h);
+  const x0 = IZQ + (UTIL - d.w * k) / 2, y0 = l.y - 8 * k;
+  const X = (v: number) => x0 + v * k, Y = (v: number) => y0 - v * k;
+  if (d.trazos) l.page.drawSvgPath(d.trazos, { x: x0, y: y0, scale: k, borderColor: rgb(0.6, 0.66, 0.72), borderWidth: 1.2 });
+  for (const c of d.cajas) {
+    l.page.drawRectangle({ x: X(c.x), y: Y(c.y + H), width: W * k, height: H * k, color: rgb(1, 1, 1), borderColor: c.marca ? hex(c.marca.color) : rgb(0.85, 0.88, 0.91), borderWidth: c.marca ? 1.4 : 0.6 });
+    l.page.drawRectangle({ x: X(c.x), y: Y(c.y + H - 6), width: 4 * k, height: (H - 12) * k, color: hex(c.color) });
+    l.page.drawText(limpio(c.tipo), { x: X(c.x + 12), y: Y(c.y + 15), size: 9.5 * k, font: l.f.r, color: GRIS });
+    c.lineas.forEach((t, i) => l.page.drawText(limpio(t), { x: X(c.x + 12), y: Y(c.y + 30 + i * 13), size: 11 * k, font: l.f.b, color: NEGRO }));
+    if (c.marca) {
+      const t = limpio(c.marca.etiqueta), aw = l.f.b.widthOfTextAtSize(t, 9) + 10;
+      l.page.drawRectangle({ x: X(c.x + W - aw - 6), y: Y(c.y + 7), width: aw * k, height: 15 * k, color: hex(c.marca.color) });
+      l.page.drawText(t, { x: X(c.x + W - aw - 1), y: Y(c.y + 3), size: 9 * k, font: l.f.b, color: c.marca.texto ? hex(c.marca.texto) : rgb(1, 1, 1) });
+    }
+    if (c.hijos > 0 && !c.abierta) {
+      const t = `+${c.hijos}`, tw = l.f.r.widthOfTextAtSize(t, 10) + 12;
+      l.page.drawRectangle({ x: X(c.x + W / 2 - tw / 2), y: Y(c.y + H + 8), width: tw * k, height: 16 * k, color: rgb(1, 1, 1), borderColor: rgb(0.6, 0.66, 0.72), borderWidth: 0.6 });
+      l.page.drawText(t, { x: X(c.x + W / 2 - tw / 2 + 6), y: Y(c.y + H + 4), size: 10 * k, font: l.f.r, color: NEGRO });
+    }
+  }
+  l.espacio(h + 6);
+}
+
 function tablaDato(l: Lienzo, t: TablaDato) {
+  // Título, leyenda y organigrama van juntos. Si en lo que queda de la página cabe casi al mismo tamaño (85 %),
+  // se ajusta a ese espacio; si no, empiezan en la siguiente. Es vectorial: se puede ampliar en pantalla.
+  let alto: number | undefined;
+  if (t.dibujo) {
+    const queda = l.y - ABAJO - 60;
+    if (escalaOrganigrama(t.dibujo).h > queda && queda > 0 && escalaOrganigrama(t.dibujo, queda).k >= escalaOrganigrama(t.dibujo).k * 0.85) alto = queda;
+    else l.asegurar(escalaOrganigrama(t.dibujo).h + 50);
+  }
   l.texto([{ t: t.titulo, b: true }], { size: 10, antes: 4, despues: 4 });
+  if (t.dibujo) organigrama(l, t.dibujo, alto);
   if (t.columnas.length) l.tabla(t.columnas, t.filas);
   if (t.nota) l.texto(t.nota, { size: 8.5, color: GRIS, despues: 8 });
 }

@@ -128,6 +128,7 @@ export async function agregarBloque(form: FormData) {
     if (!v) volver(ruta, "error", "Elige el dato.");
     const parametros: Record<string, string> = {};
     if (v.parametro === "alerta") parametros.alerta = param || texto(form, "alerta");
+    else if (v.parametro === "escenario") parametros.escenario = param || "actual";
     else if (v.parametro !== "ninguno") parametros.fuente = param || "";
     if (v.parametro !== "ninguno" && !Object.values(parametros)[0]) volver(ruta, "error", "Ese dato necesita elegir la fuente.");
     contenido = { vista, parametros };
