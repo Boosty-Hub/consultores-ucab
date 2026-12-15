@@ -10,6 +10,8 @@
   --muted: #5a6878;
   --accent: #1c5d8f;
   --accent-soft: #e3eef7;
+  --serie-1: #257de0;
+  --serie-2: #f47230;
   --ok: #2f8f5b;
   --ok-soft: #e4f3ea;
   --warn: #c68a12;
@@ -30,6 +32,8 @@
     --muted: #9aa9b8;
     --accent: #6faee0;
     --accent-soft: #1b3347;
+    --serie-1: #338ced;
+    --serie-2: #e76624;
     --ok: #5bc48a;
     --ok-soft: #173326;
     --warn: #e6b04a;
