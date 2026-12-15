@@ -9,7 +9,7 @@ const MAX_BYTES = 15 * 1_048_576;
 
 type Doc = { id: string; titulo: string; nombre_archivo: string; archivo_path: string; tamano: number | null };
 
-async function hojasDe(s: SupabaseClient, proyectoId: string, documentoId: string) {
+export async function hojasDe(s: SupabaseClient, proyectoId: string, documentoId: string) {
   const { data: d } = await s.schema("evidencia").from("documento").select("id, titulo, nombre_archivo, archivo_path, tamano").eq("proyecto_id", proyectoId).eq("id", documentoId).maybeSingle();
   const doc = d as Doc | null;
   if (!doc) throw new Error("Documento no encontrado.");

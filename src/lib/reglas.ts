@@ -3,6 +3,8 @@ import { llaveUnidad, normalizar, type Unidad } from "@/lib/unidades";
 import { MEDIDA, formatoValor } from "@/lib/dotacion";
 import { compararFuentes, type ElementoP } from "@/lib/procesos";
 import { llaveComite } from "@/lib/gobierno";
+import { ENTIDADES, type Entidad } from "@/lib/registros-campos";
+import { calcularMedida, faltantes, limiteAntiguedad, personasRequeridas } from "@/lib/registros-calculo";
 
 /**
  * Motor de cruces: reglas genéricas que comparan fuentes y producen alertas con su referencia.
@@ -10,7 +12,8 @@ import { llaveComite } from "@/lib/gobierno";
  * (core.proyecto.config.reglas_cruce = { clave: { activa, umbral } }).
  * Agregar una regla = agregar una entrada aquí; el resto (bandeja, configuración) la toma sola.
  */
-export type Referencia = { tipo: "unidad" | "entrevista" | "pendiente" | "cargo" | "tabla" | "proceso" | "fuente_procesos" | "comite" | "aprobacion"; id: string; etiqueta: string };
+// «registro» y «fuente_registros» llevan en el id la ruta del módulo: «indicadores/<uuid>».
+export type Referencia = { tipo: "unidad" | "entrevista" | "pendiente" | "cargo" | "tabla" | "proceso" | "fuente_procesos" | "comite" | "aprobacion" | "registro" | "fuente_registros"; id: string; etiqueta: string };
 export type Caso = { clave: string; titulo: string; detalle?: string; referencias: Referencia[] };
 type Ctx = { s: SupabaseClient; proyectoId: string; umbral: number; cache: Map<string, unknown> };
 
@@ -134,6 +137,32 @@ async function gobierno(c: Ctx) {
   return c.cache.get("gobierno") as { comites: ComiteR[]; miembros: MiembroR[]; niveles: { id: string; fuente: string; operacion: string; aprobador_texto: string; unidad_id: string | null; comite_id: string | null; cargo_id: string | null; nivel_cargo: string | null; tipo_unidad: string | null; monto_desde: number | null; monto_hasta: number | null; moneda: string | null; condicion: string | null }[] };
 }
 const refComite = (x: ComiteR): Referencia => ({ tipo: "comite", id: x.id, etiqueta: x.nombre });
+type FuenteR = { id: string; entidad: Entidad; nombre: string; parametros: Record<string, number>; totales_control: Record<string, number> };
+type RegistroR = { id: string; fuente_id: string; entidad: Entidad; codigo: string | null; nombre: string; estado: string | null; nivel: string | null; fecha: string | null; cantidad: number; valor: number | null; valor_texto: string | null; unidad_texto: string | null; unidad_id: string | null; proceso_texto: string | null; datos: Record<string, unknown>; calculo: { medida: string; tabla_id: string; hoja?: string | null; agregado: string } | null };
+async function registros(c: Ctx) {
+  if (!c.cache.has("registros")) {
+    const g = c.s.schema("gestion");
+    const { data: fs } = await g.from("fuente").select("id, entidad, nombre, parametros, totales_control").eq("proyecto_id", c.proyectoId);
+    const rs: RegistroR[] = [];
+    if (fs?.length) for (let desde = 0; desde < 50_000; desde += 1000) {
+      const { data } = await g.from("registro").select("id, fuente_id, entidad, codigo, nombre, estado, nivel, fecha, cantidad, valor, valor_texto, unidad_texto, unidad_id, proceso_texto, datos, calculo").eq("proyecto_id", c.proyectoId).order("id").range(desde, desde + 999);
+      rs.push(...((data ?? []) as RegistroR[]).map((r) => ({ ...r, cantidad: Number(r.cantidad), valor: r.valor === null ? null : Number(r.valor) })));
+      if ((data ?? []).length < 1000) break;
+    }
+    const { data: p } = await c.s.schema("core").from("proyecto").select("config").eq("id", c.proyectoId).maybeSingle();
+    c.cache.set("registros", { fuentes: (fs ?? []) as FuenteR[], rs, config: (p?.config ?? {}) as Record<string, unknown> });
+  }
+  return c.cache.get("registros") as { fuentes: FuenteR[]; rs: RegistroR[]; config: Record<string, unknown> };
+}
+const refRegistro = (r: RegistroR): Referencia => ({ tipo: "registro", id: `${ENTIDADES[r.entidad].ruta}/${r.id}`, etiqueta: r.codigo ? `${r.codigo} ${r.nombre}` : r.nombre });
+const refFuenteR = (f: FuenteR): Referencia => ({ tipo: "fuente_registros", id: `${ENTIDADES[f.entidad].ruta}/${f.id}`, etiqueta: f.nombre });
+/** Campos que el proyecto exige a cada indicador (configurables en la pantalla de Indicadores). */
+export function obligatoriosIndicador(config: Record<string, unknown>) {
+  const o = ((config.registros as Record<string, Record<string, unknown>> | undefined)?.indicador?.obligatorios) as string[] | undefined;
+  return Array.isArray(o) ? o : ENTIDADES.indicador.obligatorios ?? [];
+}
+const num = (n: number) => n.toLocaleString("es-VE", { maximumFractionDigits: 2 });
+
 const lista = (xs: string[], n = 10) => `${xs.slice(0, n).join("; ")}${xs.length > n ? `; y ${xs.length - n} más` : ""}`;
 
 
@@ -598,6 +627,174 @@ export const REGLAS: Regla[] = [
         if (problemas.length) casos.push({ clave: k, titulo: `${xs[0].operacion}: rangos de aprobación con huecos o solapes`, detalle: `${problemas.join("; ")}.`, referencias: [{ tipo: "aprobacion", id: normalizar(xs[0].fuente), etiqueta: xs[0].fuente }] });
       }
       return casos;
+    },
+  },
+  {
+    clave: "registros_total_control",
+    modulo: "Gestión",
+    nombre: "Total de un archivo que no cuadra con sus filas",
+    descripcion: "Un archivo de indicadores, cartera, demanda, normativa o carga declara un total (fila «total») distinto de la suma de lo leído. Suele indicar filas de subtotal mal marcadas o filas perdidas.",
+    umbral: { etiqueta: "Diferencia admitida", defecto: 0, min: 0, max: 100, paso: 1 },
+    async evaluar(c) {
+      const { fuentes, rs } = await registros(c);
+      const casos: Caso[] = [];
+      for (const f of fuentes) {
+        const total = f.totales_control?.cantidad;
+        if (typeof total !== "number") continue;
+        const suma = rs.filter((r) => r.fuente_id === f.id).reduce((a, r) => a + r.cantidad, 0);
+        if (Math.abs(suma - total) > c.umbral + 1e-6) casos.push({ clave: f.id, titulo: `«${f.nombre}»: el total declarado (${num(total)}) no cuadra con lo leído (${num(suma)})`, referencias: [refFuenteR(f)] });
+      }
+      return casos;
+    },
+  },
+  {
+    clave: "indicador_incompleto",
+    modulo: "Gestión",
+    nombre: "Indicadores con datos faltantes",
+    descripcion: "Indicadores a los que les falta alguno de los campos que el proyecto exige (por defecto unidad responsable, fórmula, meta y frecuencia). Los faltantes se pueden pedir al cliente desde Indicadores.",
+    async evaluar(c) {
+      const { fuentes, rs, config } = await registros(c);
+      const obl = obligatoriosIndicador(config);
+      const destinos = Object.fromEntries(ENTIDADES.indicador.campos.map((x) => [x.clave, x.destino]));
+      const nombreCampo = new Map(ENTIDADES.indicador.campos.map((x) => [x.clave, x.nombre.toLowerCase()]));
+      const casos: Caso[] = [];
+      for (const f of fuentes.filter((x) => x.entidad === "indicador")) {
+        const malos = rs.filter((r) => r.fuente_id === f.id).map((r) => ({ r, f: faltantes(r, obl, destinos) })).filter((x) => x.f.length);
+        if (!malos.length) continue;
+        const cuenta = new Map<string, number>();
+        for (const m of malos) for (const k of m.f) cuenta.set(k, (cuenta.get(k) ?? 0) + 1);
+        casos.push({
+          clave: f.id, titulo: `«${f.nombre}»: ${malos.length} indicador(es) con datos faltantes`,
+          detalle: `Faltan: ${[...cuenta].map(([k, n]) => `${nombreCampo.get(k) ?? k} (${n})`).join(", ")}.`,
+          referencias: [refFuenteR(f), ...malos.slice(0, 8).map((m) => refRegistro(m.r))],
+        });
+      }
+      return casos;
+    },
+  },
+  {
+    clave: "indicador_vs_calculado",
+    modulo: "Gestión",
+    nombre: "Indicador declarado frente al calculado",
+    descripcion: "Un indicador que el equipo enlazó con una medida de las tablas de dotación (por ejemplo, la rotación) declara un valor distinto del que sale de las tablas. El umbral es la diferencia tolerada en décimas de punto porcentual (o en unidades si no es una tasa).",
+    umbral: { etiqueta: "Diferencia tolerada (décimas)", defecto: 5, min: 0, max: 100, paso: 1 },
+    async evaluar(c) {
+      const [{ rs }, { lecturas, datos }] = await Promise.all([registros(c), dotacion(c)]);
+      const casos: Caso[] = [];
+      for (const r of rs.filter((x) => x.entidad === "indicador" && x.calculo && x.valor !== null)) {
+        const l = lecturas.find((x) => x.id === r.calculo!.tabla_id);
+        if (!l) continue;
+        const calc = calcularMedida(datos.filter((d) => d.importacion_id === l.id && (!r.calculo!.hoja || d.hoja === r.calculo!.hoja)), r.calculo!.medida, r.calculo!.agregado);
+        if (!calc) continue;
+        const tasa = MEDIDA.get(r.calculo!.medida)?.tipo === "tasa";
+        const dif = Math.abs(calc.valor - r.valor!) * (tasa ? 1000 : 10);
+        if (dif > c.umbral + 1e-9) casos.push({
+          clave: r.id, titulo: `${r.nombre}: declara ${r.valor_texto ?? formatoValor(r.calculo!.medida, r.valor!)} y las tablas dan ${formatoValor(r.calculo!.medida, calc.valor)}`,
+          detalle: `Calculado de ${nombreLectura(l)}${r.calculo!.hoja ? `, hoja ${r.calculo!.hoja}` : ""}, ${MEDIDA.get(r.calculo!.medida)?.nombre.toLowerCase() ?? r.calculo!.medida}, ${r.calculo!.agregado === "suma" ? "acumulado" : r.calculo!.agregado} de ${calc.periodos} período(s).`,
+          referencias: [refRegistro(r), refTabla(l)],
+        });
+      }
+      return casos;
+    },
+  },
+  {
+    clave: "norma_codigo_duplicado",
+    modulo: "Gestión",
+    nombre: "Códigos de normativa duplicados",
+    descripcion: "Dos o más documentos de la normativa del cliente tienen el mismo código.",
+    async evaluar(c) {
+      const { rs } = await registros(c);
+      const grupos = new Map<string, RegistroR[]>();
+      for (const r of rs.filter((x) => x.entidad === "norma" && x.codigo)) { const k = normalizar(r.codigo!).replace(/\s+/g, ""); grupos.set(k, [...(grupos.get(k) ?? []), r]); }
+      const dup = [...grupos.values()].filter((xs) => xs.length > 1);
+      if (!dup.length) return [];
+      return [{
+        clave: "total", titulo: `${dup.length} código(s) de normativa repetidos`,
+        detalle: `${lista(dup.map((xs) => `${xs[0].codigo}: ${[...new Set(xs.map((x) => x.nombre))].join(" / ")}`), 15)}.`,
+        referencias: dup.slice(0, 10).map((xs) => refRegistro(xs[0])),
+      }];
+    },
+  },
+  {
+    clave: "norma_antigua",
+    modulo: "Gestión",
+    nombre: "Normativa con muchos años",
+    descripcion: "Documentos de la normativa del cliente publicados hace más de N años (el umbral). Una sola alerta con el total y las unidades con más documentos viejos.",
+    umbral: { etiqueta: "Años", defecto: 5, min: 1, max: 30, paso: 1 },
+    async evaluar(c) {
+      const [{ rs }, us] = await Promise.all([registros(c), unidades(c)]);
+      const normas = rs.filter((x) => x.entidad === "norma");
+      const conFecha = normas.filter((x) => x.fecha);
+      const limite = limiteAntiguedad(c.umbral);
+      const viejas = conFecha.filter((x) => x.fecha! < limite);
+      if (!viejas.length) return [];
+      const nombre = new Map(us.map((u) => [u.id, u.nombre]));
+      const porUnidad = new Map<string, number>();
+      for (const v of viejas) { const k = v.unidad_id ? nombre.get(v.unidad_id) ?? v.unidad_texto ?? "sin unidad" : v.unidad_texto ?? "sin unidad"; porUnidad.set(k, (porUnidad.get(k) ?? 0) + 1); }
+      return [{
+        clave: "total", titulo: `${viejas.length} de ${conFecha.length} documentos de normativa (${Math.round((viejas.length / conFecha.length) * 100)} %) tienen más de ${c.umbral} años`,
+        detalle: `Más antiguos por unidad: ${lista([...porUnidad].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} (${n})`), 8)}.${normas.length > conFecha.length ? ` ${normas.length - conFecha.length} sin fecha.` : ""}`,
+        referencias: viejas.sort((a, b) => a.fecha!.localeCompare(b.fecha!)).slice(0, 6).map(refRegistro),
+      }];
+    },
+  },
+  {
+    clave: "dueno_procesos_sin_norma",
+    modulo: "Gestión",
+    nombre: "Dueños de procesos sin normativa",
+    descripcion: "Unidades que son dueñas de procesos en el mapa que manda y no tienen ningún documento de normativa propio ni de sus dependientes. Solo se evalúa si hay normativa cargada.",
+    async evaluar(c) {
+      const [{ rs }, { fuentes, ps }, us] = await Promise.all([registros(c), procesos(c), unidades(c)]);
+      const normas = rs.filter((x) => x.entidad === "norma");
+      const manda = fuentes.find((f) => f.manda);
+      if (!normas.length || !manda) return [];
+      const padre = new Map(us.map((u) => [u.id, u.padre_id]));
+      const conNorma = new Set<string>();
+      for (const n of normas) { let x: string | null | undefined = n.unidad_id, k = 0; while (x && k++ < 30) { conNorma.add(x); x = padre.get(x); } }
+      const duenos = new Map<string, number>();
+      for (const p of ps.filter((x) => x.fuente_id === manda.id && x.dueno_unidad_id)) duenos.set(p.dueno_unidad_id!, (duenos.get(p.dueno_unidad_id!) ?? 0) + 1);
+      const sin = [...duenos].filter(([u]) => !conNorma.has(u));
+      if (!sin.length) return [];
+      const nombre = new Map(us.map((u) => [u.id, u]));
+      return [{
+        clave: "total", titulo: `${sin.length} dueño(s) de procesos sin normativa`,
+        detalle: `${lista(sin.map(([u, n]) => `${nombre.get(u)?.nombre ?? "?"} (${n} elemento(s) del mapa)`))}.`,
+        referencias: sin.slice(0, 10).flatMap(([u]) => (nombre.get(u) ? [ref(nombre.get(u)!)] : [])),
+      }];
+    },
+  },
+  {
+    clave: "carga_personas",
+    modulo: "Gestión",
+    nombre: "Estudio de carga: personas recomendadas frente a las horas",
+    descripcion: "En un estudio de carga, las personas que recomienda (actuales más adicionales) no cuadran con las que salen de dividir las horas de trabajo entre las horas efectivas por persona (redondeado hacia arriba). El umbral es la diferencia admitida en personas.",
+    umbral: { etiqueta: "Diferencia admitida (personas)", defecto: 0, min: 0, max: 20, paso: 1 },
+    async evaluar(c) {
+      const { fuentes, rs } = await registros(c);
+      const casos: Caso[] = [];
+      for (const f of fuentes.filter((x) => x.entidad === "carga")) {
+        const hm = Number(f.parametros?.horas_mes);
+        if (!(hm > 0)) continue;
+        const malos: string[] = [];
+        for (const r of rs.filter((x) => x.fuente_id === f.id && x.valor !== null)) {
+          const req = Math.ceil(personasRequeridas(r.valor!, hm) - 1e-9);
+          const rec = r.cantidad + Number(r.datos.adicionales ?? 0);
+          if (Math.abs(req - rec) > c.umbral) malos.push(`${r.nombre}${r.unidad_texto ? ` (${r.unidad_texto})` : ""}: ${num(r.valor!)} h/mes piden ${req} y recomienda ${num(rec)}`);
+        }
+        if (malos.length) casos.push({ clave: f.id, titulo: `«${f.nombre}»: ${malos.length} cargo(s) donde la recomendación no cuadra con las horas`, detalle: `Con ${num(hm)} horas efectivas por persona al mes. ${lista(malos, 8)}.`, referencias: [refFuenteR(f)] });
+      }
+      return casos;
+    },
+  },
+  {
+    clave: "referente_sin_fuente",
+    modulo: "Gestión",
+    nombre: "Datos de referentes sin fuente o sin verificar",
+    descripcion: "Datos de organizaciones de referencia que no citan su fuente o siguen por verificar. Un referente contextualiza: no es evidencia de un hallazgo, pero sí debe poder rastrearse.",
+    async evaluar(c) {
+      const { rs } = await registros(c);
+      const malos = rs.filter((x) => x.entidad === "referente" && !/descart/i.test(x.estado ?? "") && (!String(x.datos.fuente ?? "").trim() || !/^verificad/i.test(normalizar(x.estado ?? ""))));
+      return malos.length ? [{ clave: "total", titulo: `${malos.length} dato(s) de referentes sin fuente o sin verificar`, detalle: `${lista(malos.map((r) => `${r.nombre}: ${String(r.datos.dato ?? r.valor_texto ?? "")}`.trim()))}.`, referencias: malos.slice(0, 10).map(refRegistro) }] : [];
     },
   },
 ];

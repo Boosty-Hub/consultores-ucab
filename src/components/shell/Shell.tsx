@@ -46,7 +46,7 @@ export async function Shell({ children, proyecto }: Props) {
     const veEvidencia = rol !== "coordinacion";
     const esPm = rol === "socio_admin" || rol === "pm";
     const hoy = hoyCaracas();
-    const [ents, reqs, hall, pgs, guiones, areas, semana, totalSemanas, fase, entrega, alertas, unidades, cargos, tablas, fuentesProc, comitesN] = await Promise.all([
+    const [ents, reqs, hall, pgs, guiones, areas, semana, totalSemanas, fase, entrega, alertas, unidades, cargos, tablas, fuentesProc, comitesN, gestionF] = await Promise.all([
       s.schema("evidencia").from("entrevista").select("codigo, serie, area, estado").eq("proyecto_id", p.id).order("codigo"),
       s.schema("evidencia").from("requerimiento").select("estado").eq("proyecto_id", p.id),
       veEvidencia ? s.schema("evidencia").from("hallazgo").select("id, codigo, titulo, estado").eq("proyecto_id", p.id).order("numero", { ascending: false }).limit(400) : Promise.resolve({ data: [] as { id: string; codigo: string; titulo: string; estado: string }[] }),
@@ -63,7 +63,9 @@ export async function Shell({ children, proyecto }: Props) {
       s.schema("org").from("importacion_tabla").select("id", { count: "exact", head: true }).eq("proyecto_id", p.id),
       s.schema("procesos").from("fuente").select("id", { count: "exact", head: true }).eq("proyecto_id", p.id),
       s.schema("org").from("comite").select("id", { count: "exact", head: true }).eq("proyecto_id", p.id).neq("estado", "suprimido"),
+      s.schema("gestion").from("fuente").select("entidad, filas").eq("proyecto_id", p.id),
     ]);
+    const filasDe = (...es: string[]) => (gestionF.data ?? []).filter((f) => es.includes(f.entidad)).reduce((a, f) => a + (f.filas ?? 0), 0) || null;
     const E = (ents.data ?? []).filter((e) => e.estado !== "cancelada");
     const porRevisar = E.filter((e) => e.estado === "minuta_borrador").length;
     const R = reqs.data ?? [];
@@ -96,6 +98,13 @@ export async function Shell({ children, proyecto }: Props) {
         { href: `${base}/dotacion`, label: "Dotación", cuenta: tablas.count || null },
         { href: `${base}/gobierno`, label: "Gobierno", cuenta: comitesN.count || null },
       ] },
+      { titulo: "Gestión", items: [
+        { href: `${base}/indicadores`, label: "Indicadores", cuenta: filasDe("indicador") },
+        { href: `${base}/cartera`, label: "Cartera y demanda", cuenta: filasDe("cartera", "demanda") },
+        { href: `${base}/capacidad`, label: "Capacidad", cuenta: filasDe("carga") },
+        { href: `${base}/normativa`, label: "Normativa", cuenta: filasDe("norma") },
+        { href: `${base}/referentes`, label: "Referentes", cuenta: filasDe("referente", "condicionante") },
+      ] },
       { titulo: "Entregables", items: [
         { href: "#", label: "Informe", futuro: "F3" },
         { href: "#", label: "Publicado al cliente", futuro: "F3" },
@@ -104,7 +113,7 @@ export async function Shell({ children, proyecto }: Props) {
     );
 
     paleta.push(
-      ...[["Panorama", ""], ["Calendario", "/calendario"], ["Entrevistas", "/entrevistas"], ...(veEvidencia ? [["Resumen general de entrevistas", "/entrevistas/resumen"]] : []), ["Documentos", "/documentos"], ["Guiones", "/guiones"], ...(veEvidencia ? [["Hallazgos", "/hallazgos"]] : []), ["Preguntas guía", "/preguntas"], ["Áreas 360°", "/areas"], ...(veEvidencia ? [["Alertas de cruce", "/alertas"]] : []), ["Unidades", "/unidades"], ["Cargos", "/cargos"], ["Importar descripciones de cargo", "/cargos/importar"], ["Dotación", "/dotacion"], ["Importar tabla (Excel o CSV)", "/dotacion/importar"], ["Procesos", "/procesos"], ["Importar fuente de procesos", "/procesos/importar"], ["Gobierno y decisiones", "/gobierno"], ["Ficha del proyecto", "/ficha"], ["Catálogos", "/catalogos"]]
+      ...[["Panorama", ""], ["Calendario", "/calendario"], ["Entrevistas", "/entrevistas"], ...(veEvidencia ? [["Resumen general de entrevistas", "/entrevistas/resumen"]] : []), ["Documentos", "/documentos"], ["Guiones", "/guiones"], ...(veEvidencia ? [["Hallazgos", "/hallazgos"]] : []), ["Preguntas guía", "/preguntas"], ["Áreas 360°", "/areas"], ...(veEvidencia ? [["Alertas de cruce", "/alertas"]] : []), ["Unidades", "/unidades"], ["Cargos", "/cargos"], ["Importar descripciones de cargo", "/cargos/importar"], ["Dotación", "/dotacion"], ["Importar tabla (Excel o CSV)", "/dotacion/importar"], ["Procesos", "/procesos"], ["Importar fuente de procesos", "/procesos/importar"], ["Gobierno y decisiones", "/gobierno"], ["Indicadores", "/indicadores"], ["Cartera y demanda", "/cartera"], ["Capacidad (estudios de carga)", "/capacidad"], ["Normativa del cliente", "/normativa"], ["Referentes y marco normativo", "/referentes"], ["Importar indicadores", "/registros/importar?entidad=indicador"], ["Importar cartera de proyectos", "/registros/importar?entidad=cartera"], ["Importar demanda", "/registros/importar?entidad=demanda"], ["Importar normativa", "/registros/importar?entidad=norma"], ["Importar estudio de carga", "/registros/importar?entidad=carga"], ["Ficha del proyecto", "/ficha"], ["Catálogos", "/catalogos"]]
         .map(([l, r]) => ({ grupo: "Ir a", label: `${l} · ${p.codigo}`, href: `${base}${r}` })),
       { grupo: "Acciones", label: "Nueva entrevista", href: `${base}/entrevistas?nuevo=1` },
       ...(veEvidencia ? [{ grupo: "Acciones", label: "Registrar hallazgo", href: `${base}/hallazgos?nuevo=1` }] : []),

@@ -41,7 +41,7 @@ export default async function Alertas({ params, searchParams }: PageProps<"/p/[c
   const base = `/p/${p.codigo}`;
   const ruta = `${base}/alertas${estado !== "abierta" ? `?estado=${estado}` : ""}`;
   const enlace = (r: Referencia) =>
-    r.tipo === "unidad" ? `${base}/unidades/${r.id}` : r.tipo === "entrevista" ? `${base}/entrevistas/${r.id}` : r.tipo === "cargo" ? `${base}/cargos/${r.id}` : r.tipo === "tabla" ? `${base}/dotacion#t-${r.id}` : r.tipo === "proceso" ? `${base}/procesos?ver=${r.id}` : r.tipo === "fuente_procesos" ? `${base}/procesos#f-${r.id}` : r.tipo === "comite" ? `${base}/gobierno#c-${r.id}` : r.tipo === "aprobacion" ? `${base}/gobierno#aprobaciones` : `${base}/unidades#pendientes`;
+    r.tipo === "unidad" ? `${base}/unidades/${r.id}` : r.tipo === "entrevista" ? `${base}/entrevistas/${r.id}` : r.tipo === "cargo" ? `${base}/cargos/${r.id}` : r.tipo === "tabla" ? `${base}/dotacion#t-${r.id}` : r.tipo === "proceso" ? `${base}/procesos?ver=${r.id}` : r.tipo === "fuente_procesos" ? `${base}/procesos#f-${r.id}` : r.tipo === "comite" ? `${base}/gobierno#c-${r.id}` : r.tipo === "aprobacion" ? `${base}/gobierno#aprobaciones` : r.tipo === "registro" ? `${base}/${r.id.replace("/", "#r-")}` : r.tipo === "fuente_registros" ? `${base}/${r.id.replace("/", "#f-")}` : `${base}/unidades#pendientes`;
 
   return (
     <>
@@ -91,7 +91,7 @@ export default async function Alertas({ params, searchParams }: PageProps<"/p/[c
                     {!!a.referencias?.length && (
                       <div className="flex flex-wrap gap-1.5">
                         {a.referencias.map((r, i) => (
-                          <Link key={`${r.id}-${i}`} href={enlace(r)} className="chip bg-surface-2 text-fg hover:text-accent">{r.etiqueta}</Link>
+                          <Link key={`${r.id}-${i}`} href={enlace(r)} className="chip block max-w-full truncate bg-surface-2 text-fg hover:text-accent" title={r.etiqueta}>{r.etiqueta}</Link>
                         ))}
                       </div>
                     )}

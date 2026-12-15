@@ -100,7 +100,8 @@ export async function leerXlsx(buf: Buffer): Promise<Hoja[]> {
           const n = Number(v);
           valor = Number.isNaN(n) ? xmlTexto(v) : estiloFecha[Number(at.s ?? 0)] ? fechaDeSerie(n) : n;
         }
-        if (typeof valor === "string") { valor = valor.replace(/\s+/g, " ").trim(); if (!valor) valor = null; }
+        // Los saltos de línea se conservan (una celda con varias unidades, una por línea); el resto del espacio se colapsa.
+        if (typeof valor === "string") { valor = valor.replace(/[^\S\n]+/g, " ").replace(/ *\n[\s]*/g, "\n").trim(); if (!valor) valor = null; }
         fila[i] = valor;
       }
       filas[r] = Array.from(fila, (x) => x ?? null);
