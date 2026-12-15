@@ -37,10 +37,12 @@ export const VISTAS: { clave: string; nombre: string; modulo: string; parametro:
 export const VISTA = new Map(VISTAS.map((v) => [v.clave, v]));
 
 /** Tabla resuelta de un dato vivo (lo que se muestra y lo que se congela). */
-export type TablaDato = { titulo: string; columnas: string[]; filas: (string | number)[][]; nota?: string };
+/** `dotacion`: índices de las columnas que cuentan personas (la guardia de publicación les aplica el umbral). */
+export type TablaDato = { titulo: string; columnas: string[]; filas: (string | number)[][]; nota?: string; dotacion?: number[] };
 
 /** Contenido resuelto de un entregable (vista previa y versión congelada usan la misma forma). */
-export type CitaR = { fuente: string; texto: string };
+/** `fuente` es la referencia interna (código y minuto); `cliente` es la atribución que ve el cliente, según la regla del proyecto. */
+export type CitaR = { fuente: string; texto: string; cliente?: string };
 export type BloqueR =
   | { tipo: "texto"; md: string; hallazgos: { codigo: string; titulo: string }[] }
   | { tipo: "hallazgo"; codigo: string; titulo: string; enunciado: string; dimension: string; citas: CitaR[]; sensible: boolean }

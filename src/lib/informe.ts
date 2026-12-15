@@ -5,6 +5,7 @@ import type { Mascara } from "@/lib/nombres";
 import { ENTIDADES } from "@/lib/registros-campos";
 import { calcularMedida, faltantes, limiteAntiguedad, personasRequeridas } from "@/lib/registros-calculo";
 import { configReglas, obligatoriosIndicador } from "@/lib/reglas";
+import { NIVELES } from "@/lib/datos";
 import { VISTA, type BloqueR, type EntregableR, type EstadoSeccion, type SeccionR, type TablaDato } from "@/lib/informe-campos";
 
 /** Resuelve los datos vivos de los bloques y arma el entregable (vista previa y versión congelada). */
@@ -144,6 +145,7 @@ async function resolverVistaBase(s: SupabaseClient, pid: string, config: Record<
       return {
         titulo: `${v.nombre} · ${f?.nombre ?? ""}`, columnas: ["Unidad", "Cargo", "Horas al mes", "Piden las horas", "Actuales", "Recomienda"],
         filas: rs.map((r) => [r.unidad_id ? us.get(r.unidad_id)?.nombre ?? r.unidad_texto ?? "—" : r.unidad_texto ?? "—", r.nombre, r.valor === null ? "—" : num(r.valor), r.valor !== null && hm ? Math.ceil(personasRequeridas(r.valor, hm) - 1e-9) : "—", r.cantidad, r.cantidad + Number(r.datos.adicionales ?? 0)]),
+        dotacion: [3, 4, 5],
         nota: hm ? `Con ${num(hm)} horas efectivas por persona al mes; las personas que piden las horas se redondean hacia arriba.` : "El estudio no tiene horas efectivas por persona.",
       };
     }
@@ -180,10 +182,17 @@ export async function armarEntregable(s: SupabaseClient, p: { id: string; codigo
   const idsEnt = [...new Set((fs ?? []).map((f) => f.entrevista_id).filter(Boolean))] as string[];
   const idsDoc = [...new Set((fs ?? []).map((f) => f.documento_id).filter(Boolean))] as string[];
   const [{ data: ents }, { data: docs }] = await Promise.all([
-    idsEnt.length ? ev.from("entrevista").select("id, codigo").in("id", idsEnt) : Promise.resolve({ data: [] }),
+    idsEnt.length ? ev.from("entrevista").select("id, codigo, nivel, area").in("id", idsEnt) : Promise.resolve({ data: [] }),
     idsDoc.length ? ev.from("documento").select("id, titulo").in("id", idsDoc) : Promise.resolve({ data: [] }),
   ]);
   const codEnt = new Map((ents ?? []).map((x) => [x.id as string, x.codigo as string]));
+  // Lo que ve el cliente nunca lleva código ni minuto: la cita se atribuye según la regla del proyecto.
+  const atribucion = String(p.config.atribucion_citas ?? "codigo");
+  const atribEnt = new Map((ents ?? []).map((x) => {
+    const nivel = x.nivel ? NIVELES[x.nivel as string] ?? String(x.nivel).replace(/_/g, " ") : null;
+    const r = atribucion === "nivel" && nivel ? nivel : atribucion === "area" && x.area ? String(x.area) : "Persona entrevistada";
+    return [x.id as string, r];
+  }));
   const titDoc = new Map((docs ?? []).map((x) => [x.id as string, x.titulo as string]));
   // Solo los hallazgos validados llegan al informe; los demás se ignoran (la regla avisa).
   const H = new Map(((hs ?? []) as { id: string; codigo: string; titulo: string; enunciado: string; dimension: string; estado: string; sensible: boolean }[]).filter((h) => h.estado === "validado").map((h) => [h.id, h]));
@@ -201,6 +210,7 @@ export async function armarEntregable(s: SupabaseClient, p: { id: string; codigo
         const citas = h.sensible ? [] : (fs ?? []).filter((f) => f.hallazgo_id === h.id).map((f) => ({
           fuente: f.tipo === "entrevista" ? `${codEnt.get(f.entrevista_id!) ?? "Entrevista"}${f.t_inicio_s !== null ? ` · ${mmss(f.t_inicio_s)}` : ""}` : `${titDoc.get(f.documento_id!) ?? "Documento"}${f.pagina ? ` · p. ${f.pagina}` : f.ubicacion ? ` · ${f.ubicacion}` : ""}`,
           texto: mascara(f.cita_textual),
+          cliente: f.tipo === "entrevista" ? atribEnt.get(f.entrevista_id!) ?? "Persona entrevistada" : `${titDoc.get(f.documento_id!) ?? "Documento"}${f.pagina ? ` · p. ${f.pagina}` : ""}`,
         }));
         out.push({ tipo: "hallazgo", codigo: h.codigo, titulo: mascara(h.titulo), enunciado: mascara(h.enunciado), dimension: h.dimension, citas, sensible: h.sensible });
       } else if (b.tipo === "dato") {

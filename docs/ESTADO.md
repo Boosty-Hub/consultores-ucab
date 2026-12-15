@@ -33,7 +33,7 @@ La plataforma gestiona proyectos de consultoría organizacional de Consultores U
 | **Rediseño (R1–R4)** | Hecho | Menú lateral por etapas con contadores, búsqueda Ctrl/⌘ K, filtros globales de área y dimensión, Panorama con datos y drill-down, paneles laterales, Áreas 360°, Mi semana. Propuesta: `docs/diseno-interfaz.html` |
 | **P0 · Portal: puerta y documentos** | Hecha | Aviso de confidencialidad, inicio del cliente, solicitudes de documentos con subida a cuarentena, «no existe» y entrega física, colaboradores por bloque, revisión y aceptación por UCAB, bitácora |
 | **F2 · Organizativo actual** | **Siguiente** | Escenario actual, importador de estructura y conteo de personal, unidades, cargos patrón, plazas, mapa de procesos actual |
-| P1 · Publicar y descargar | Pendiente | Publicación con guardia y snapshot, visor de entregables, PDF con marca de agua, nota de avance semanal |
+| P1 · Publicar y descargar | En curso | Hecho: guardia de publicación, versión congelada con huella, visor en el portal, Word con pie rastreable y bitácora de descargas (15-dic). Falta: PDF generado con marca de agua, nota de avance semanal, notificaciones |
 | F3 · Informe | Pendiente | Constructor del informe (D7: núcleo antes del 11-ene, Word de respaldo) |
 | P2 · Validar | Pendiente | Rondas del comité, veredictos por sección, acta |
 
@@ -69,6 +69,7 @@ La plataforma gestiona proyectos de consultoría organizacional de Consultores U
 | `20261215010000_b4_gestion.sql` | Esquema `gestion` (expuesto en PostgREST): `fuente` y `registro` para indicadores, cartera, demanda, normativa, estudios de carga, referentes y condicionantes; plantillas tipo `tabla_registros` |
 | `20261215020000_b5_informe_dudas.sql` | `entregables.entregable` (código `<PROY>-ENT-NN`), `seccion`, `bloque` (texto, hallazgo, dato, nota interna; `hallazgo_ids`), `version` (congelada, inmutable, huella sha-256); `org.decision_pendiente` (dudas y decisiones, código `<PROY>-DP-NN`) |
 | `20261215030000_b6_revision_cliente.sql` | `entregables.publicacion` (versión publicada en el portal, con o sin citas) y `entregables.observacion` (el comité valida u observa por sección; el equipo responde); funciones `portal.mis_entregables`, `portal.entregable_publicado`, `portal.observar` |
+| `20261215050000_b7_guardia_word.sql` | Guardia y Word: `publicacion.guardia` y `permite_docx`, `entregables.para_cliente()` (sin notas internas; citas atribuidas por la regla del proyecto, nunca con código ni minuto), `publicacion_validada()`, bitácora `entregables.descarga`, `portal.descargar_docx()` |
 | `20261215040000_d11_agenda_portal.sql` | `portal.agenda()`: la enlace ve fecha, duración, área y estado de las entrevistas (sin código, nivel, consultores ni contenido) |
 
 Se aplican por la Management API (`POST /v1/projects/{ref}/database/query`) con el token de `.env.local`. PostgREST expone: `core, evidencia, ia, auditoria, portal, entregables`.
@@ -85,7 +86,7 @@ Se aplican por la Management API (`POST /v1/projects/{ref}/database/query`) con 
 | D6 | ¿El veredicto del comité es oficial? | Sí |
 | D7 | Constructor del informe | Núcleo antes del 11-ene, con Word de respaldo |
 | D8 | Acceso al portal | Solo enlace al correo, solo para correos registrados, envío por Resend |
-| D9 | Descarga en Word | B: solo enlace y comité, solo validados, activable por publicación |
+| D9 | Descarga en Word | B: solo enlace y comité, solo validados, activable por publicación (implementado el 15-dic: «validada» = el comité validó todas las secciones y no quedan observaciones abiertas) |
 | D10 | Presidencia | B: lectora de lo validado y sus actas |
 | D11 | Agenda de entrevistas en el portal | B: la enlace ve fecha, área y estado, sin contenido (implementado el 14-dic: `/portal/[codigo]/agenda`, función `portal.agenda`; se apaga con `config.portal_entrevistas = false`) |
 | D12 | Dominio | B: dominio propio; se publica en Netlify |
@@ -153,6 +154,21 @@ Se aplican por la Management API (`POST /v1/projects/{ref}/database/query`) con 
 - El equipo responde cada observación (atendida o no procede) en la misma página de la versión; el cliente ve la respuesta. Las observaciones abiertas avisan en el Panorama, en Mi semana (PM) y en el menú.
 - Probado con usuarios temporales comité y lector (borrados): el lector no puede observar ni por la API, el cliente no ve notas internas ni lee tablas.
 
+## Guardia de publicación y Word (15-dic-2026)
+
+- **Guardia** (`src/lib/guardia.ts`): al abrir una versión congelada el PM ve qué impediría publicarla, sin citas y con citas. Revisa lo que vería el cliente (`paraCliente`, mismo criterio que `entregables.para_cliente()` en la base).
+  - **Bloquea**: códigos de entrevista (`XXX-E00`), marcas de tiempo (`hh:mm:ss`, `[mm:ss]`, `· mm:ss`), ids internos y rutas de evidencia; vocabulario vetado del proyecto (sin tildes ni mayúsculas, con plurales); correos, cédulas y teléfonos; nombres del diccionario del proyecto; columnas de dotación con menos de `config.umbral_dotacion` personas (por defecto 5; las vistas marcan sus columnas con `dotacion`); notas internas; secciones que no estaban «validadas» por el equipo al congelar.
+  - **Confirmar**: nombres del equipo y de los usuarios del cliente (quien publica marca la casilla).
+  - **Aviso**: secciones vacías, tablas sin datos, hallazgos sensibles, publicación con citas.
+  - El servidor repite la revisión al publicar (el botón deshabilitado no basta) y guarda el resultado en `publicacion.guardia`.
+  - Juego de prueba: 15 textos sucios bloqueados de 15 y un texto limpio de control sin fallas.
+- **Citas al cliente**: nunca con código ni minuto. Se atribuyen según `config.atribucion_citas` (nivel del cargo, área o «Persona entrevistada»; la opción «código» sale como «Persona entrevistada»). Las versiones congeladas guardan esa atribución en `cita.cliente`.
+- **Word** (`src/lib/word.ts`, librería `docx`): portada, índice, secciones, hallazgos con citas, tablas, huella. Cada descarga se registra en `entregables.descarga` y su id va en el pie («Descargado por … el … · ID n»).
+  - El equipo lo baja desde la versión («Descargar Word», marcado «Uso interno» y «Borrador para validación» si el comité no validó todo).
+  - La enlace y el comité lo bajan desde el portal solo si el PM lo activa y el comité validó todas las secciones (D9); el lector no, ni por la API.
+  - La plantilla es neutra hasta que UCAB entregue la oficial (logo, tipografía, colores): se cambia en `documentoWord()`.
+- Pendiente de P1: PDF generado con marca de agua diagonal (hoy el PDF sale de la impresión del navegador), nota de avance y notificaciones.
+
 ## Datos de prueba
 
 Borrados el 14-dic-2026 (proyectos PRB y TST, sus clientes y los usuarios `prueba.*`). Para volver a probar reglas con `.prueba/` hay que crear usuarios temporales y borrarlos al terminar.
@@ -162,7 +178,7 @@ Borrados el 14-dic-2026 (proyectos PRB y TST, sus clientes y los usuarios `prueb
 - Notificaciones (correo y en la app) esperan a Resend.
 - Cobertura de preguntas, extracción de hallazgos y la propuesta de matriz con IA (`matriz`) esperan la API key de Anthropic (secreto `ANTHROPIC_API_KEY` en Supabase; modelo en `MODELO_MATRIZ`, por defecto `claude-opus-5-5`).
 - Procesos: la matriz de CCC está toda en propuesta; la confirma el equipo. Los mapas en PDF se cargan como lista (no hay lector de diagramas).
-- Informe: no hay exportación a Word; el PDF sale de la impresión del navegador. Falta redactar con IA (espera la clave). CCC no tiene todavía usuarios del cliente: para que el comité revise hay que crearlos en Usuarios con el rol «Comité validador».
+- Informe: el PDF sale de la impresión del navegador (sin marca de agua por descarga); el Word usa una plantilla neutra hasta recibir la de UCAB. Falta redactar con IA (espera la clave). CCC no tiene todavía usuarios del cliente: para que el comité revise hay que crearlos en Usuarios con el rol «Comité validador».
 - La vista en teléfono del admin no se probó en un dispositivo real.
 - Rotar el token de Supabase usado en la configuración inicial y la contraseña de Gabriel enviada por Telegram.
 - Cargos: los PDF escaneados (sin texto) no se leen; falta OCR.

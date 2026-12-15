@@ -11,7 +11,7 @@ import { requerirCliente } from "@/lib/sesion";
 import { observarSeccion } from "../../actions";
 
 type Obs = { id: string; seccion: string; tipo: "valida" | "observa"; texto: string | null; autor: string; mia: boolean; creado_en: string; estado: "abierta" | "atendida" | "no_procede"; respuesta: string | null; respondida_en: string | null };
-type Pub = { documento: EntregableR & { etiqueta: string; congelado_en: string; hash: string }; recibe_observaciones: boolean; puedo_observar: boolean; observaciones: Obs[] };
+type Pub = { documento: EntregableR & { etiqueta: string; congelado_en: string; hash: string }; recibe_observaciones: boolean; puedo_observar: boolean; docx?: boolean; observaciones: Obs[] };
 const ESTADO = { abierta: { label: "Enviada al equipo", tono: "warn" }, atendida: { label: "Atendida", tono: "ok" }, no_procede: { label: "No procede", tono: "muted" } } as const;
 
 /** Un entregable publicado: se lee como documento y, si eres del comité, cada sección se valida u observa. */
@@ -31,6 +31,7 @@ export default async function EntregablePortal({ params, searchParams }: PagePro
       <div className="no-imprimir flex flex-wrap items-center gap-2 text-sm">
         <Link href={`/portal/${codigo.toUpperCase()}/informe`} className="text-xs text-muted">← Informe</Link>
         <span className="flex-1" />
+        {d.docx && <a href={`${ruta}/word`} className="btn-ghost py-1 text-xs">Descargar en Word</a>}
         <Imprimir />
       </div>
       {d.puedo_observar && <p className="no-imprimir rounded-md bg-accent-soft p-3 text-sm">{yo.nombre.split(" ")[0]}, al final de cada sección puedes validarla o dejar una observación. El equipo responde cada observación y la respuesta aparece aquí.</p>}

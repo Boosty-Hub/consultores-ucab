@@ -4,7 +4,8 @@ import { supa } from "@/lib/supabase/server";
 import { auditar, mensajeError, texto, volver } from "@/lib/acciones";
 import { rolEnProyecto } from "@/lib/datos";
 import { armarEntregable } from "@/lib/informe";
-import { VISTA } from "@/lib/informe-campos";
+import { VISTA, type EntregableR } from "@/lib/informe-campos";
+import { CONTROLES, contextoGuardia, revisarGuardia } from "@/lib/guardia";
 import { mascaraDe } from "@/lib/nombres";
 
 /** Constructor del informe. La RLS decide quién escribe; validar, publicar y congelar quedan para socio o PM. */
@@ -191,16 +192,24 @@ export async function publicarVersion(form: FormData) {
   if (!(await esPm(pid))) volver(ruta, "error", "Publicar en el portal lo hace un socio o el PM.");
   const s = await supa();
   const e = s.schema("entregables");
-  const { data: v } = await e.from("version").select("id, entregable_id, etiqueta").eq("id", vid).eq("proyecto_id", pid).single();
+  const { data: v } = await e.from("version").select("id, entregable_id, etiqueta, contenido").eq("id", vid).eq("proyecto_id", pid).single();
   if (!v) volver(ruta, "error", "Versión no encontrada.");
+  const conCitas = form.get("con_citas") === "on";
+  // Guardia de publicación: revisa lo que el cliente vería. Lo que bloquea no sale; los nombres del directorio los confirma quien publica.
+  const g = revisarGuardia(v.contenido as EntregableR, conCitas, await contextoGuardia(s, pid));
+  if (g.bloquea) {
+    const tipos = [...new Set(g.fallas.filter((f) => f.nivel === "bloquea").map((f) => CONTROLES[f.control] ?? f.control))];
+    volver(ruta, "error", `La guardia no deja publicar: ${g.bloquea} problema(s) de ${tipos.join(", ").toLowerCase()}. Corrige en el editor y congela otra versión.`);
+  }
+  if (g.confirmar && form.get("confirmo_nombres") !== "on") volver(ruta, "error", "La versión nombra a personas del directorio del proyecto: confirma que pueden salir o corrige el texto.");
   // Una sola versión vigente por entregable en el portal: las anteriores se retiran (lo observado se conserva).
   const { data: otras } = await e.from("version").select("id").eq("entregable_id", v.entregable_id).neq("id", vid);
   if (otras?.length) await e.from("publicacion").update({ retirada_en: new Date().toISOString() }).in("version_id", otras.map((x) => x.id)).is("retirada_en", null);
   const { data: ya } = await e.from("publicacion").select("id").eq("version_id", vid).maybeSingle();
-  const cambios = { con_citas: form.get("con_citas") === "on", recibe_observaciones: true, retirada_en: null };
+  const cambios = { con_citas: conCitas, recibe_observaciones: true, retirada_en: null, guardia: g, permite_docx: false };
   const { error } = ya ? await e.from("publicacion").update(cambios).eq("id", ya.id) : await e.from("publicacion").insert({ proyecto_id: pid, version_id: vid, ...cambios });
   if (error) volver(ruta, "error", mensajeError(error));
-  await auditar(pid, "informe_publicar", "version", vid, { etiqueta: v.etiqueta, con_citas: cambios.con_citas, retiradas: otras?.length ?? 0 });
+  await auditar(pid, "informe_publicar", "version", vid, { etiqueta: v.etiqueta, con_citas: conCitas, retiradas: otras?.length ?? 0, guardia: { confirmar: g.confirmar, avisos: g.avisos } });
   fin(ruta, `${v.etiqueta} publicada en el portal del cliente.`);
 }
 
@@ -222,4 +231,19 @@ export async function responderObservacion(form: FormData) {
   if (error) volver(ruta, "error", mensajeError(error));
   await auditar(pid, "informe_responder_observacion", "observacion", id, { estado });
   fin(ruta, estado === "abierta" ? "Observación reabierta." : "Respuesta guardada: el cliente la ve en el portal.");
+}
+
+/** D9: la enlace y el comité descargan el Word solo si el PM lo activa y el comité ya validó todas las secciones. */
+export async function permitirWord(form: FormData) {
+  const ruta = texto(form, "ruta"), pid = texto(form, "proyecto_id"), id = texto(form, "id"), activar = texto(form, "activar") === "si";
+  if (!(await esPm(pid))) volver(ruta, "error", "Lo hace un socio o el PM.");
+  const s = await supa();
+  if (activar) {
+    const { data: ok } = await s.schema("entregables").rpc("publicacion_validada", { p_publicacion: id });
+    if (!ok) volver(ruta, "error", "El Word se habilita cuando el comité validó todas las secciones y no quedan observaciones por responder.");
+  }
+  const { error } = await s.schema("entregables").from("publicacion").update({ permite_docx: activar }).eq("id", id);
+  if (error) volver(ruta, "error", mensajeError(error));
+  await auditar(pid, activar ? "informe_word_activar" : "informe_word_desactivar", "publicacion", id, {});
+  fin(ruta, activar ? "La enlace y el comité ya pueden descargar el Word." : "Descarga en Word desactivada.");
 }
